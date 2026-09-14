@@ -8,13 +8,14 @@ import * as Icons from 'lucide-react';
 import useEmblaCarousel from 'embla-carousel-react';
 import Autoplay from 'embla-carousel-autoplay';
 
-// Pricing formatter
+// Pricing formatter. Two fraction digits, not zero: plans are priced at .99 and
+// rounding rendered $19.99 as "$20".
 const formatPrice = (price: number, currency: string) => {
     return new Intl.NumberFormat('en-US', {
         style: 'currency',
         currency: currency,
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 0
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
     }).format(price);
 };
 

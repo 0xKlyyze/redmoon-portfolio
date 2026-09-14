@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useAppStore } from "@/store/useAppStore";
 import { motion, AnimatePresence } from "framer-motion";
 import { CompanyInfo } from "@/types";
+import { LEGAL_SLUGS, LEGAL_TITLES, type LegalSlug } from "@/lib/seo/pages";
 import * as Icons from 'lucide-react';
 import Image from "next/image";
 
@@ -18,6 +19,27 @@ const SocialIcon = ({ name, className }: { name: string, className?: string }) =
         case 'instagram': return <Icons.Instagram className={className} />;
         default: return <Icons.Globe className={className} />;
     }
+};
+
+/**
+ * Presentation for each legal document, keyed by the slug registry in
+ * lib/seo/pages.ts -- the same source the footer, the /legal/[slug] routes and
+ * the sitemap read from, so the four surfaces cannot drift apart.
+ *
+ * Tailwind classes are written out in full rather than interpolated: the JIT
+ * compiler scans source text, so a template literal like `bg-${color}/10` never
+ * makes it into the stylesheet.
+ */
+const LEGAL_DOC_META: Record<LegalSlug, {
+    companyKey: keyof NonNullable<CompanyInfo['legal']>;
+    Icon: React.ComponentType<{ className?: string }>;
+    tileClass: string;
+    iconClass: string;
+}> = {
+    'privacy-policy': { companyKey: 'privacyPolicy', Icon: Icons.Lock, tileClass: 'bg-redmoon-crimson/10', iconClass: 'text-redmoon-crimson/70' },
+    'terms-of-service': { companyKey: 'termsOfService', Icon: Icons.FileText, tileClass: 'bg-tech-blue/10', iconClass: 'text-tech-blue/70' },
+    'cookie-policy': { companyKey: 'cookiePolicy', Icon: Icons.Cookie, tileClass: 'bg-solar-yellow/10', iconClass: 'text-solar-yellow/70' },
+    'refund-policy': { companyKey: 'refundPolicy', Icon: Icons.Receipt, tileClass: 'bg-neon-green/10', iconClass: 'text-neon-green/70' },
 };
 
 // Modern stagger animation for list items
@@ -202,7 +224,13 @@ export default function CompanyModal() {
                                                 </motion.p>
                                             )}
 
-                                            {/* Founded badge */}
+                                            {/* Track-record badge. Deliberately not "EST.": the
+                                                legal entity (Redmoon Systems OU, registry code
+                                                17506382) was registered 2026-05-13, which is what
+                                                ORG.foundingDate asserts in JSON-LD. foundedYear is
+                                                the year the brand started shipping, so the label
+                                                claims a track record rather than an incorporation
+                                                date and the two stop contradicting each other. */}
                                             {companyInfo?.foundedYear && (
                                                 <motion.div
                                                     initial={{ opacity: 0, scale: 0.8 }}
@@ -212,7 +240,7 @@ export default function CompanyModal() {
                                                 >
                                                     <span className="w-1.5 h-1.5 rounded-full bg-redmoon-crimson animate-pulse" />
                                                     <span className="text-[10px] font-mono text-white/40 tracking-widest">
-                                                        EST. {companyInfo.foundedYear}
+                                                        BUILDING SINCE {companyInfo.foundedYear}
                                                     </span>
                                                 </motion.div>
                                             )}
@@ -415,61 +443,40 @@ export default function CompanyModal() {
                                                         exit={{ opacity: 0, y: -10 }}
                                                         className="space-y-2"
                                                     >
-                                                        {[
-                                                            { key: 'privacyPolicy', label: 'Privacy Policy', icon: Icons.Lock, color: 'redmoon-crimson' },
-                                                            { key: 'termsOfService', label: 'Terms of Service', icon: Icons.FileText, color: 'tech-blue' },
-                                                            { key: 'cookiePolicy', label: 'Cookie Policy', icon: Icons.Cookie, color: 'solar-yellow' },
-                                                            { key: 'refundPolicy', label: 'Refund Policy', icon: Icons.Receipt, color: 'neon-green' },
-                                                        ].map(({ key, label, icon: Icon, color }) => {
-                                                            const value = companyInfo?.legal?.[key as keyof typeof companyInfo.legal];
-                                                            if (!value) return null;
+                                                        {LEGAL_SLUGS.map((slug) => {
+                                                            const { companyKey, Icon, tileClass, iconClass } = LEGAL_DOC_META[slug];
 
-                                                            const isUrl = value.startsWith('http');
+                                                            // Firestore may override with an absolute URL. When it has
+                                                            // nothing (or Markdown rather than a link) fall back to the
+                                                            // page this site already publishes, so the links cannot
+                                                            // silently disappear the way an empty `legal` map used to
+                                                            // make them.
+                                                            const override = companyInfo?.legal?.[companyKey];
+                                                            const href = override?.startsWith('http') ? override : `/legal/${slug}`;
 
                                                             return (
-                                                                <motion.div
-                                                                    key={key}
+                                                                <motion.a
+                                                                    key={slug}
                                                                     variants={itemVariants}
+                                                                    href={href}
+                                                                    target="_blank"
+                                                                    rel="noopener noreferrer"
                                                                     className="group p-4 rounded-xl bg-white/[0.02] border border-white/[0.04] hover:bg-white/[0.04] hover:border-white/[0.08] transition-all flex items-center justify-between"
                                                                 >
                                                                     <div className="flex items-center gap-3">
-                                                                        <div className={`w-9 h-9 rounded-lg bg-${color}/10 flex items-center justify-center`}>
-                                                                            <Icon className={`w-4 h-4 text-${color}/70`} />
+                                                                        <div className={`w-9 h-9 rounded-lg ${tileClass} flex items-center justify-center`}>
+                                                                            <Icon className={`w-4 h-4 ${iconClass}`} />
                                                                         </div>
-                                                                        <span className="text-sm text-white/70 group-hover:text-white transition-colors">{label}</span>
+                                                                        <span className="text-sm text-white/70 group-hover:text-white transition-colors">{LEGAL_TITLES[slug]}</span>
                                                                     </div>
 
-                                                                    {isUrl ? (
-                                                                        <a
-                                                                            href={value}
-                                                                            target="_blank"
-                                                                            rel="noopener noreferrer"
-                                                                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-xs text-white/50 hover:text-white transition-all"
-                                                                        >
-                                                                            View
-                                                                            <Icons.ExternalLink className="w-3 h-3" />
-                                                                        </a>
-                                                                    ) : (
-                                                                        <span className="text-[10px] text-white/20 italic">Available</span>
-                                                                    )}
-                                                                </motion.div>
+                                                                    <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 group-hover:bg-white/10 text-xs text-white/50 group-hover:text-white transition-all">
+                                                                        View
+                                                                        <Icons.ExternalLink className="w-3 h-3" />
+                                                                    </span>
+                                                                </motion.a>
                                                             );
                                                         })}
-
-                                                        {!companyInfo?.legal?.privacyPolicy &&
-                                                            !companyInfo?.legal?.termsOfService &&
-                                                            !companyInfo?.legal?.cookiePolicy &&
-                                                            !companyInfo?.legal?.refundPolicy && (
-                                                                <motion.div
-                                                                    variants={itemVariants}
-                                                                    className="flex flex-col items-center justify-center py-12 text-center"
-                                                                >
-                                                                    <div className="w-16 h-16 rounded-2xl bg-white/[0.02] border border-white/[0.04] flex items-center justify-center mb-4">
-                                                                        <Icons.FileX className="w-7 h-7 text-white/10" />
-                                                                    </div>
-                                                                    <p className="text-sm text-white/30">No legal documents available</p>
-                                                                </motion.div>
-                                                            )}
                                                     </motion.div>
                                                 )}
                                             </AnimatePresence>
