@@ -1,51 +1,41 @@
-"use client";
+import type { Metadata } from "next";
+import JsonLd from "@/components/Seo/JsonLd";
+import SemanticLanding from "@/components/Landing/SemanticLanding";
+import ExperienceLayer from "@/components/Experience/ExperienceLayer";
+import { homeGraph } from "@/lib/seo/jsonld";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-import dynamic from "next/dynamic";
-import { Suspense, useEffect, useState } from "react";
-import UIOverlay from "@/components/UI";
-import LoadingScreen from "@/components/Fallback/LoadingScreen";
-import ListView from "@/components/Fallback/ListView";
-import ErrorBoundary from "@/components/ErrorBoundary";
-import { isWebGLAvailable } from "@/utils/webgl";
+export const metadata: Metadata = pageMetadata("/");
 
-// Lazy load the Scene
-const Scene = dynamic(() => import("@/components/Scene"), {
-  ssr: false,
-  loading: () => <LoadingScreen />,
-});
+/**
+ * Runs before first paint. Decides whether the 3D layer will mount and, if
+ * so, shows the opaque cover so the text page never flashes underneath.
+ * Must match resolveMode() in components/Experience/ExperienceLayer.tsx.
+ */
+const PRE_PAINT_SCRIPT = `
+(function(){
+  try {
+    var p = new URLSearchParams(location.search).get("view");
+    var key = "redmoon-view-mode";
+    if (p === "text") { localStorage.setItem(key, "text"); return; }
+    if (p === "3d") { localStorage.removeItem(key); }
+    else if (localStorage.getItem(key) === "text") { return; }
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { return; }
+    var c = document.createElement("canvas");
+    var gl = window.WebGLRenderingContext && (c.getContext("webgl") || c.getContext("experimental-webgl"));
+    if (gl) { document.documentElement.dataset.experience = "3d"; }
+  } catch (e) {}
+})();
+`;
 
 export default function Home() {
-  const [webGLAvailable, setWebGLAvailable] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    // Check WebGL support on mount
-    console.log("Checking WebGL availability...");
-    const available = isWebGLAvailable();
-    console.log("WebGL available:", available);
-    setWebGLAvailable(available);
-  }, []);
-
-  // 1. Initial Load State
-  if (webGLAvailable === null) {
-    return <LoadingScreen />;
-  }
-
-  // 2. Fallback State (No WebGL)
-  if (!webGLAvailable) {
-    return <ListView />;
-  }
-
-  // 3. Success State (3D Experience)
   return (
-    <main className="relative h-screen w-screen overflow-hidden bg-deep-void">
-      <ErrorBoundary>
-        <div className="absolute inset-0 z-0">
-          <Suspense fallback={<LoadingScreen />}>
-            <Scene />
-          </Suspense>
-        </div>
-        <UIOverlay />
-      </ErrorBoundary>
-    </main>
+    <>
+      <script dangerouslySetInnerHTML={{ __html: PRE_PAINT_SCRIPT }} />
+      <JsonLd graph={homeGraph()} />
+      <SemanticLanding />
+      <div id="experience-cover" aria-hidden="true" />
+      <ExperienceLayer />
+    </>
   );
 }

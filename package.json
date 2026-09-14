@@ -4,13 +4,15 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "npm run seo:llms",
     "build": "next build",
+    "postbuild": "npm run seo:check",
     "start": "next start",
     "lint": "next lint",
     "type-check": "tsc --noEmit",
-    "pages:build": "npx @cloudflare/next-on-pages",
-    "preview": "npm run pages:build && wrangler pages dev",
-    "deploy": "npm run pages:build && wrangler pages deploy .vercel/output/static"
+    "seo:llms": "tsx scripts/seo/generate-llms.ts",
+    "seo:llms:check": "tsx scripts/seo/generate-llms.ts --check",
+    "seo:check": "tsx scripts/seo/check-build.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",
@@ -25,11 +27,11 @@
     "next": "^15.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "react-markdown": "^10.1.0",
     "three": "^0.182.0",
     "zustand": "^4.5.0"
   },
   "devDependencies": {
-    "@cloudflare/next-on-pages": "^1.13.16",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
@@ -39,6 +41,7 @@
     "eslint-config-next": "15.0.0",
     "postcss": "^8",
     "tailwindcss": "^3.4.0",
+    "tsx": "^4.23.13",
     "typescript": "^5"
   }
 }

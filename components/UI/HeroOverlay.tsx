@@ -388,7 +388,7 @@ export default function HeroOverlay() {
                                             transition={{ delay: 0.5, duration: 0.5 }}
                                             className="text-[10px] sm:text-xs font-mono tracking-[0.3em] text-orbital-grey/80 uppercase"
                                         >
-                                            <TypewriterText text="Software Agency Portfolio" delay={0.8} />
+                                            <TypewriterText text="Designing software for people and agents" delay={0.8} />
                                         </motion.p>
                                     )}
                                 </motion.div>
@@ -405,7 +405,7 @@ export default function HeroOverlay() {
                                     transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
                                 >
                                     {/* Main headline */}
-                                    <motion.h1
+                                    <motion.h2
                                         initial={{ opacity: 0, y: 20 }}
                                         animate={{ opacity: 1, y: 0 }}
                                         transition={{ delay: 0.2, duration: 0.6 }}
@@ -422,7 +422,7 @@ export default function HeroOverlay() {
                                         >
                                             Universe
                                         </motion.span>
-                                    </motion.h1>
+                                    </motion.h2>
 
                                     {/* Subheadline */}
                                     <motion.p
@@ -501,6 +501,17 @@ export default function HeroOverlay() {
                                     >
                                         SKIP INTRO
                                     </motion.button>
+
+                                    {/* Text version of the site, for readers and assistive tech */}
+                                    <motion.a
+                                        href="/?view=text"
+                                        initial={{ opacity: 0 }}
+                                        animate={{ opacity: 0.6 }}
+                                        transition={{ delay: 2.2, duration: 0.5 }}
+                                        className="mt-3 block text-[9px] font-mono text-orbital-grey/50 hover:text-orbital-grey transition-colors tracking-wider underline underline-offset-4"
+                                    >
+                                        READ AS TEXT INSTEAD
+                                    </motion.a>
                                 </motion.div>
                             )}
                         </AnimatePresence>

@@ -16,7 +16,27 @@
 body {
   color: rgb(var(--foreground-rgb));
   background: rgb(var(--background-start-rgb));
+}
+
+/* The 3D experience is a fixed layer over the server-rendered page.
+   While it is active the page must not scroll. */
+body.experience-active {
   overflow: hidden;
+}
+
+/* Opaque cover shown between first paint and the 3D layer mounting, only
+   when the pre-paint script decided the scene will load. Prevents the text
+   page flashing underneath. */
+#experience-cover {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 39;
+  background: rgb(var(--background-start-rgb));
+}
+
+html[data-experience="3d"] #experience-cover {
+  display: block;
 }
 
 /* ============================================

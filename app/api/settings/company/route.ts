@@ -7,31 +7,41 @@ import { CompanyInfo } from '@/types';
 
 // Default company info as fallback
 const DEFAULT_COMPANY_INFO: CompanyInfo = {
-    companyName: "REDMOON",
-    tagline: "Digital Holding",
-    foundedYear: 2024,
+    companyName: "Redmoon",
+    tagline: "Designing software for people and agents",
+    foundedYear: 2025,
     contact: {
-        email: "contact@redmoon.xyz",
-        supportEmail: "support@redmoon.xyz"
+        email: "contact@redmoon.red",
+        supportEmail: "support@redmoon.red",
+        phone: "+817085382026"
+    },
+    address: {
+        street: "Ruunaoja tn 3",
+        city: "Tallinn",
+        state: "Harju maakond",
+        postalCode: "11415",
+        country: "Estonia"
     },
     social: {
-        twitter: "https://twitter.com/redmoon",
-        github: "https://github.com/redmoon",
-        discord: "https://discord.gg/redmoon"
+        twitter: "https://x.com/redmoonsystems",
+        linkedin: "https://www.linkedin.com/in/maxime-pitaval-1a298a390",
+        github: "https://github.com/0xKlyyze"
     },
     legal: {
-        privacyPolicy: "# Privacy Policy\n\nYour privacy is important to us...",
-        termsOfService: "# Terms of Service\n\nBy accessing our services..."
+        privacyPolicy: "https://redmoon.red/legal/privacy-policy",
+        termsOfService: "https://redmoon.red/legal/terms-of-service",
+        cookiePolicy: "https://redmoon.red/legal/cookie-policy",
+        refundPolicy: "https://redmoon.red/legal/refund-policy"
     },
     seo: {
-        title: "Redmoon | Digital Holding",
-        description: "Building the digital future through innovative applications and services.",
-        keywords: ["redmoon", "software agency", "portfolio", "digital holding"]
+        title: "Redmoon | Design-led software studio",
+        description: "Redmoon is an independent software studio with a design habit and a bet. The bet: software is about to be driven as much by agents as by people, so we design products where the AI works inside the interface instead of answering questions beside it. Yomimaru, our Japanese reading app, puts the tutor inside the sentence you are reading rather than in a panel next to it. Three more are in beta, built the same way.",
+        keywords: ["redmoon", "software studio", "design-led software", "ai agent software", "yomimaru", "independent software studio"]
     },
     branding: {
         logo: "/redmoon-logo.png",
-        primaryColor: "#FF2A2A",
-        secondaryColor: "#000000"
+        primaryColor: "#de1f31",
+        secondaryColor: "#171b25"
     }
 };
 

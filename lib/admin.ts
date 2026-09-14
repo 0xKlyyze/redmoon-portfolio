@@ -29,6 +29,12 @@ export async function getClientIP(): Promise<string> {
         return forwardedFor.split(',')[0].trim();
     }
 
+    // Netlify sets the verified client IP on this header
+    const netlifyIP = headersList.get('x-nf-client-connection-ip');
+    if (netlifyIP) {
+        return netlifyIP.trim();
+    }
+
     const realIP = headersList.get('x-real-ip');
     if (realIP) {
         return realIP.trim();

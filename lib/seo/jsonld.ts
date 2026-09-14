@@ -1,0 +1,267 @@
+/**
+ * JSON-LD graph builders. One @graph per page, nodes cross-referenced by @id.
+ *
+ * Declaration policy:
+ * - Redmoon Organization and WebSite: declared in full on every page (they are
+ *   the site's identity and cheap).
+ * - Person (founder): declared in full on /about only; minimal reference
+ *   elsewhere. A minimal reference carries @type, @id, name and url so a
+ *   consumer that never fetches /about still knows what the node is.
+ * - Yomimaru Organization: a stub whose fields are byte-identical to
+ *   yomimaru.app's own node, plus `parentOrganization`. That one extra triple
+ *   is the parent link that exists nowhere else today.
+ */
+import {
+  ORG,
+  ORG_ID,
+  WEBSITE_ID,
+  PERSON_ID,
+  FOUNDER,
+  YOMIMARU,
+  YOMIMARU_ORG_ID,
+  YOMIMARU_WEBAPP_ID,
+  PRODUCTS,
+  BETA_PRODUCTS,
+  SITE_ORIGIN,
+  absoluteUrl,
+} from "./entities";
+import { canonicalFor, pageByPath, LEGAL_TITLES, LEGAL_EFFECTIVE_DATES, type LegalSlug } from "./pages";
+
+export type JsonLdNode = Record<string, unknown>;
+
+export function personRef(): JsonLdNode {
+  return { "@type": "Person", "@id": PERSON_ID, name: FOUNDER.name, url: FOUNDER.url };
+}
+
+export function organizationSchema(): JsonLdNode {
+  return {
+    "@type": "Organization",
+    "@id": ORG_ID,
+    name: ORG.name,
+    legalName: ORG.legalName,
+    alternateName: [...ORG.alternateName],
+    url: SITE_ORIGIN,
+    logo: {
+      "@type": "ImageObject",
+      url: absoluteUrl(ORG.logo.path),
+      width: ORG.logo.width,
+      height: ORG.logo.height,
+    },
+    description: ORG.description,
+    slogan: ORG.tagline,
+    foundingDate: ORG.foundingDate,
+    founder: personRef(),
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: ORG.address.streetAddress,
+      addressLocality: ORG.address.addressLocality,
+      addressRegion: ORG.address.addressRegion,
+      postalCode: ORG.address.postalCode,
+      addressCountry: ORG.address.addressCountry,
+    },
+    email: ORG.email,
+    telephone: ORG.telephone,
+    contactPoint: [
+      {
+        "@type": "ContactPoint",
+        contactType: "customer support",
+        email: ORG.supportEmail,
+        availableLanguage: ["en", "fr", "ja"],
+      },
+    ],
+    identifier: {
+      "@type": "PropertyValue",
+      propertyID: "Estonian Business Register code",
+      value: ORG.registryCode,
+      url: ORG.registerUrl,
+    },
+    sameAs: [...ORG.sameAs],
+    subOrganization: [{ "@id": YOMIMARU_ORG_ID }],
+  };
+}
+
+export function webSiteSchema(): JsonLdNode {
+  return {
+    "@type": "WebSite",
+    "@id": WEBSITE_ID,
+    name: ORG.name,
+    url: SITE_ORIGIN,
+    inLanguage: "en",
+    publisher: { "@id": ORG_ID },
+  };
+}
+
+/** Yomimaru's Organization node under its own @id, plus the parent link. */
+export function yomimaruOrgStub(): JsonLdNode {
+  return {
+    "@type": "Organization",
+    "@id": YOMIMARU_ORG_ID,
+    name: YOMIMARU.name,
+    url: YOMIMARU.url,
+    logo: {
+      "@type": "ImageObject",
+      url: YOMIMARU.logo.url,
+      width: YOMIMARU.logo.width,
+      height: YOMIMARU.logo.height,
+    },
+    sameAs: [...YOMIMARU.sameAs],
+    parentOrganization: { "@id": ORG_ID },
+  };
+}
+
+export function yomimaruWebAppRef(): JsonLdNode {
+  return {
+    "@type": "WebApplication",
+    "@id": YOMIMARU_WEBAPP_ID,
+    name: YOMIMARU.name,
+    url: YOMIMARU.url,
+    applicationCategory: "EducationalApplication",
+    publisher: { "@id": YOMIMARU_ORG_ID },
+  };
+}
+
+export function personSchema(): JsonLdNode {
+  return {
+    "@type": "Person",
+    "@id": PERSON_ID,
+    name: FOUNDER.name,
+    givenName: FOUNDER.givenName,
+    familyName: FOUNDER.familyName,
+    url: FOUNDER.url,
+    jobTitle: `${FOUNDER.jobTitle}, ${ORG.legalName}`,
+    description: FOUNDER.description,
+    worksFor: { "@id": ORG_ID },
+    alumniOf: { "@type": "EducationalOrganization", name: FOUNDER.alumniOf },
+    sameAs: [...FOUNDER.sameAs],
+  };
+}
+
+export function breadcrumb(items: { name: string; path: string }[]): JsonLdNode {
+  return {
+    "@type": "BreadcrumbList",
+    "@id": `${canonicalFor(items[items.length - 1].path)}#breadcrumb`,
+    itemListElement: items.map((item, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: item.name,
+      item: canonicalFor(item.path),
+    })),
+  };
+}
+
+function webPageNode(path: string, extra: JsonLdNode = {}): JsonLdNode {
+  const page = pageByPath(path);
+  const url = canonicalFor(path);
+  return {
+    "@type": "WebPage",
+    "@id": url,
+    url,
+    name: page.title,
+    description: page.description,
+    inLanguage: "en",
+    isPartOf: { "@id": WEBSITE_ID },
+    dateModified: page.lastUpdated,
+    ...extra,
+  };
+}
+
+function baseGraph(): JsonLdNode[] {
+  return [organizationSchema(), webSiteSchema(), yomimaruOrgStub()];
+}
+
+export function homeGraph(): JsonLdNode[] {
+  return [
+    ...baseGraph(),
+    webPageNode("/", { about: { "@id": ORG_ID }, primaryImageOfPage: absoluteUrl(ORG.logo.path) }),
+  ];
+}
+
+export function aboutGraph(): JsonLdNode[] {
+  return [
+    ...baseGraph(),
+    personSchema(),
+    {
+      ...webPageNode("/about"),
+      "@type": ["AboutPage", "ProfilePage"],
+      about: { "@id": ORG_ID },
+      mainEntity: { "@id": PERSON_ID },
+    },
+    breadcrumb([
+      { name: "Redmoon", path: "/" },
+      { name: "About", path: "/about" },
+    ]),
+  ];
+}
+
+export function productsGraph(): JsonLdNode[] {
+  const url = canonicalFor("/products");
+  const betaNodes = BETA_PRODUCTS.map((p) => ({
+    "@type": "SoftwareApplication",
+    "@id": `${url}#${p.slug}`,
+    name: p.name,
+    url: p.url,
+    description: p.description,
+    applicationCategory: "WebApplication",
+    creativeWorkStatus: "Beta",
+    author: { "@id": ORG_ID },
+  }));
+  return [
+    ...baseGraph(),
+    yomimaruWebAppRef(),
+    ...betaNodes,
+    {
+      ...webPageNode("/products"),
+      "@type": "CollectionPage",
+      mainEntity: {
+        "@type": "ItemList",
+        itemListElement: PRODUCTS.map((p, i) => ({
+          "@type": "ListItem",
+          position: i + 1,
+          name: p.name,
+          url: p.slug === "yomimaru" ? canonicalFor("/products/yomimaru") : `${url}#${p.slug}`,
+        })),
+      },
+    },
+    breadcrumb([
+      { name: "Redmoon", path: "/" },
+      { name: "Products", path: "/products" },
+    ]),
+  ];
+}
+
+export function yomimaruProductGraph(): JsonLdNode[] {
+  return [
+    ...baseGraph(),
+    yomimaruWebAppRef(),
+    webPageNode("/products/yomimaru", {
+      mainEntity: { "@id": YOMIMARU_WEBAPP_ID },
+      about: [{ "@id": YOMIMARU_WEBAPP_ID }, { "@id": YOMIMARU_ORG_ID }],
+    }),
+    breadcrumb([
+      { name: "Redmoon", path: "/" },
+      { name: "Products", path: "/products" },
+      { name: "Yomimaru", path: "/products/yomimaru" },
+    ]),
+  ];
+}
+
+export function legalGraph(slug: LegalSlug): JsonLdNode[] {
+  const path = `/legal/${slug}`;
+  return [
+    ...baseGraph(),
+    webPageNode(path, {
+      datePublished: LEGAL_EFFECTIVE_DATES[slug],
+      dateModified: LEGAL_EFFECTIVE_DATES[slug],
+      publisher: { "@id": ORG_ID },
+    }),
+    breadcrumb([
+      { name: "Redmoon", path: "/" },
+      { name: LEGAL_TITLES[slug], path },
+    ]),
+  ];
+}
+
+/** Serialises a graph safely inside a <script> element. */
+export function jsonLdPayload(graph: JsonLdNode[]): string {
+  return JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(/</g, "\\u003c");
+}

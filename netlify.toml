@@ -1,0 +1,17 @@
+# Netlify build configuration for redmoon.red (Next.js 15, App Router).
+# The site is git-connected: every push to master builds and deploys.
+# Environment variables (set in the Netlify UI, not here):
+#   NEXT_PUBLIC_FIREBASE_API_KEY, NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+#   NEXT_PUBLIC_FIREBASE_PROJECT_ID, NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+#   NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID, NEXT_PUBLIC_FIREBASE_APP_ID,
+#   ADMIN_ALLOWED_IPS, ADMIN_PIN
+
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"

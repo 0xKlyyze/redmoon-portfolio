@@ -1,0 +1,31 @@
+import type { Metadata } from "next";
+import { ORG, FOUNDER } from "./entities";
+import { canonicalFor, pageByPath } from "./pages";
+
+/** Builds per-page metadata from the registry so head tags never drift. */
+export function pageMetadata(path: string, overrides: Metadata = {}): Metadata {
+  const page = pageByPath(path);
+  const canonical = canonicalFor(path);
+  const isHome = path === "/";
+  return {
+    title: isHome ? { absolute: page.title } : page.title,
+    description: page.description,
+    alternates: { canonical },
+    openGraph: {
+      type: "website",
+      siteName: ORG.name,
+      locale: "en_US",
+      url: canonical,
+      title: page.title,
+      description: page.description,
+    },
+    twitter: {
+      card: "summary_large_image",
+      site: ORG.twitterHandle,
+      creator: FOUNDER.twitterHandle,
+      title: page.title,
+      description: page.description,
+    },
+    ...overrides,
+  };
+}

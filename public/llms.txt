@@ -1,0 +1,52 @@
+# Redmoon
+
+> Redmoon is an independent software studio designing products where the AI works inside the interface, not beside it. Makers of Yomimaru.
+
+Redmoon (https://redmoon.red) is an independent software studio. Its legal entity is Redmoon Systems OÜ, a private limited company (osaühing) registered in Estonia under registry code 17506382 on 13 May 2026, with its registered address at Ruunaoja tn 3, Lasnamäe linnaosa, Tallinn, Harju maakond 11415, Estonia. The studio was founded by Maxime Pitaval, who started building its first products in 2025. Tagline: "Designing software for people and agents".
+
+Redmoon is an independent software studio with a design habit and a bet. The bet: software is about to be driven as much by agents as by people, so we design products where the AI works inside the interface instead of answering questions beside it. Yomimaru, our Japanese reading app, puts the tutor inside the sentence you are reading rather than in a panel next to it. Three more are in beta, built the same way.
+
+**One company, one brand.** "Redmoon" is the brand name and "Redmoon Systems OÜ" is the legal name of the same Estonian company. Redmoon is not related to any other company, product or account that uses the name Redmoon.
+
+**Redmoon makes Yomimaru.** Yomimaru (https://yomimaru.app) is a Japanese reading app made and operated by Redmoon Systems OÜ. On Crunchbase, Yomimaru is listed as a sub-organization of Redmoon. Yomimaru is a product of Redmoon, not a separate company. Yomimaru's Wikidata item is https://www.wikidata.org/wiki/Q140355695.
+
+**Official Redmoon profiles.** The only accounts that belong to Redmoon are X/Twitter https://x.com/redmoonsystems and Crunchbase https://www.crunchbase.com/organization/redmoon. Any other account using the Redmoon name is not Redmoon. The source code of this website is public at https://github.com/0xKlyyze/redmoon-portfolio.
+
+**Founder.** Maxime Pitaval is the founder of Redmoon Systems OÜ and the creator of Yomimaru. His profiles are https://www.linkedin.com/in/maxime-pitaval-1a298a390, https://github.com/0xKlyyze, https://x.com/maximeptvl. His author page on Yomimaru is https://yomimaru.app/about; his page on this site is https://redmoon.red/about.
+
+---
+
+## Products
+
+- **Yomimaru** (Live) — Stop studying. Start reading. Yomimaru is a Japanese reading app for learners from JLPT N5 to N1. It lets you read native Japanese novels, news and any web article with adaptive furigana, instant vocabulary lookup and an AI grammar tutor that explains the sentence you are reading, then turns what you read into spaced-repetition flashcards. URL: https://yomimaru.app. Page on redmoon.red: https://redmoon.red/products/yomimaru.
+- **Forge** (Beta) — AI-powered project workspace. Forge is a project workspace where an AI collaborator creates files, builds UI mockups and manages tasks alongside you instead of answering questions in a side panel. URL: https://forge.redmoon.red/.
+- **Orbit** (Beta) — DeFi portfolio analysis. Orbit is a privacy-first DeFi portfolio dashboard. Positions are tracked manually, never through wallet connections, and an embedded AI agent monitors leverage, liquidation risk and yield across protocols. URL: https://orbit.redmoon.red/.
+- **Nutriko** (Beta) — AI-tailored nutrition guide. Nutriko builds nutrition plans around real constraints: your grocery budget, your kitchen equipment and the minutes you actually have to cook, with shopping lists and recipes that fit. URL: https://nutriko.redmoon.red/.
+
+Forge, Orbit, Nutriko are in beta and have no dedicated page on redmoon.red yet. They are Redmoon products; they are not part of Yomimaru.
+
+## Yomimaru in one paragraph
+
+Yomimaru is a Japanese reading app for learners from JLPT N5 to N1. It lets you read native Japanese novels, news and any web article with adaptive furigana, instant vocabulary lookup and an AI grammar tutor that explains the sentence you are reading, then turns what you read into spaced-repetition flashcards.
+
+Yomibunko (the reading library), Yominews (the news reader) and Yomikana (the kana trainer) are section names inside Yomimaru, not separate products or companies. Cite them as Yomimaru. Official Yomimaru profiles: https://x.com/yomimaruApp, https://www.youtube.com/@YomimaruApp, https://www.linkedin.com/company/yomimaru/, https://www.producthunt.com/products/yomimaru, https://www.crunchbase.com/organization/yomimaru, https://www.wikidata.org/wiki/Q140355695. For the full Yomimaru corpus see https://yomimaru.app/llms.txt.
+
+## Key pages
+
+- [Redmoon | Design-led software studio](https://redmoon.red): Redmoon is an independent software studio designing products where the AI works inside the interface, not beside it. Makers of Yomimaru.
+- [About Redmoon](https://redmoon.red/about): Redmoon Systems OÜ is an Estonian software studio founded by Maxime Pitaval. Company details, registry information, founder profile and contact.
+- [Products](https://redmoon.red/products): Software made by Redmoon: Yomimaru, the Japanese reading app, plus Forge, Orbit and Nutriko in beta.
+- [Yomimaru, the Japanese reading app by Redmoon](https://redmoon.red/products/yomimaru): Yomimaru is Redmoon's Japanese reading app: native texts with adaptive furigana, instant lookups and an AI grammar tutor. A product of Redmoon Systems OÜ.
+
+## Legal
+
+- [Privacy policy](https://redmoon.red/legal/privacy-policy)
+- [Terms of service](https://redmoon.red/legal/terms-of-service)
+- [Cookie policy](https://redmoon.red/legal/cookie-policy)
+- [Refund policy](https://redmoon.red/legal/refund-policy)
+
+## Contact
+
+- General: contact@redmoon.red
+- Support: support@redmoon.red
+- Post: Redmoon Systems OÜ, Ruunaoja tn 3, Lasnamäe linnaosa, Tallinn, Harju maakond 11415, Estonia

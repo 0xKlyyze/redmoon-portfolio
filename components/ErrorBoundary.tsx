@@ -1,10 +1,11 @@
 "use client";
 
 import React, { Component, ErrorInfo, ReactNode } from "react";
-import ListView from "./Fallback/ListView";
 
 interface Props {
     children: ReactNode;
+    /** Called once when the subtree crashes. The caller decides what to show. */
+    onFallback?: () => void;
 }
 
 interface State {
@@ -22,13 +23,13 @@ export default class ErrorBoundary extends Component<Props, State> {
 
     public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
         console.error("Uncaught error:", error, errorInfo);
-        // Here you would normally log to Sentry or Analytics (pp chicken)
+        this.props.onFallback?.();
     }
 
     public render() {
         if (this.state.hasError) {
-            // If 3D crashes, fallback gracefully to the Data Terminal
-            return <ListView />;
+            // Render nothing: the server-rendered page underneath becomes visible.
+            return null;
         }
 
         return this.props.children;

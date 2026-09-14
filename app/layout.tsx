@@ -1,7 +1,7 @@
-export const runtime = 'edge';
 import type { Metadata } from "next";
 import { Orbitron, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
+import { ORG, FOUNDER, SITE_ORIGIN } from "@/lib/seo/entities";
 
 // Section 3.1: Typography Setup
 const orbitron = Orbitron({
@@ -23,8 +23,34 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Redmoon",
-  description: "A diegetic 3D portfolio experience exploring the Redmoon software ecosystem.",
+  metadataBase: new URL(SITE_ORIGIN),
+  title: {
+    default: "Redmoon | Design-led software studio",
+    template: "%s | Redmoon",
+  },
+  description: ORG.description,
+  applicationName: ORG.name,
+  openGraph: {
+    type: "website",
+    siteName: ORG.name,
+    locale: "en_US",
+  },
+  twitter: {
+    card: "summary_large_image",
+    site: ORG.twitterHandle,
+    creator: FOUNDER.twitterHandle,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
   icons: {
     icon: [
       { url: '/favicon/favicon.ico', sizes: 'any' },

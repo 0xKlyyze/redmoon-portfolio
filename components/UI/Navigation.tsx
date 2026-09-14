@@ -106,6 +106,17 @@ export default function Navigation() {
                                     transition={{ delay: 1.1, duration: 0.4 }}
                                 />
 
+                                {/* Text version of the site */}
+                                <motion.a
+                                    href="/?view=text"
+                                    className="hidden sm:inline-flex items-center px-3 py-2 rounded-lg text-[10px] font-mono tracking-wider text-orbital-grey/70 hover:text-white border border-transparent hover:border-white/10 transition-colors touch-target"
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    transition={{ delay: 1, duration: 0.4 }}
+                                >
+                                    READ AS TEXT
+                                </motion.a>
+
                                 {/* Company Intel Button */}
                                 <motion.button
                                     onClick={() => setCompanyModalOpen(true)}

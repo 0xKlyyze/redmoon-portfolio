@@ -42,3 +42,10 @@ next-env.d.ts
 
 # Firebase Service Account
 serviceAccountKey.json
+
+# Claude Code skill virtualenvs (~630MB, rebuild with: uv venv .venv && uv pip install -r requirements.txt)
+/.claude/skills/*/.venv/
+/.claude/settings.local.json
+
+# Claude Code local config (skills, agents)
+/.claude/

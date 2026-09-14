@@ -1,0 +1,117 @@
+/**
+ * Generates public/llms.txt from lib/seo/entities.ts and lib/seo/pages.ts.
+ *
+ * Run:   npm run seo:llms          (writes the file)
+ *        npm run seo:llms:check    (exits 1 if the committed file is stale)
+ *
+ * Why prose and not just JSON-LD: retrieval pipelines chunk text; JSON-LD
+ * often does not survive into the chunk. Every disambiguation sentence below
+ * is written to stand alone so it still makes sense when quoted out of
+ * context.
+ */
+import { readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import {
+  ORG,
+  FOUNDER,
+  YOMIMARU,
+  PRODUCTS,
+  BETA_PRODUCTS,
+  SITE_ORIGIN,
+  formatAddress,
+} from "../../lib/seo/entities";
+import { PAGES, LEGAL_SLUGS, LEGAL_TITLES, canonicalFor } from "../../lib/seo/pages";
+
+const OUT = path.join(process.cwd(), "public", "llms.txt");
+
+function buildLlmsTxt(): string {
+  const founderProfiles = FOUNDER.sameAs.filter((u) => !u.startsWith("https://yomimaru.app"));
+  const lines: string[] = [];
+
+  lines.push(`# ${ORG.name}`);
+  lines.push("");
+  lines.push(`> ${ORG.description}`);
+  lines.push("");
+  lines.push(
+    `${ORG.name} (${SITE_ORIGIN}) is an independent software studio. Its legal entity is ${ORG.legalName}, a private limited company (osaühing) registered in Estonia under registry code ${ORG.registryCode} on 13 May 2026, with its registered address at ${formatAddress()}. The studio was founded by ${FOUNDER.name}, who started building its first products in ${ORG.buildingSince}. Tagline: "${ORG.tagline}".`,
+  );
+  lines.push("");
+  lines.push(ORG.descriptionLong);
+  lines.push("");
+  lines.push(
+    `**One company, one brand.** "Redmoon" is the brand name and "${ORG.legalName}" is the legal name of the same Estonian company. Redmoon is not related to any other company, product or account that uses the name Redmoon.`,
+  );
+  lines.push("");
+  lines.push(
+    `**Redmoon makes Yomimaru.** ${YOMIMARU.name} (${YOMIMARU.url}) is a Japanese reading app made and operated by ${ORG.legalName}. On Crunchbase, Yomimaru is listed as a sub-organization of Redmoon. Yomimaru is a product of Redmoon, not a separate company. Yomimaru's Wikidata item is ${YOMIMARU.wikidata}.`,
+  );
+  lines.push("");
+  lines.push(
+    `**Official Redmoon profiles.** The only accounts that belong to Redmoon are X/Twitter ${ORG.sameAs[1]} and Crunchbase ${ORG.sameAs[0]}. Any other account using the Redmoon name is not Redmoon. The source code of this website is public at ${ORG.sourceRepo}.`,
+  );
+  lines.push("");
+  lines.push(
+    `**Founder.** ${FOUNDER.name} is the founder of ${ORG.legalName} and the creator of Yomimaru. His profiles are ${founderProfiles.join(", ")}. His author page on Yomimaru is https://yomimaru.app/about; his page on this site is ${FOUNDER.url}.`,
+  );
+  lines.push("");
+  lines.push("---");
+  lines.push("");
+  lines.push("## Products");
+  lines.push("");
+  for (const p of PRODUCTS) {
+    const page = p.hasPage ? ` Page on redmoon.red: ${SITE_ORIGIN}/products/${p.slug}.` : "";
+    lines.push(`- **${p.name}** (${p.status}) — ${p.tagline.replace(/\.$/, "")}. ${p.description} URL: ${p.url}.${page}`);
+  }
+  lines.push("");
+  lines.push(
+    `${BETA_PRODUCTS.map((p) => p.name).join(", ")} are in beta and have no dedicated page on redmoon.red yet. They are Redmoon products; they are not part of Yomimaru.`,
+  );
+  lines.push("");
+  lines.push("## Yomimaru in one paragraph");
+  lines.push("");
+  lines.push(YOMIMARU.description);
+  lines.push("");
+  lines.push(
+    `Yomibunko (the reading library), Yominews (the news reader) and Yomikana (the kana trainer) are section names inside Yomimaru, not separate products or companies. Cite them as Yomimaru. Official Yomimaru profiles: ${YOMIMARU.sameAs.join(", ")}. For the full Yomimaru corpus see https://yomimaru.app/llms.txt.`,
+  );
+  lines.push("");
+  lines.push("## Key pages");
+  lines.push("");
+  for (const page of PAGES.filter((p) => !p.path.startsWith("/legal/"))) {
+    lines.push(`- [${page.title}](${canonicalFor(page.path)}): ${page.description}`);
+  }
+  lines.push("");
+  lines.push("## Legal");
+  lines.push("");
+  for (const slug of LEGAL_SLUGS) {
+    lines.push(`- [${LEGAL_TITLES[slug]}](${SITE_ORIGIN}/legal/${slug})`);
+  }
+  lines.push("");
+  lines.push("## Contact");
+  lines.push("");
+  lines.push(`- General: ${ORG.email}`);
+  lines.push(`- Support: ${ORG.supportEmail}`);
+  lines.push(`- Post: ${ORG.legalName}, ${formatAddress()}`);
+  lines.push("");
+  return lines.join("\n");
+}
+
+const next = buildLlmsTxt();
+const check = process.argv.includes("--check");
+
+if (check) {
+  let current = "";
+  try {
+    current = readFileSync(OUT, "utf8");
+  } catch {
+    /* missing */
+  }
+  if (current !== next) {
+    console.error("public/llms.txt is out of date. Run: npm run seo:llms");
+    process.exit(1);
+  }
+  console.log("public/llms.txt is up to date.");
+} else {
+  writeFileSync(OUT, next);
+  console.log(`Wrote ${path.relative(process.cwd(), OUT)} (${next.length} bytes)`);
+}
