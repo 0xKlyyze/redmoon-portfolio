@@ -12,7 +12,8 @@
     "type-check": "tsc --noEmit",
     "seo:llms": "tsx scripts/seo/generate-llms.ts",
     "seo:llms:check": "tsx scripts/seo/generate-llms.ts --check",
-    "seo:check": "tsx scripts/seo/check-build.ts"
+    "seo:check": "tsx scripts/seo/check-build.ts",
+    "seo:indexnow": "tsx scripts/seo/indexnow.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",
