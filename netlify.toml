@@ -1,10 +1,21 @@
 # Netlify build configuration for redmoon.red (Next.js 15, App Router).
 # The site is git-connected: every push to master builds and deploys.
-# Environment variables (set in the Netlify UI, not here):
+# Environment variables (set in the Netlify UI, not here).
+#
+# Public client config, used for reads:
 #   NEXT_PUBLIC_FIREBASE_API_KEY, NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
 #   NEXT_PUBLIC_FIREBASE_PROJECT_ID, NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-#   NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID, NEXT_PUBLIC_FIREBASE_APP_ID,
-#   ADMIN_ALLOWED_IPS, ADMIN_PIN
+#   NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID, NEXT_PUBLIC_FIREBASE_APP_ID
+#
+# Service account, REQUIRED for every write. Firestore and Storage rules deny
+# client writes outright, so the API routes go through the Admin SDK. Without
+# these three the build still succeeds and every write fails at runtime with 503:
+#   FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY
+#   (FIREBASE_PRIVATE_KEY is the PEM on one line, newlines written as \n)
+#
+# Admin gate. ADMIN_PIN is REQUIRED in production: there is no default
+# allow-list any more, so with neither of these set admin access is disabled.
+#   ADMIN_PIN, ADMIN_ALLOWED_IPS (optional, no default in production)
 
 [build]
   command = "npm run build"
