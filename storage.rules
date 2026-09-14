@@ -1,0 +1,18 @@
+rules_version = '2';
+
+// Redmoon portfolio storage (bucket: redmoon-portfolio.firebasestorage.app).
+//
+// Holds public branding assets, project screenshots and uploads referenced by
+// Firestore documents, so reads stay open. Writes go through /api/upload using
+// the Admin SDK, which bypasses these rules -- closing writes here stops anyone
+// holding the public client config from overwriting the logo or filling the
+// bucket.
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read: if true;
+      allow write: if false;
+    }
+  }
+}

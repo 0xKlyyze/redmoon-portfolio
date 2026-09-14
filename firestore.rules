@@ -1,0 +1,36 @@
+rules_version = '2';
+
+// Redmoon portfolio (project: redmoon-portfolio).
+//
+// This site has no Firebase Auth: visitors are always unauthenticated, and the
+// catalogue they read is public marketing data. So reads are open and writes are
+// closed to every client, with no exceptions.
+//
+// Writes happen exclusively through the Next.js API routes using the Admin SDK
+// (lib/firebase-admin.ts), which bypasses these rules. Those routes are gated by
+// checkAdminAccess() in lib/admin.ts. Denying writes here means a leaked
+// NEXT_PUBLIC_FIREBASE_* config -- which is public by design -- grants nothing
+// beyond what the site already renders.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Product catalogue rendered by the 3D experience and /products.
+    match /projects/{projectId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // settings/company: name, contact, address, socials, branding, legal links.
+    match /settings/{settingId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Anything else is sealed, including collections added later. Opening a new
+    // collection must be a deliberate edit to this file.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

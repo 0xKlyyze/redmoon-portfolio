@@ -1,7 +1,8 @@
 
 import { NextRequest, NextResponse } from 'next/server';
-import { collection, getDocs, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, getDocs } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from '@/lib/firebase';
+import { adminDb, isAdminConfigured, ADMIN_NOT_CONFIGURED_MESSAGE } from '@/lib/firebase-admin';
 import { checkAdminAccess } from '@/lib/admin';
 import { AsteroidData } from '@/types';
 import { ASTEROIDS } from '@/data/asteroids';
@@ -72,10 +73,10 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        if (!isFirebaseConfigured()) {
+        if (!isAdminConfigured()) {
             return NextResponse.json(
-                { error: 'Firebase not configured' },
-                { status: 500 }
+                { error: ADMIN_NOT_CONFIGURED_MESSAGE },
+                { status: 503 }
             );
         }
 
@@ -102,7 +103,8 @@ export async function POST(request: NextRequest) {
         // Remove id if present (Firestore will generate one)
         delete projectData.id;
 
-        const docRef = await addDoc(collection(db, COLLECTION_NAME), projectData);
+        // Admin SDK write: bypasses security rules, which deny all client writes.
+        const docRef = await adminDb().collection(COLLECTION_NAME).add(projectData);
 
         return NextResponse.json({
             success: true,

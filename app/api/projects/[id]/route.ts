@@ -1,7 +1,8 @@
 
 import { NextRequest, NextResponse } from 'next/server';
-import { doc, getDoc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from '@/lib/firebase';
+import { adminDb, isAdminConfigured, ADMIN_NOT_CONFIGURED_MESSAGE } from '@/lib/firebase-admin';
 import { checkAdminAccess } from '@/lib/admin';
 import { AsteroidData } from '@/types';
 import { ASTEROIDS } from '@/data/asteroids';
@@ -85,10 +86,10 @@ export async function PUT(
             );
         }
 
-        if (!isFirebaseConfigured()) {
+        if (!isAdminConfigured()) {
             return NextResponse.json(
-                { error: 'Firebase not configured' },
-                { status: 500 }
+                { error: ADMIN_NOT_CONFIGURED_MESSAGE },
+                { status: 503 }
             );
         }
 
@@ -103,11 +104,12 @@ export async function PUT(
         // Remove id from update data
         delete updateData.id;
 
-        const docRef = doc(db, COLLECTION_NAME, id);
-        await updateDoc(docRef, updateData);
+        // Admin SDK write: bypasses security rules, which deny all client writes.
+        const docRef = adminDb().collection(COLLECTION_NAME).doc(id);
+        await docRef.update(updateData);
 
         // Fetch updated document
-        const updatedDoc = await getDoc(docRef);
+        const updatedDoc = await docRef.get();
 
         return NextResponse.json({
             success: true,
@@ -144,15 +146,15 @@ export async function DELETE(
             );
         }
 
-        if (!isFirebaseConfigured()) {
+        if (!isAdminConfigured()) {
             return NextResponse.json(
-                { error: 'Firebase not configured' },
-                { status: 500 }
+                { error: ADMIN_NOT_CONFIGURED_MESSAGE },
+                { status: 503 }
             );
         }
 
-        const docRef = doc(db, COLLECTION_NAME, id);
-        await deleteDoc(docRef);
+        // Admin SDK write: bypasses security rules, which deny all client writes.
+        await adminDb().collection(COLLECTION_NAME).doc(id).delete();
 
         return NextResponse.json({
             success: true,

@@ -1,7 +1,12 @@
+import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { checkAdminAccess } from '@/lib/admin';
-import { storage } from '@/lib/firebase';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import {
+    adminBucket,
+    downloadUrlFor,
+    isAdminConfigured,
+    ADMIN_NOT_CONFIGURED_MESSAGE,
+} from '@/lib/firebase-admin';
 
 export async function POST(request: NextRequest) {
     try {
@@ -11,6 +16,13 @@ export async function POST(request: NextRequest) {
 
         if (!isAdmin) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        }
+
+        if (!isAdminConfigured()) {
+            return NextResponse.json(
+                { error: ADMIN_NOT_CONFIGURED_MESSAGE },
+                { status: 503 }
+            );
         }
 
         const formData = await request.formData();
@@ -23,21 +35,27 @@ export async function POST(request: NextRequest) {
 
         // Create buffer
         const bytes = await file.arrayBuffer();
-        const buffer = new Uint8Array(bytes);
+        const buffer = Buffer.from(bytes);
 
         // Upload to Firebase
         // Sanitize filename to remove special characters but keep extension
         const originalName = file.name.replace(/[^a-zA-Z0-9.-]/g, '');
-        const filename = `${Date.now()}-${originalName}`;
-        const storageRef = ref(storage, `${folder}/${filename}`);
+        const path = `${folder}/${Date.now()}-${originalName}`;
 
-        await uploadBytes(storageRef, buffer, {
+        // The Admin SDK has no getDownloadURL(). Setting the download token
+        // ourselves keeps the public URL byte-identical in shape to the ones the
+        // client SDK used to mint, so previously stored URLs stay valid.
+        const token = randomUUID();
+
+        await adminBucket().file(path).save(buffer, {
             contentType: file.type,
+            metadata: {
+                contentType: file.type,
+                metadata: { firebaseStorageDownloadTokens: token },
+            },
         });
 
-        const url = await getDownloadURL(storageRef);
-
-        return NextResponse.json({ url });
+        return NextResponse.json({ url: downloadUrlFor(path, token) });
 
     } catch (error) {
         console.error('Upload error:', error);

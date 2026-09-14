@@ -1,7 +1,8 @@
 
 import { NextRequest, NextResponse } from 'next/server';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from '@/lib/firebase';
+import { adminDb, isAdminConfigured, ADMIN_NOT_CONFIGURED_MESSAGE } from '@/lib/firebase-admin';
 import { checkAdminAccess } from '@/lib/admin';
 import { CompanyInfo } from '@/types';
 
@@ -102,10 +103,10 @@ export async function PUT(request: NextRequest) {
             );
         }
 
-        if (!isFirebaseConfigured()) {
+        if (!isAdminConfigured()) {
             return NextResponse.json(
-                { error: 'Firebase not configured' },
-                { status: 500 }
+                { error: ADMIN_NOT_CONFIGURED_MESSAGE },
+                { status: 503 }
             );
         }
 
@@ -119,10 +120,8 @@ export async function PUT(request: NextRequest) {
             );
         }
 
-        const docRef = doc(db, 'settings', 'company');
-        
-        // Use setDoc to overwrite or create
-        await setDoc(docRef, {
+        // Admin SDK write: bypasses security rules, which deny all client writes.
+        await adminDb().collection('settings').doc('company').set({
             ...body,
             updatedAt: new Date().toISOString()
         });
