@@ -85,4 +85,4 @@ Verified against the Estonian e-Business Register on 14 September 2026 (ariregis
 
 ## Before publishing the legal documents
 
-One placeholder is left. The privacy policy contains `[MAILBOX PROVIDER]`, which needs the name of the mail service that Cloudflare Email Routing forwards to. Cloudflare itself is already named: the MX records for redmoon.red are route1/2/3.mx.cloudflare.net, so Cloudflare receives the mail and passes it on.
+No placeholders remain. Mail sent to the redmoon.red addresses is received by Cloudflare Email Routing (MX: route1/2/3.mx.cloudflare.net) and forwarded to Gmail, and the privacy policy names both.

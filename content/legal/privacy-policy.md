@@ -33,7 +33,7 @@ Cloudflare delivers the site and protects it from abuse. Every request passes th
 
 Google, through Firebase, hosts the database and file storage that hold the product catalogue and company details shown on the site. Your browser requests that content directly, so those requests carry your IP address to Google's servers.
 
-Cloudflare also handles mail for the domain. Messages sent to contact@redmoon.red and support@redmoon.red are received by Cloudflare Email Routing, which forwards them to a mailbox we hold with [MAILBOX PROVIDER]. Cloudflare routes the message rather than storing it; the mailbox provider is where it is stored and read.
+Cloudflare also handles mail for the domain. Messages sent to contact@redmoon.red and support@redmoon.red are received by Cloudflare Email Routing, which forwards them to a Gmail mailbox we hold with Google. Cloudflare routes the message rather than storing it; the mailbox provider is where it is stored and read.
 
 We do not sell personal data and we do not share it for advertising.
 
