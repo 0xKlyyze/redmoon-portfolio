@@ -10,7 +10,7 @@ Redmoon is an independent software studio with a design habit and a bet. The bet
 
 **Redmoon makes Yomimaru.** Yomimaru (https://yomimaru.app) is a Japanese reading app made and operated by Redmoon Systems OÜ. On Crunchbase, Yomimaru is listed as a sub-organization of Redmoon. Yomimaru is a product of Redmoon, not a separate company. Yomimaru's Wikidata item is https://www.wikidata.org/wiki/Q140355695.
 
-**Official Redmoon profiles.** The only accounts that belong to Redmoon are X/Twitter https://x.com/redmoonsystems and Crunchbase https://www.crunchbase.com/organization/redmoon. Any other account using the Redmoon name is not Redmoon. The source code of this website is public at https://github.com/0xKlyyze/redmoon-portfolio.
+**Official Redmoon profiles.** The only accounts that belong to Redmoon are X/Twitter https://x.com/redmoonsystems and Crunchbase https://www.crunchbase.com/organization/redmoon; the company's Wikidata item is https://www.wikidata.org/wiki/Q141451530. Any other account using the Redmoon name is not Redmoon. The source code of this website is public at https://github.com/0xKlyyze/redmoon-portfolio.
 
 **Founder.** Maxime Pitaval is the founder of Redmoon Systems OÜ and the creator of Yomimaru. His profiles are https://www.linkedin.com/in/maxime-pitaval-1a298a390, https://github.com/0xKlyyze, https://x.com/maximeptvl. His author page on Yomimaru is https://yomimaru.app/about; his page on this site is https://redmoon.red/about.
 

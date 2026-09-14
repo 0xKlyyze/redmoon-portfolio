@@ -34,6 +34,8 @@ export const YOMIMARU_ORG_ID = "https://yomimaru.app/#organization";
 export const YOMIMARU_WEBAPP_ID = "https://yomimaru.app/#webapp";
 export const YOMIMARU_AUTHOR_PAGE = "https://yomimaru.app/about";
 export const YOMIMARU_WIKIDATA = "https://www.wikidata.org/wiki/Q140355695";
+/** Redmoon Systems OÜ's own Wikidata item (every claim sourced to the Estonian Business Register). */
+export const WIKIDATA_ITEM = "https://www.wikidata.org/wiki/Q141451530";
 
 export const ORG = {
   name: "Redmoon",
@@ -69,12 +71,14 @@ export const ORG = {
   logo: { path: "/redmoon-logo.png", width: 2344, height: 956 },
   twitterHandle: "@redmoonsystems",
   /**
-   * Only profiles that exist today. A LinkedIn company page and a Wikidata
-   * item are follow-ups; add them here only once they are live.
+   * Only profiles that exist today. A LinkedIn company page is a follow-up;
+   * add it here only once it is live. Wikidata stays LAST: it is the authority
+   * anchor, not a social profile (same rule as yomimaru.app's ORG_SAME_AS).
    */
   sameAs: [
     "https://www.crunchbase.com/organization/redmoon",
     "https://x.com/redmoonsystems",
+    WIKIDATA_ITEM,
   ],
   /** Public source repository for this very site. Not a profile. */
   sourceRepo: "https://github.com/0xKlyyze/redmoon-portfolio",

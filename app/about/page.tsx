@@ -5,7 +5,7 @@ import PageShell from "@/components/Site/PageShell";
 import Breadcrumbs from "@/components/Site/Breadcrumbs";
 import { aboutGraph } from "@/lib/seo/jsonld";
 import { pageMetadata } from "@/lib/seo/metadata";
-import { ORG, FOUNDER, YOMIMARU, BETA_PRODUCTS, formatAddress } from "@/lib/seo/entities";
+import { ORG, FOUNDER, YOMIMARU, BETA_PRODUCTS, formatAddress, WIKIDATA_ITEM } from "@/lib/seo/entities";
 
 export const metadata: Metadata = pageMetadata("/about");
 
@@ -87,7 +87,10 @@ export default function AboutPage() {
           Official Redmoon profiles:{" "}
           <a href="https://x.com/redmoonsystems" rel="me noopener" className="text-hud-silver hover:text-white">X @redmoonsystems</a>
           {" and "}
-          <a href="https://www.crunchbase.com/organization/redmoon" rel="noopener" className="text-hud-silver hover:text-white">Crunchbase</a>.
+          <a href="https://www.crunchbase.com/organization/redmoon" rel="noopener" className="text-hud-silver hover:text-white">Crunchbase</a>;
+          the company&apos;s{" "}
+          <a href={WIKIDATA_ITEM} rel="noopener" className="text-hud-silver hover:text-white">Wikidata item</a>{" "}
+          is Q141451530.
           Any other account using the Redmoon name is not us.
         </p>
       </section>

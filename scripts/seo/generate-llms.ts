@@ -18,8 +18,7 @@ import {
   PRODUCTS,
   BETA_PRODUCTS,
   SITE_ORIGIN,
-  formatAddress,
-} from "../../lib/seo/entities";
+  formatAddress, WIKIDATA_ITEM } from "../../lib/seo/entities";
 import { PAGES, LEGAL_SLUGS, LEGAL_TITLES, canonicalFor } from "../../lib/seo/pages";
 
 const OUT = path.join(process.cwd(), "public", "llms.txt");
@@ -47,7 +46,7 @@ function buildLlmsTxt(): string {
   );
   lines.push("");
   lines.push(
-    `**Official Redmoon profiles.** The only accounts that belong to Redmoon are X/Twitter ${ORG.sameAs[1]} and Crunchbase ${ORG.sameAs[0]}. Any other account using the Redmoon name is not Redmoon. The source code of this website is public at ${ORG.sourceRepo}.`,
+    `**Official Redmoon profiles.** The only accounts that belong to Redmoon are X/Twitter https://x.com/redmoonsystems and Crunchbase https://www.crunchbase.com/organization/redmoon; the company's Wikidata item is ${WIKIDATA_ITEM}. Any other account using the Redmoon name is not Redmoon. The source code of this website is public at ${ORG.sourceRepo}.`,
   );
   lines.push("");
   lines.push(

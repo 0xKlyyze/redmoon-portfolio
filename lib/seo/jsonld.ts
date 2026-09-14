@@ -7,9 +7,12 @@
  * - Person (founder): declared in full on /about only; minimal reference
  *   elsewhere. A minimal reference carries @type, @id, name and url so a
  *   consumer that never fetches /about still knows what the node is.
- * - Yomimaru Organization: a stub whose fields are byte-identical to
- *   yomimaru.app's own node, plus `parentOrganization`. That one extra triple
- *   is the parent link that exists nowhere else today.
+ * - Yomimaru Organization: a REFERENCE (@type, @id, name, url) plus
+ *   `parentOrganization`. yomimaru.app declares that @id in full — logo,
+ *   description, brand, address, contactPoint, sameAs, and now its own
+ *   `parentOrganization` pointing back here — so a second partial copy of any of
+ *   those fields on this domain would be one @id described two ways, the drift
+ *   both sites' entity modules exist to prevent. Restating nothing is the point.
  */
 import {
   ORG,
@@ -91,20 +94,15 @@ export function webSiteSchema(): JsonLdNode {
   };
 }
 
-/** Yomimaru's Organization node under its own @id, plus the parent link. */
+/** Yomimaru's Organization node under its own @id: a reference plus the parent link. Nothing
+ *  else — see the declaration policy above. YOMIMARU.logo / YOMIMARU.sameAs stay in entities.ts
+ *  for the visible product page and llms.txt, not for this node. */
 export function yomimaruOrgStub(): JsonLdNode {
   return {
     "@type": "Organization",
     "@id": YOMIMARU_ORG_ID,
     name: YOMIMARU.name,
     url: YOMIMARU.url,
-    logo: {
-      "@type": "ImageObject",
-      url: YOMIMARU.logo.url,
-      width: YOMIMARU.logo.width,
-      height: YOMIMARU.logo.height,
-    },
-    sameAs: [...YOMIMARU.sameAs],
     parentOrganization: { "@id": ORG_ID },
   };
 }
