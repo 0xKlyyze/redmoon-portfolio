@@ -64,13 +64,20 @@ export const metadata: Metadata = {
   manifest: '/favicon/site.webmanifest',
 };
 
+/*
+ * Note on suppressHydrationWarning below: PRE_PAINT_SCRIPT in app/page.tsx sets
+ * data-experience="3d" on <html> synchronously before React hydrates, so the
+ * client's attributes deliberately differ from the server-rendered HTML. The
+ * suppression is one level deep, which is exactly the element that script
+ * touches -- children still hydrate normally.
+ */
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body className={`${orbitron.variable} ${inter.variable} ${jetbrains.variable} font-inter bg-deep-void antialiased`}>
         {children}
       </body>
