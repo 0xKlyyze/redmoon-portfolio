@@ -147,6 +147,11 @@ export function breadcrumb(items: { name: string; path: string }[]): JsonLdNode 
   };
 }
 
+/** Google wants a full ISO 8601 DateTime in structured data, not a bare date. */
+function isoDateTime(date: string): string {
+  return `${date}T00:00:00+00:00`;
+}
+
 function webPageNode(path: string, extra: JsonLdNode = {}): JsonLdNode {
   const page = pageByPath(path);
   const url = canonicalFor(path);
@@ -158,7 +163,7 @@ function webPageNode(path: string, extra: JsonLdNode = {}): JsonLdNode {
     description: page.description,
     inLanguage: "en",
     isPartOf: { "@id": WEBSITE_ID },
-    dateModified: page.lastUpdated,
+    dateModified: isoDateTime(page.lastUpdated),
     ...extra,
   };
 }
@@ -248,8 +253,8 @@ export function legalGraph(slug: LegalSlug): JsonLdNode[] {
   return [
     ...baseGraph(),
     webPageNode(path, {
-      datePublished: LEGAL_EFFECTIVE_DATES[slug],
-      dateModified: LEGAL_EFFECTIVE_DATES[slug],
+      datePublished: isoDateTime(LEGAL_EFFECTIVE_DATES[slug]),
+      dateModified: isoDateTime(LEGAL_EFFECTIVE_DATES[slug]),
       publisher: { "@id": ORG_ID },
     }),
     breadcrumb([

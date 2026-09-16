@@ -39,6 +39,24 @@ function collectIds(node: unknown, declared: Set<string>, referenced: Set<string
   for (const key of keys) collectIds(obj[key], declared, referenced);
 }
 
+const DATE_KEYS = new Set(["dateCreated", "dateModified", "datePublished"]);
+const ISO_DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?([+-]\d{2}:\d{2}|Z)$/;
+
+/** Google rejects bare dates here: it wants a full ISO 8601 DateTime. */
+function collectBadDates(node: unknown, bad: string[]): void {
+  if (Array.isArray(node)) {
+    node.forEach((n) => collectBadDates(n, bad));
+    return;
+  }
+  if (!node || typeof node !== "object") return;
+  for (const [key, value] of Object.entries(node as Record<string, unknown>)) {
+    if (DATE_KEYS.has(key) && !(typeof value === "string" && ISO_DATETIME.test(value))) {
+      bad.push(`${key}=${JSON.stringify(value)}`);
+    }
+    collectBadDates(value, bad);
+  }
+}
+
 for (const page of PAGES) {
   const file = htmlPathFor(page.path);
   const label = page.path;
@@ -78,6 +96,9 @@ for (const page of PAGES) {
     if (/^https?:\/\//.test(id) && !id.startsWith(SITE_ORIGIN)) continue;
     failures.push(`${label}: @id reference "${id}" is not declared in this document`);
   }
+  const badDates: string[] = [];
+  collectBadDates(graph, badDates);
+  for (const d of badDates) failures.push(`${label}: JSON-LD ${d} is not an ISO 8601 DateTime`);
 }
 
 const home = htmlPathFor("/");
