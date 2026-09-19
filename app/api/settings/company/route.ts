@@ -25,7 +25,7 @@ const DEFAULT_COMPANY_INFO: CompanyInfo = {
     },
     social: {
         twitter: "https://x.com/redmoonsystems",
-        linkedin: "https://www.linkedin.com/in/maxime-pitaval-1a298a390",
+        linkedin: "https://www.linkedin.com/company/redmoon-systems/",
         github: "https://github.com/0xKlyyze"
     },
     legal: {

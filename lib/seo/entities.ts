@@ -87,13 +87,15 @@ export const ORG = {
   logo: { path: "/redmoon-logo.png", width: 2344, height: 956 },
   twitterHandle: "@redmoonsystems",
   /**
-   * Only profiles that exist today. A LinkedIn company page is a follow-up;
-   * add it here only once it is live. Wikidata stays LAST: it is the authority
-   * anchor, not a social profile (same rule as yomimaru.app's ORG_SAME_AS).
+   * Only profiles that exist today. The LinkedIn company page was verified
+   * live on 19 September 2026 and links back to redmoon.red. Wikidata stays
+   * LAST: it is the authority anchor, not a social profile (same rule as
+   * yomimaru.app's ORG_SAME_AS).
    */
   sameAs: [
     "https://www.crunchbase.com/organization/redmoon",
     "https://x.com/redmoonsystems",
+    "https://www.linkedin.com/company/redmoon-systems/",
     WIKIDATA_ITEM,
   ],
   /** Public source repository for this very site. Not a profile. */

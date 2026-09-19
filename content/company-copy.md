@@ -51,10 +51,10 @@ The full registered address used in the legal documents is Ruunaoja tn 3, Lasnam
 ## Social tab
 
 Twitter/X: `https://x.com/redmoonsystems`
-LinkedIn: `https://www.linkedin.com/in/maxime-pitaval-1a298a390`
+LinkedIn: `https://www.linkedin.com/company/redmoon-systems/`
 GitHub: `https://github.com/0xKlyyze`
 
-The stored LinkedIn value was missing its protocol, so the browser read it as a path on redmoon.red and the link went nowhere.
+LinkedIn is the company page (live since September 2026). It replaces the founder's personal profile, which stood in before the company page existed and stays on the founder's Person node. The stored value was once missing its protocol, so the browser read it as a path on redmoon.red and the link went nowhere: paste the full URL.
 
 ## Legal tab
 

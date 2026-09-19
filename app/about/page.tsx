@@ -93,6 +93,8 @@ export default function AboutPage() {
         <p className="mt-4 text-sm text-orbital-grey">
           Official Redmoon profiles:{" "}
           <a href="https://x.com/redmoonsystems" rel="me noopener" className="text-hud-silver hover:text-white">X @redmoonsystems</a>
+          {", "}
+          <a href="https://www.linkedin.com/company/redmoon-systems/" rel="me noopener" className="text-hud-silver hover:text-white">LinkedIn</a>
           {" and "}
           <a href="https://www.crunchbase.com/organization/redmoon" rel="noopener" className="text-hud-silver hover:text-white">Crunchbase</a>;
           the company&apos;s{" "}

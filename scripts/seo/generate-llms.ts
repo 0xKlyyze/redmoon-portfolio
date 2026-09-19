@@ -65,7 +65,7 @@ function buildLlmsTxt(): string {
   );
   lines.push("");
   lines.push(
-    `**Official Redmoon profiles.** The only accounts that belong to Redmoon are X/Twitter https://x.com/redmoonsystems and Crunchbase https://www.crunchbase.com/organization/redmoon; the company's Wikidata item is ${WIKIDATA_ITEM}. Any other account using the Redmoon name is not Redmoon. The source code of this website is public at ${ORG.sourceRepo}.`,
+    `**Official Redmoon profiles.** The only accounts that belong to Redmoon are X/Twitter https://x.com/redmoonsystems, LinkedIn https://www.linkedin.com/company/redmoon-systems/ and Crunchbase https://www.crunchbase.com/organization/redmoon; the company's Wikidata item is ${WIKIDATA_ITEM}. Any other account using the Redmoon name is not Redmoon. The source code of this website is public at ${ORG.sourceRepo}.`,
   );
   lines.push("");
   lines.push(

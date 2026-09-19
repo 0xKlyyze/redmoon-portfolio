@@ -51,6 +51,7 @@ export default function SiteFooter() {
           <p className="mb-3 mt-6 font-mono text-[10px] uppercase tracking-[0.2em] text-orbital-grey/60">Redmoon elsewhere</p>
           <ul className="space-y-2">
             <li><a href="https://x.com/redmoonsystems" rel="me noopener" className="text-hud-silver/80 hover:text-white">X (Twitter)</a></li>
+            <li><a href="https://www.linkedin.com/company/redmoon-systems/" rel="me noopener" className="text-hud-silver/80 hover:text-white">LinkedIn</a></li>
             <li><a href="https://www.crunchbase.com/organization/redmoon" rel="noopener" className="text-hud-silver/80 hover:text-white">Crunchbase</a></li>
             <li><a href={ORG.sourceRepo} rel="noopener" className="text-hud-silver/80 hover:text-white">This site on GitHub</a></li>
           </ul>

@@ -89,6 +89,7 @@ export default function SemanticLanding() {
               <li>General: <a href={`mailto:${ORG.email}`} className="text-hud-silver hover:text-white">{ORG.email}</a></li>
               <li>Support: <a href={`mailto:${ORG.supportEmail}`} className="text-hud-silver hover:text-white">{ORG.supportEmail}</a></li>
               <li>X: <a href="https://x.com/redmoonsystems" rel="me noopener" className="text-hud-silver hover:text-white">@redmoonsystems</a></li>
+              <li>LinkedIn: <a href="https://www.linkedin.com/company/redmoon-systems/" rel="me noopener" className="text-hud-silver hover:text-white">Redmoon Systems</a></li>
             </ul>
           </div>
         </section>
