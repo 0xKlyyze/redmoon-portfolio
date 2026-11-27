@@ -129,7 +129,7 @@ export function tangenceOrgStub(): JsonLdNode {
     "@type": "Organization",
     "@id": TANGENCE_ORG_ID,
     name: TANGENCE.name,
-    url: TANGENCE.url,
+    url: `${TANGENCE.url}/`, // tangence.app publishes its ids with the trailing slash
     parentOrganization: { "@id": ORG_ID },
   };
 }
@@ -139,7 +139,7 @@ export function tangenceSoftwareRef(): JsonLdNode {
     "@type": "SoftwareApplication",
     "@id": TANGENCE_SOFTWARE_ID,
     name: TANGENCE.name,
-    url: TANGENCE.url,
+    url: `${TANGENCE.url}/`,
     applicationCategory: "BusinessApplication",
     publisher: { "@id": TANGENCE_ORG_ID },
   };

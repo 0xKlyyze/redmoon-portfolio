@@ -158,7 +158,7 @@ export const TANGENCE = {
   startedAs: "December 2025",
   renamed: "November 2026",
   /** Public launch with the open 14-day trial. Flip `status` to "Live" in PRODUCTS on that day. */
-  launchDate: "7 December 2026",
+  launchDate: "December 7, 2026",
   tagline: "Linear for solo founders and their agents",
   description:
     "Tangence is a task manager for solo founders who build with AI coding agents: capture bugs and ideas from your phone, let AI sort them into an Eisenhower matrix, and hand the small stuff to Claude Code, Cursor or Codex in batches.",
@@ -167,11 +167,11 @@ export const TANGENCE = {
     "https://www.linkedin.com/company/tangenceapp/",
     "https://github.com/tangence-app",
   ],
-  /** The focus loop, the product's core, in tangence.app's own words. */
+  /** The focus loop, the product's core, from forge-ai/.agents/product-marketing.md. Released features only. */
   loop: [
     { name: "Capture", what: "add a bug, tweak or idea in seconds from your phone, with no fields to fill" },
     { name: "Sort", what: "Tangence AI sets category, priority, importance and effort, and the Eisenhower matrix builds itself" },
-    { name: "Hand off", what: "small fixes go to one coding-agent session as a batch over MCP; bigger tasks are flagged as needing a plan" },
+    { name: "Hand off", what: "small fixes go to one coding-agent session as a batch; bigger tasks are flagged as needing a plan" },
     { name: "Decide", what: "your attention goes to the choices that will have an impact" },
   ],
   keyPages: [
@@ -256,6 +256,11 @@ export const PRODUCTS: readonly ProductEntry[] = [
 export const BETA_PRODUCTS = PRODUCTS.filter((p) => p.status === "Beta");
 
 /** Mailto for an inbox, else the product's support page. */
+/** "a, b and c". */
+export function joinAnd(names: readonly string[]): string {
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names.join("");
+}
+
 export function supportHref(p: ProductEntry): string | undefined {
   return p.supportEmail ? `mailto:${p.supportEmail}` : p.supportUrl;
 }

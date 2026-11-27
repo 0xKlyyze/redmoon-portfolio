@@ -6,7 +6,7 @@ import Breadcrumbs from "@/components/Site/Breadcrumbs";
 import StatusBadge from "@/components/Site/StatusBadge";
 import { productsGraph } from "@/lib/seo/jsonld";
 import { pageMetadata } from "@/lib/seo/metadata";
-import { ORG, PRODUCTS, BETA_PRODUCTS, supportHref } from "@/lib/seo/entities";
+import { ORG, PRODUCTS, BETA_PRODUCTS, supportHref, joinAnd } from "@/lib/seo/entities";
 
 export const metadata: Metadata = pageMetadata("/products");
 
@@ -19,7 +19,7 @@ export default function ProductsPage() {
       <h1 className="font-orbitron text-3xl font-bold tracking-[0.1em] text-white md:text-4xl">Products</h1>
       <p className="mt-6 max-w-2xl text-base leading-relaxed text-hud-silver/90 md:text-lg">
         Everything {ORG.legalName} makes. Yomimaru is live and commercially available;{" "}
-        {BETA_PRODUCTS.map((p) => p.name).join(", ").replace(/, ([^,]*)$/, " and $1")} are in beta and built on the
+        {joinAnd(BETA_PRODUCTS.map((p) => p.name))} are in beta and built on the
         same idea: the AI works inside the interface, not beside it.
       </p>
 

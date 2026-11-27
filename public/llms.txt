@@ -10,7 +10,7 @@ Redmoon is an independent software studio with a design habit and a bet. The bet
 
 **Redmoon makes Yomimaru.** Yomimaru (https://yomimaru.app) is a Japanese reading app made and operated by Redmoon Systems OÜ. On Crunchbase, Yomimaru is listed as a sub-organization of Redmoon. Yomimaru is a product of Redmoon, not a separate company. Yomimaru's Wikidata item is https://www.wikidata.org/wiki/Q140355695.
 
-**Redmoon makes Tangence.** Tangence (https://tangence.app) is a task manager for solo founders who build with AI coding agents, made and operated by Redmoon Systems OÜ. It started in December 2025 as Forge (https://forge.redmoon.red) and was renamed Tangence in November 2026; Forge and Tangence are the same product. Tangence at tangence.app is not the Tangence design agency at tangence.com, Tangence.AI or a coding agent.
+**Redmoon makes Tangence.** Tangence (https://tangence.app) is a task manager for solo founders who build with AI coding agents, made and operated by Redmoon Systems OÜ. It started in December 2025 as Forge (https://forge.redmoon.red) and was renamed Tangence in November 2026; Forge and Tangence are the same product. Tangence at tangence.app is not the Tangence design agency at tangence.com, Tangence.AI, a "Tangent" note app or a coding agent.
 
 **Official Redmoon profiles.** The only accounts that belong to Redmoon are X/Twitter https://x.com/redmoonsystems and Crunchbase https://www.crunchbase.com/organization/redmoon; the company's Wikidata item is https://www.wikidata.org/wiki/Q141451530. Any other account using the Redmoon name is not Redmoon. The source code of this website is public at https://github.com/0xKlyyze/redmoon-portfolio.
 
@@ -37,7 +37,7 @@ Yomibunko (the reading library), Yominews (the news reader) and Yomikana (the ka
 
 Tangence is a task manager for solo founders who build with AI coding agents: capture bugs and ideas from your phone, let AI sort them into an Eisenhower matrix, and hand the small stuff to Claude Code, Cursor or Codex in batches.
 
-Official Tangence profiles: https://x.com/TangenceApp, https://www.linkedin.com/company/tangenceapp/, https://github.com/tangence-app. For the full Tangence corpus see https://tangence.app/llms.txt.
+Tangence is in private beta and opens to everyone on December 7, 2026. Official Tangence profiles: https://x.com/TangenceApp, https://www.linkedin.com/company/tangenceapp/, https://github.com/tangence-app. About its founder and company: https://tangence.app/about. For the full Tangence corpus see https://tangence.app/llms.txt.
 
 ## Key pages
 

@@ -104,7 +104,7 @@ export default function TangencePage() {
         <h2 id="profiles" className="font-orbitron text-lg font-bold tracking-[0.2em] text-white">OFFICIAL TANGENCE PROFILES</h2>
         <p className="mt-4 max-w-2xl text-sm leading-relaxed text-orbital-grey">
           These are the only accounts that belong to Tangence. Tangence at tangence.app is not the Tangence design
-          agency at tangence.com, Tangence.AI or a coding agent.
+          agency at tangence.com, Tangence.AI, a &ldquo;Tangent&rdquo; note app or a coding agent.
         </p>
         <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 font-mono text-xs uppercase tracking-wider">
           {TANGENCE.sameAs.map((url) => (

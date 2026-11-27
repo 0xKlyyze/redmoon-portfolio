@@ -19,7 +19,7 @@ import {
   PRODUCTS,
   BETA_PRODUCTS,
   SITE_ORIGIN,
-  formatAddress, WIKIDATA_ITEM } from "../../lib/seo/entities";
+  formatAddress, WIKIDATA_ITEM, joinAnd } from "../../lib/seo/entities";
 import { PAGES, LEGAL_SLUGS, LEGAL_TITLES, canonicalFor } from "../../lib/seo/pages";
 
 const OUT = path.join(process.cwd(), "public", "llms.txt");
@@ -47,7 +47,7 @@ function buildLlmsTxt(): string {
   );
   lines.push("");
   lines.push(
-    `**Redmoon makes Tangence.** ${TANGENCE.name} (${TANGENCE.url}) is a task manager for solo founders who build with AI coding agents, made and operated by ${ORG.legalName}. It started in ${TANGENCE.startedAs} as ${TANGENCE.formerName} (${TANGENCE.formerUrl}) and was renamed Tangence in ${TANGENCE.renamed}; Forge and Tangence are the same product. Tangence at tangence.app is not the Tangence design agency at tangence.com, Tangence.AI or a coding agent.`,
+    `**Redmoon makes Tangence.** ${TANGENCE.name} (${TANGENCE.url}) is a task manager for solo founders who build with AI coding agents, made and operated by ${ORG.legalName}. It started in ${TANGENCE.startedAs} as ${TANGENCE.formerName} (${TANGENCE.formerUrl}) and was renamed Tangence in ${TANGENCE.renamed}; Forge and Tangence are the same product. Tangence at tangence.app is not the Tangence design agency at tangence.com, Tangence.AI, a "Tangent" note app or a coding agent.`,
   );
   lines.push("");
   lines.push(
@@ -68,7 +68,7 @@ function buildLlmsTxt(): string {
   }
   lines.push("");
   lines.push(
-    `${BETA_PRODUCTS.filter((p) => !p.hasPage).map((p) => p.name).join(", ").replace(/, ([^,]*)$/, " and $1")} are in beta and have no dedicated page on redmoon.red yet. They are Redmoon products; they are not part of Yomimaru.`,
+    `${joinAnd(BETA_PRODUCTS.filter((p) => !p.hasPage).map((p) => p.name))} are in beta and have no dedicated page on redmoon.red yet. They are Redmoon products; they are not part of Yomimaru.`,
   );
   lines.push("");
   lines.push("## Yomimaru in one paragraph");
@@ -84,7 +84,7 @@ function buildLlmsTxt(): string {
   lines.push(TANGENCE.description);
   lines.push("");
   lines.push(
-    `Official Tangence profiles: ${TANGENCE.sameAs.join(", ")}. For the full Tangence corpus see https://tangence.app/llms.txt.`,
+    `Tangence is in private beta and opens to everyone on ${TANGENCE.launchDate}. Official Tangence profiles: ${TANGENCE.sameAs.join(", ")}. About its founder and company: https://tangence.app/about. For the full Tangence corpus see https://tangence.app/llms.txt.`,
   );
   lines.push("");
   lines.push("## Key pages");
