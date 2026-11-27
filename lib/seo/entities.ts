@@ -33,6 +33,8 @@ export const PERSON_ID = `${SITE_ORIGIN}/about#maxime-pitaval`;
 export const YOMIMARU_ORG_ID = "https://yomimaru.app/#organization";
 export const YOMIMARU_WEBAPP_ID = "https://yomimaru.app/#webapp";
 export const YOMIMARU_AUTHOR_PAGE = "https://yomimaru.app/about";
+/** tangence.app/about declares the founder in full under yomimaru.app/about#maxime and lists redmoon.red/about in its sameAs. */
+export const TANGENCE_AUTHOR_PAGE = "https://tangence.app/about";
 export const YOMIMARU_WIKIDATA = "https://www.wikidata.org/wiki/Q140355695";
 /** Tangence's own stable ids, as published in tangence.app's JSON-LD (which names this ORG_ID as its parentOrganization). */
 export const TANGENCE_ORG_ID = "https://tangence.app/#organization";
@@ -95,14 +97,16 @@ export const FOUNDER = {
   url: `${SITE_ORIGIN}/about`,
   twitterHandle: "@maximeptvl",
   description:
-    "Founder of Redmoon Systems OÜ and maker of Yomimaru. French, he learned Japanese self-taught and at the ISI Language School in Tokyo, then built Yomimaru as the daily reading tool he wanted for himself.",
+    "Founder of Redmoon Systems OÜ and maker of Yomimaru and Tangence. French, he learned Japanese self-taught and at the ISI Language School in Tokyo, then built Yomimaru as the daily reading tool he wanted for himself.",
   alumniOf: "ISI Language School",
   sameAs: [
     "https://www.linkedin.com/in/maxime-pitaval-1a298a390",
     "https://github.com/0xKlyyze",
     "https://x.com/maximeptvl",
-    // The canonical Person declaration for Yomimaru's author lives here.
+    // The founder's own pages on the product sites. Each declares a Person whose sameAs lists
+    // redmoon.red/about, so the @ids corroborate each other (yomimaru-web scripts/seo/entities.ts AUTHOR).
     YOMIMARU_AUTHOR_PAGE,
+    TANGENCE_AUTHOR_PAGE,
   ],
 } as const;
 

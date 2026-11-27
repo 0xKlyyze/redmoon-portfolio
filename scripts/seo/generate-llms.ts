@@ -25,7 +25,7 @@ import { PAGES, LEGAL_SLUGS, LEGAL_TITLES, canonicalFor } from "../../lib/seo/pa
 const OUT = path.join(process.cwd(), "public", "llms.txt");
 
 function buildLlmsTxt(): string {
-  const founderProfiles = FOUNDER.sameAs.filter((u) => !u.startsWith("https://yomimaru.app"));
+  const founderProfiles = FOUNDER.sameAs.filter((u) => !u.startsWith("https://yomimaru.app") && !u.startsWith("https://tangence.app"));
   const lines: string[] = [];
 
   lines.push(`# ${ORG.name}`);
@@ -55,7 +55,7 @@ function buildLlmsTxt(): string {
   );
   lines.push("");
   lines.push(
-    `**Founder.** ${FOUNDER.name} is the founder of ${ORG.legalName} and the creator of Yomimaru. His profiles are ${founderProfiles.join(", ")}. His author page on Yomimaru is https://yomimaru.app/about; his page on this site is ${FOUNDER.url}.`,
+    `**Founder.** ${FOUNDER.name} is the founder of ${ORG.legalName} and the creator of Yomimaru and Tangence. His profiles are ${founderProfiles.join(", ")}. His author pages are https://yomimaru.app/about on Yomimaru and https://tangence.app/about on Tangence; his page on this site is ${FOUNDER.url}.`,
   );
   lines.push("");
   lines.push("---");
