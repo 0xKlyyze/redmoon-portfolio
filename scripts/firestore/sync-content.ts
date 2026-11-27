@@ -210,14 +210,20 @@ async function syncCompanyLegal() {
  */
 const TANGENCE_DOC_ID = 'LkLe5HLJS6EnyMRD5FSE';
 
+/** Orbit's document: its copy was pasted from Forge's and calls Orbit "Forge". */
+const ORBIT_DOC_ID = 'pZUnggeLAwe1rXT9XpGP';
+
+/** Tangence's own roadmap button goes to the official public roadmap, not a share link. */
+const TANGENCE_ROADMAP_URL = TANGENCE.keyPages.find(p => p.name === 'Public roadmap')!.url;
+
 /** forge.redmoon.red 301s path-for-path to tangence.app, so the host swap is the redirect target. */
 const FORGE_ORIGIN = TANGENCE.formerUrl;
 
 const rehost = (url: string) =>
     url.startsWith(FORGE_ORIGIN) ? TANGENCE.url + url.slice(FORGE_ORIGIN.length) : url;
 
-/** Name substitution only: "Forge" and "Forge AI" become "Tangence" and "Tangence AI". */
-const renameText = (text: string) => text.replace(/\bForge\b/g, TANGENCE.name);
+/** Name substitution only: "Forge" and "Forge AI" become "<to>" and "<to> AI". */
+const renameText = (text: string, to: string = TANGENCE.name) => text.replace(/\bForge\b/g, to);
 
 /** Sentinel for "remove this field" in a plan; becomes FieldValue.delete() on write. */
 const DELETE = Symbol('delete');
@@ -252,7 +258,13 @@ function tangenceDocPlan(data: Record<string, unknown>): FieldPlan {
         tagline: TANGENCE.tagline,
         'metadata.description': TANGENCE.description,
         'metadata.links.liveUrl': TANGENCE.url,
+        'metadata.links.forgeDashboardUrl': TANGENCE_ROADMAP_URL,
     };
+
+    // The editor link only works signed in (owner, 2026-11-27: drop it).
+    if (getPath(data, 'metadata.links.docsUrl') !== undefined) {
+        plan['metadata.links.docsUrl'] = DELETE;
+    }
 
     // Tangence has no support inbox and the HUD renders this field as mailto:.
     if (getPath(data, 'metadata.links.supportEmail') !== undefined) {
@@ -261,19 +273,36 @@ function tangenceDocPlan(data: Record<string, unknown>): FieldPlan {
 
     // Forge-era copy that is still accurate (mockups, Kanban, Eisenhower, AI
     // that edits docs and tasks): only the product name changes.
+    return { ...plan, ...copyRenamePlan(data, TANGENCE.name) };
+}
+
+/** "Forge" -> `to` in the long description and feature cards. */
+function copyRenamePlan(data: Record<string, unknown>, to: string): FieldPlan {
+    const plan: FieldPlan = {};
     const longDescription = getPath(data, 'metadata.longDescription');
     if (typeof longDescription === 'string') {
-        plan['metadata.longDescription'] = renameText(longDescription);
+        plan['metadata.longDescription'] = renameText(longDescription, to);
     }
     const features = getPath(data, 'metadata.features');
     if (Array.isArray(features)) {
         plan['metadata.features'] = (features as Feature[]).map(f => ({
             ...f,
-            name: renameText(f.name),
-            description: renameText(f.description),
+            name: renameText(f.name, to),
+            description: renameText(f.description, to),
         }));
     }
     return plan;
+}
+
+/** Orbit keeps its share-link roadmap (moved host) and gets its own name back in its copy. */
+function orbitDocPlan(data: Record<string, unknown>): FieldPlan {
+    return { ...forgeLinksPlan(data), ...copyRenamePlan(data, 'Orbit') };
+}
+
+function planFor(id: string, data: Record<string, unknown>): FieldPlan {
+    if (id === TANGENCE_DOC_ID) return tangenceDocPlan(data);
+    if (id === ORBIT_DOC_ID) return orbitDocPlan(data);
+    return forgeLinksPlan(data);
 }
 
 function printFieldDiff(path: string, current: unknown, target: unknown) {
@@ -308,10 +337,14 @@ async function syncTangenceRename() {
     if (tangenceName !== 'Forge' && tangenceName !== TANGENCE.name) {
         throw new Error(`projects/${TANGENCE_DOC_ID} is "${tangenceName}", not Forge or Tangence. Refusing to write.`);
     }
+    const orbit = snaps.docs.find(d => d.id === ORBIT_DOC_ID);
+    if (!orbit || orbit.data().name !== 'Orbit') {
+        throw new Error(`projects/${ORBIT_DOC_ID} is missing or not named "Orbit". Refusing to write.`);
+    }
 
     for (const doc of snaps.docs) {
         const data = doc.data();
-        const plan = doc.id === TANGENCE_DOC_ID ? tangenceDocPlan(data) : forgeLinksPlan(data);
+        const plan = planFor(doc.id, data);
 
         const changed = Object.entries(plan).filter(([path, target]) =>
             target === DELETE ? getPath(data, path) !== undefined : show(getPath(data, path)) !== show(target)
@@ -355,7 +388,7 @@ async function reportForgeLeftovers() {
         for (const doc of snaps.docs) {
             const data = doc.data();
             const plan = collection === 'projects'
-                ? (doc.id === TANGENCE_DOC_ID ? tangenceDocPlan(data) : forgeLinksPlan(data))
+                ? planFor(doc.id, data)
                 : {};
             // Walk the post-sync state, not the current one.
             const projected = structuredClone(data);
