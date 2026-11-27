@@ -50,3 +50,6 @@ serviceAccountKey.json
 
 # Claude Code local config (skills, agents)
 /.claude/
+
+# build output: the commit Netlify built (scripts/seo/write-build-id.ts)
+/public/build-id.txt

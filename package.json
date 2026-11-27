@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "npm run seo:llms",
+    "prebuild": "npm run seo:llms && npm run seo:build-id",
     "build": "next build",
     "postbuild": "npm run seo:check",
     "start": "next start",
@@ -13,7 +13,9 @@
     "seo:llms": "tsx scripts/seo/generate-llms.ts",
     "seo:llms:check": "tsx scripts/seo/generate-llms.ts --check",
     "seo:check": "tsx scripts/seo/check-build.ts",
-    "seo:indexnow": "tsx scripts/seo/indexnow.ts"
+    "seo:build-id": "tsx scripts/seo/write-build-id.ts",
+    "seo:indexnow": "tsx scripts/seo/indexnow.ts",
+    "seo:indexnow:test": "tsx --test scripts/seo/indexnow-plan.test.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",
