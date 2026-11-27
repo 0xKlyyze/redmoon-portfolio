@@ -12,13 +12,16 @@
  *     ("Pricing, factual"), consistent with yomimaru-web/src/config/subscriptionPlans.ts
  *   - Legal URLs: the /legal/[slug] routes, registered in lib/seo/pages.ts
  *   - Forge -> Tangence rename: the TANGENCE entity in lib/seo/entities.ts
+ *   - Yomitabi asteroid: the YOMITABI entity in lib/seo/entities.ts, which
+ *     mirrors yomimaru-web/yomitabi/pages/about.md
+ *   - Studio description and keywords on settings/company: ORG.descriptionLong
  */
 
 import { readFileSync } from 'node:fs';
 import { FieldValue } from 'firebase-admin/firestore';
 import { adminDb, isAdminConfigured } from '../../lib/firebase-admin';
 import { LEGAL_SLUGS } from '../../lib/seo/pages';
-import { TANGENCE } from '../../lib/seo/entities';
+import { ORG, TANGENCE, YOMITABI } from '../../lib/seo/entities';
 
 /**
  * Minimal .env.local loader. Next.js does this for the app, but a bare tsx
@@ -409,6 +412,148 @@ async function reportForgeLeftovers() {
     console.log(hits.length ? hits.join('\n') : 'none');
 }
 
+/** Logo shipped in public/logos, copied from yomimaru-web/public/brand/icon. */
+const YOMITABI_LOGO = '/logos/yomitabi-icon.webp';
+
+/**
+ * The fields of the Yomitabi project document this script owns. Copy follows
+ * YOMITABI in lib/seo/entities.ts, which mirrors yomitabi.com's about.md.
+ * The HUD shows feature cards in this order. Icons are lucide names from
+ * components/Admin/IconPicker.tsx.
+ */
+const YOMITABI_FIELDS: FieldPlan = {
+    name: YOMITABI.name,
+    tagline: YOMITABI.tagline,
+    status: 'Live',
+    'visualAsset.color': '#D99A66',
+    'visualAsset.logo': YOMITABI_LOGO,
+    'metadata.pricingModel': 'Free',
+    'metadata.techStack': ['TypeScript', 'React', 'MapLibre GL', 'OpenStreetMap', 'Cloudflare Pages'],
+    'metadata.description': YOMITABI.description,
+    'metadata.links.liveUrl': YOMITABI.url,
+    'metadata.links.liveLabel': `Read ${YOMITABI.name}`,
+    'metadata.links.supportEmail': YOMITABI.email,
+    'metadata.features': [
+        { name: 'Real visits only', icon: 'MapPin', description: "Every trip is one visit, dated to the month. Places we haven't been to don't get written up." },
+        { name: 'Our own photos', icon: 'Image', description: 'The photos are ours unless a caption credits someone else, and faces are blurred.' },
+        { name: 'Dated, sourced facts', icon: 'Calendar', description: 'Fares, hours and travel times say when they were checked and link the page they came from.' },
+        { name: 'The Japanese you will read', icon: 'Type', description: 'Station names, onsen signs and menus as they are written, with furigana. On the English pages, tap a word for its meaning.' },
+        { name: 'Month-by-month weather', icon: 'Thermometer', description: "Climate normals from the Japan Meteorological Agency's 1991–2020 records, for every month." },
+        { name: 'Is it worth it?', icon: 'Star', description: 'A score on clear criteria, ending with who should go and who should skip it.' },
+        { name: 'Its own maps', icon: 'Map', description: "Drawn in Yomitabi's style from OpenStreetMap data, with plain links to Google Maps for directions." },
+        { name: 'Save words to Yomimaru', icon: 'Bookmark', description: "Add a trip's words to a study list in Yomimaru before you go." },
+    ],
+};
+
+/** Expands dotted paths into the nested object a new document needs. */
+function nestFields(plan: FieldPlan): Record<string, unknown> {
+    const out: Record<string, unknown> = {};
+    for (const [path, value] of Object.entries(plan)) {
+        const keys = path.split('.');
+        const parent = keys.slice(0, -1).reduce<Record<string, unknown>>(
+            (node, key) => (node[key] ??= {}) as Record<string, unknown>,
+            out
+        );
+        parent[keys.at(-1)!] = value;
+    }
+    return out;
+}
+
+/**
+ * Creates the Yomitabi asteroid, or brings its content fields back in line.
+ * Found by name, because the document id is generated on create. On create it
+ * takes the next orbit out from the existing ones; on update its orbit, size
+ * and geometry are left as they are, so a hand-tuned scene stays put.
+ */
+async function syncYomitabiDoc() {
+    const snaps = await adminDb().collection('projects').get();
+    const matches = snaps.docs.filter(d => d.data().name === YOMITABI.name);
+    if (matches.length > 1) {
+        throw new Error(`${matches.length} projects are named "${YOMITABI.name}": ${matches.map(d => d.id).join(', ')}. Refusing to write.`);
+    }
+
+    if (matches.length === 0) {
+        const orbits = snaps.docs.map(d => d.data() as { name?: string; orbitDistance?: number; orbitSpeed?: number });
+        const distances = orbits.map(o => o.orbitDistance).filter((n): n is number => typeof n === 'number');
+        const speeds = orbits.map(o => o.orbitSpeed).filter((n): n is number => typeof n === 'number');
+        const orbitDistance = (distances.length ? Math.max(...distances) : 6) + 2;
+        // Outer orbits turn slower; keep it moving.
+        const orbitSpeed = Math.max(0.05, Number(((speeds.length ? Math.min(...speeds) : 0.23) - 0.03).toFixed(2)));
+        const now = new Date().toISOString();
+        const fields = nestFields(YOMITABI_FIELDS);
+        const doc = {
+            ...fields,
+            visualAsset: { geometry: 'dodecahedron', size: 0.9, ...(fields.visualAsset as Record<string, unknown>) },
+            orbitDistance,
+            orbitSpeed,
+            createdAt: now,
+            updatedAt: now,
+        };
+
+        console.log('\n=== projects/(new) (%s) create ===', YOMITABI.name);
+        console.log('existing orbits: %s', orbits.map(o => `${o.name ?? '?'} ${o.orbitDistance}/${o.orbitSpeed}`).join(', '));
+        console.log('+ %s', show(doc));
+        if (APPLY) {
+            const ref = await adminDb().collection('projects').add(doc);
+            console.log('WROTE projects/%s', ref.id);
+        }
+        return;
+    }
+
+    const [existing] = matches;
+    const data = existing.data();
+    const changed = Object.entries(YOMITABI_FIELDS).filter(([path, target]) => show(getPath(data, path)) !== show(target));
+
+    console.log('\n=== projects/%s (%s) ===', existing.id, YOMITABI.name);
+    if (changed.length === 0) {
+        console.log('already in sync, nothing to do');
+        return;
+    }
+    for (const [path, target] of changed) printFieldDiff(path, getPath(data, path), target);
+
+    if (APPLY) {
+        const update: Record<string, unknown> = { updatedAt: new Date().toISOString() };
+        for (const [path, target] of changed) update[path] = target;
+        await existing.ref.update(update);
+        console.log('WROTE %s', changed.map(([path]) => path).join(', '));
+    }
+}
+
+/**
+ * The studio description on settings/company (the About card on the admin
+ * Overview tab) and its keywords, kept in line with ORG.descriptionLong. Other
+ * keywords already on the document are kept.
+ */
+const STUDIO_KEYWORDS = ['yomimaru', 'yomitabi', 'tangence'];
+
+async function syncCompanySeo() {
+    const ref = adminDb().collection('settings').doc('company');
+    const snap = await ref.get();
+    if (!snap.exists) {
+        throw new Error('settings/company does not exist. Save once from the admin panel first.');
+    }
+
+    const seo = (snap.data()?.seo ?? {}) as { description?: string; keywords?: string[] };
+    const keywords = [...(seo.keywords ?? [])];
+    for (const k of STUDIO_KEYWORDS) if (!keywords.includes(k)) keywords.push(k);
+
+    const plan: FieldPlan = {};
+    if (seo.description !== ORG.descriptionLong) plan['seo.description'] = ORG.descriptionLong;
+    if (show(keywords) !== show(seo.keywords ?? [])) plan['seo.keywords'] = keywords;
+
+    console.log('\n=== settings/company .seo ===');
+    if (Object.keys(plan).length === 0) {
+        console.log('already in sync, nothing to do');
+        return;
+    }
+    for (const [path, target] of Object.entries(plan)) printFieldDiff(path, getPath(snap.data() ?? {}, path), target);
+
+    if (APPLY) {
+        await ref.update({ ...plan, updatedAt: new Date().toISOString() });
+        console.log('WROTE %s', Object.keys(plan).join(', '));
+    }
+}
+
 async function main() {
     if (!isAdminConfigured()) {
         console.error(
@@ -423,6 +568,8 @@ async function main() {
     await syncYomimaruPricing();
     await syncCompanyLegal();
     await syncTangenceRename();
+    await syncYomitabiDoc();
+    await syncCompanySeo();
     await reportForgeLeftovers();
 
     if (!APPLY) {
