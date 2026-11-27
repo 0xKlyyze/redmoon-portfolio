@@ -9,7 +9,7 @@
  * when the page's content changes, not when the site redeploys. Legal pages
  * take their date from the document's own effective date.
  */
-import { SITE_ORIGIN } from "./entities";
+import { ORG, SITE_ORIGIN } from "./entities";
 
 export interface PageEntry {
   path: string;
@@ -47,9 +47,8 @@ export const PAGES: readonly PageEntry[] = [
   {
     path: "/",
     title: "Redmoon | Design-led software studio",
-    description:
-      "Redmoon is an independent software studio designing products where the AI works inside the interface, not beside it. Makers of Yomimaru.",
-    lastUpdated: "2026-09-14",
+    description: ORG.description,
+    lastUpdated: "2026-11-27",
     priority: 1.0,
     changeFrequency: "monthly",
   },
@@ -66,7 +65,7 @@ export const PAGES: readonly PageEntry[] = [
     path: "/products",
     title: "Products",
     description:
-      "Software made by Redmoon: Yomimaru, the Japanese reading app, Tangence, the task manager for solo founders, and the Orbit and Nutriko betas.",
+      "What Redmoon makes: Yomimaru, the Japanese reading app, Yomitabi, the Japan travel journal, Tangence for solo founders, and the Orbit and Nutriko betas.",
     lastUpdated: "2026-11-27",
     priority: 0.8,
     changeFrequency: "monthly",
@@ -77,6 +76,15 @@ export const PAGES: readonly PageEntry[] = [
     description:
       "Yomimaru is Redmoon's Japanese reading app: native texts with adaptive furigana, instant lookups and an AI grammar tutor. A product of Redmoon Systems OÜ.",
     lastUpdated: "2026-09-14",
+    priority: 0.9,
+    changeFrequency: "monthly",
+  },
+  {
+    path: "/products/yomitabi",
+    title: "Yomitabi, the Japan travel journal by Redmoon",
+    description:
+      "Yomitabi is Redmoon's free travel journal of Japan off the beaten path: first-hand trips, dated facts and the Japanese you'll read there.",
+    lastUpdated: "2026-11-27",
     priority: 0.9,
     changeFrequency: "monthly",
   },

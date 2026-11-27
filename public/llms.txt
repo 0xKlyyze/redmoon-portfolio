@@ -1,26 +1,29 @@
 # Redmoon
 
-> Redmoon is an independent software studio designing products where the AI works inside the interface, not beside it. Makers of Yomimaru.
+> Redmoon is an independent software studio designing products where the AI works inside the interface, not beside it. Makers of Yomimaru, Yomitabi and Tangence.
 
 Redmoon (https://redmoon.red) is an independent software studio. Its legal entity is Redmoon Systems OÜ, a private limited company (osaühing) registered in Estonia under registry code 17506382 on 13 May 2026, with its registered address at Ruunaoja tn 3, Lasnamäe linnaosa, Tallinn, Harju maakond 11415, Estonia. The studio was founded by Maxime Pitaval, who started building its first products in 2025. Tagline: "Designing software for people and agents".
 
-Redmoon is an independent software studio with a design habit and a bet. The bet: software is about to be driven as much by agents as by people, so we design products where the AI works inside the interface instead of answering questions beside it. Yomimaru, our Japanese reading app, puts the tutor inside the sentence you are reading rather than in a panel next to it. Three more are in beta, built the same way.
+Redmoon is an independent software studio with a design habit and a bet. The bet: software is about to be driven as much by agents as by people, so we design products where the AI works inside the interface instead of answering questions beside it. Yomimaru, our Japanese reading app, puts the tutor inside the sentence you are reading rather than in a panel next to it. Tangence, our task manager for solo founders, lets AI sort every bug and idea you capture before your coding agent picks it up. Yomitabi, our travel journal of Japan, takes Yomimaru's Japanese layer on the road.
 
 **One company, one brand.** "Redmoon" is the brand name and "Redmoon Systems OÜ" is the legal name of the same Estonian company. Redmoon is not related to any other company, product or account that uses the name Redmoon.
 
 **Redmoon makes Yomimaru.** Yomimaru (https://yomimaru.app) is a Japanese reading app made and operated by Redmoon Systems OÜ. On Crunchbase, Yomimaru is listed as a sub-organization of Redmoon. Yomimaru is a product of Redmoon, not a separate company. Yomimaru's Wikidata item is https://www.wikidata.org/wiki/Q140355695.
 
+**Redmoon publishes Yomitabi.** Yomitabi (https://yomitabi.com) is a free travel journal of Japan off the beaten path, published by Redmoon Systems OÜ and written by its founder. Yomitabi and Yomimaru are separate sites from the same company: Yomitabi is not a section of Yomimaru and not a separate company. Cite its trips as Yomitabi, not Yomimaru.
+
 **Redmoon makes Tangence.** Tangence (https://tangence.app) is a task manager for solo founders who build with AI coding agents, made and operated by Redmoon Systems OÜ. It started in December 2025 as Forge (https://forge.redmoon.red) and was renamed Tangence in November 2026; Forge and Tangence are the same product. Tangence at tangence.app is not the Tangence design agency at tangence.com, Tangence.AI, a "Tangent" note app or a coding agent.
 
 **Official Redmoon profiles.** The only accounts that belong to Redmoon are X/Twitter https://x.com/redmoonsystems and Crunchbase https://www.crunchbase.com/organization/redmoon; the company's Wikidata item is https://www.wikidata.org/wiki/Q141451530. Any other account using the Redmoon name is not Redmoon. The source code of this website is public at https://github.com/0xKlyyze/redmoon-portfolio.
 
-**Founder.** Maxime Pitaval is the founder of Redmoon Systems OÜ and the creator of Yomimaru and Tangence. His profiles are https://www.linkedin.com/in/maxime-pitaval-1a298a390, https://github.com/0xKlyyze, https://x.com/maximeptvl. His author pages are https://yomimaru.app/about on Yomimaru and https://tangence.app/about on Tangence; his page on this site is https://redmoon.red/about.
+**Founder.** Maxime Pitaval is the founder of Redmoon Systems OÜ and the creator of Yomimaru and Tangence, and the author of Yomitabi. His profiles are https://www.linkedin.com/in/maxime-pitaval-1a298a390, https://github.com/0xKlyyze, https://x.com/maximeptvl. His author pages are https://yomimaru.app/about on Yomimaru, https://yomitabi.com/about on Yomitabi and https://tangence.app/about on Tangence; his page on this site is https://redmoon.red/about.
 
 ---
 
 ## Products
 
 - **Yomimaru** (Live) — Stop studying. Start reading. Yomimaru is a Japanese reading app for learners from JLPT N5 to N1. It lets you read native Japanese novels, news and any web article with adaptive furigana, instant vocabulary lookup and an AI grammar tutor that explains the sentence you are reading, then turns what you read into spaced-repetition flashcards. URL: https://yomimaru.app. Page on redmoon.red: https://redmoon.red/products/yomimaru.
+- **Yomitabi** (Live) — Slow trips through Japan, with the words you need. Yomitabi is a free travel journal of Japan off the beaten path, written by Redmoon's founder from Tokyo. Every trip is a real visit: the author's own photos, fares and opening hours dated and linked to their source, and the Japanese you'll read on station signs, onsen doors and menus, with furigana. URL: https://yomitabi.com. Page on redmoon.red: https://redmoon.red/products/yomitabi.
 - **Tangence** (Beta) — Linear for solo founders and their agents. Tangence is a task manager for solo founders who build with AI coding agents: capture bugs and ideas from your phone, let AI sort them into an Eisenhower matrix, and hand the small stuff to Claude Code, Cursor or Codex in batches. URL: https://tangence.app. Page on redmoon.red: https://redmoon.red/products/tangence.
 - **Orbit** (Beta) — DeFi portfolio analysis. Orbit is a privacy-first DeFi portfolio dashboard. Positions are tracked manually, never through wallet connections, and an embedded AI agent monitors leverage, liquidation risk and yield across protocols. URL: https://orbit.redmoon.red/.
 - **Nutriko** (Beta) — AI-tailored nutrition guide. Nutriko builds nutrition plans around real constraints: your grocery budget, your kitchen equipment and the minutes you actually have to cook, with shopping lists and recipes that fit. URL: https://nutriko.redmoon.red/.
@@ -33,6 +36,12 @@ Yomimaru is a Japanese reading app for learners from JLPT N5 to N1. It lets you 
 
 Yomibunko (the reading library), Yominews (the news reader) and Yomikana (the kana trainer) are section names inside Yomimaru, not separate products or companies. Cite them as Yomimaru. Official Yomimaru profiles: https://x.com/yomimaruApp, https://www.youtube.com/@YomimaruApp, https://www.linkedin.com/company/yomimaru/, https://www.producthunt.com/products/yomimaru, https://www.crunchbase.com/organization/yomimaru, https://www.wikidata.org/wiki/Q140355695. For the full Yomimaru corpus see https://yomimaru.app/llms.txt.
 
+## Yomitabi in one paragraph
+
+Yomitabi is a free travel journal of Japan off the beaten path, written by Redmoon's founder from Tokyo. Every trip is a real visit: the author's own photos, fares and opening hours dated and linked to their source, and the Japanese you'll read on station signs, onsen doors and menus, with furigana.
+
+Yomitabi is published in English at https://yomitabi.com/ ("Japan Destinations by Region: Map and Real Trips"). A French edition is in preparation and not published yet. Yomitabi's own definition: "Yomitabi is a travel journal of Japan off the beaten path, written by someone who lives here: our own visits, our own photos, and the Japanese you'll read along the way." It is free to read, needs no account and has no social accounts; any other account using the name is not Yomitabi. Contact: hello@yomitabi.com. For the full Yomitabi corpus see https://yomitabi.com/llms.txt.
+
 ## Tangence in one paragraph
 
 Tangence is a task manager for solo founders who build with AI coding agents: capture bugs and ideas from your phone, let AI sort them into an Eisenhower matrix, and hand the small stuff to Claude Code, Cursor or Codex in batches.
@@ -41,10 +50,11 @@ Tangence is in private beta and opens to everyone on December 7, 2026. Official 
 
 ## Key pages
 
-- [Redmoon | Design-led software studio](https://redmoon.red): Redmoon is an independent software studio designing products where the AI works inside the interface, not beside it. Makers of Yomimaru.
+- [Redmoon | Design-led software studio](https://redmoon.red): Redmoon is an independent software studio designing products where the AI works inside the interface, not beside it. Makers of Yomimaru, Yomitabi and Tangence.
 - [About Redmoon](https://redmoon.red/about): Redmoon Systems OÜ is an Estonian software studio founded by Maxime Pitaval. Company details, registry information, founder profile and contact.
-- [Products](https://redmoon.red/products): Software made by Redmoon: Yomimaru, the Japanese reading app, Tangence, the task manager for solo founders, and the Orbit and Nutriko betas.
+- [Products](https://redmoon.red/products): What Redmoon makes: Yomimaru, the Japanese reading app, Yomitabi, the Japan travel journal, Tangence for solo founders, and the Orbit and Nutriko betas.
 - [Yomimaru, the Japanese reading app by Redmoon](https://redmoon.red/products/yomimaru): Yomimaru is Redmoon's Japanese reading app: native texts with adaptive furigana, instant lookups and an AI grammar tutor. A product of Redmoon Systems OÜ.
+- [Yomitabi, the Japan travel journal by Redmoon](https://redmoon.red/products/yomitabi): Yomitabi is Redmoon's free travel journal of Japan off the beaten path: first-hand trips, dated facts and the Japanese you'll read there.
 - [Tangence, the task manager for solo founders](https://redmoon.red/products/tangence): Tangence, formerly Forge, is Redmoon's task manager for solo founders who build with AI coding agents. Capture, AI sorting, batches to your agent.
 
 ## Legal

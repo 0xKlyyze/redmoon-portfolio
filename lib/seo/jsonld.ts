@@ -13,6 +13,10 @@
  *   `parentOrganization` pointing back here — so a second partial copy of any of
  *   those fields on this domain would be one @id described two ways, the drift
  *   both sites' entity modules exist to prevent. Restating nothing is the point.
+ * - Yomitabi Organization: same policy. yomitabi.com declares its #organization,
+ *   with `parentOrganization` naming Redmoon, and one Blog per language edition
+ *   (`<hub>#blog`). Here: the Organization stub plus a Blog reference per LIVE
+ *   edition, so a French edition joins the graph the day YOMITABI.editions says so.
  * - Tangence Organization: same policy. tangence.app declares its #organization
  *   and #software nodes in full, with `parentOrganization` pointing here.
  */
@@ -28,6 +32,10 @@ import {
   TANGENCE,
   TANGENCE_ORG_ID,
   TANGENCE_SOFTWARE_ID,
+  YOMITABI,
+  YOMITABI_ORG_ID,
+  YOMITABI_LIVE_EDITIONS,
+  yomitabiBlogId,
   PRODUCTS,
   BETA_PRODUCTS,
   SITE_ORIGIN,
@@ -84,7 +92,7 @@ export function organizationSchema(): JsonLdNode {
       url: ORG.registerUrl,
     },
     sameAs: [...ORG.sameAs],
-    subOrganization: [{ "@id": YOMIMARU_ORG_ID }, { "@id": TANGENCE_ORG_ID }],
+    subOrganization: [{ "@id": YOMIMARU_ORG_ID }, { "@id": YOMITABI_ORG_ID }, { "@id": TANGENCE_ORG_ID }],
   };
 }
 
@@ -121,6 +129,29 @@ export function yomimaruWebAppRef(): JsonLdNode {
     applicationCategory: "EducationalApplication",
     publisher: { "@id": YOMIMARU_ORG_ID },
   };
+}
+
+/** Yomitabi's Organization node under its own @id: a reference plus the parent link. */
+export function yomitabiOrgStub(): JsonLdNode {
+  return {
+    "@type": "Organization",
+    "@id": YOMITABI_ORG_ID,
+    name: YOMITABI.name,
+    url: `${YOMITABI.url}/`, // yomitabi.com publishes its root with the trailing slash
+    parentOrganization: { "@id": ORG_ID },
+  };
+}
+
+/** One Blog reference per live edition: yomitabi.com declares each in full, in its own language. */
+export function yomitabiBlogRefs(): JsonLdNode[] {
+  return YOMITABI_LIVE_EDITIONS.map((edition) => ({
+    "@type": "Blog",
+    "@id": yomitabiBlogId(edition),
+    name: YOMITABI.name,
+    url: edition.hub,
+    inLanguage: edition.code,
+    publisher: { "@id": YOMITABI_ORG_ID },
+  }));
 }
 
 /** Tangence's Organization node under its own @id: a reference plus the parent link. */
@@ -196,7 +227,7 @@ function webPageNode(path: string, extra: JsonLdNode = {}): JsonLdNode {
 }
 
 function baseGraph(): JsonLdNode[] {
-  return [organizationSchema(), webSiteSchema(), yomimaruOrgStub(), tangenceOrgStub()];
+  return [organizationSchema(), webSiteSchema(), yomimaruOrgStub(), yomitabiOrgStub(), tangenceOrgStub()];
 }
 
 export function homeGraph(): JsonLdNode[] {
@@ -239,6 +270,7 @@ export function productsGraph(): JsonLdNode[] {
   return [
     ...baseGraph(),
     yomimaruWebAppRef(),
+    ...yomitabiBlogRefs(),
     tangenceSoftwareRef(),
     ...betaNodes,
     {
@@ -273,6 +305,24 @@ export function yomimaruProductGraph(): JsonLdNode[] {
       { name: "Redmoon", path: "/" },
       { name: "Products", path: "/products" },
       { name: "Yomimaru", path: "/products/yomimaru" },
+    ]),
+  ];
+}
+
+export function yomitabiProductGraph(): JsonLdNode[] {
+  const blogs = yomitabiBlogRefs();
+  return [
+    ...baseGraph(),
+    ...blogs,
+    webPageNode("/products/yomitabi", {
+      // The source language's Blog is the publication; any live edition is listed in `about`.
+      mainEntity: { "@id": blogs[0]["@id"] },
+      about: [...blogs.map((b) => ({ "@id": b["@id"] })), { "@id": YOMITABI_ORG_ID }],
+    }),
+    breadcrumb([
+      { name: "Redmoon", path: "/" },
+      { name: "Products", path: "/products" },
+      { name: "Yomitabi", path: "/products/yomitabi" },
     ]),
   ];
 }

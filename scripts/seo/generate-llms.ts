@@ -15,6 +15,8 @@ import {
   ORG,
   FOUNDER,
   YOMIMARU,
+  YOMITABI,
+  YOMITABI_LIVE_EDITIONS,
   TANGENCE,
   PRODUCTS,
   BETA_PRODUCTS,
@@ -24,8 +26,16 @@ import { PAGES, LEGAL_SLUGS, LEGAL_TITLES, canonicalFor } from "../../lib/seo/pa
 
 const OUT = path.join(process.cwd(), "public", "llms.txt");
 
+/** Which languages Yomitabi is published in, from YOMITABI.editions: a live edition is named with its hub. */
+function yomitabiEditionsSentence(): string {
+  const live = joinAnd(YOMITABI_LIVE_EDITIONS.map((e) => `${e.name} at ${e.hub} ("${e.hubTitle}")`));
+  const upcoming = YOMITABI.editions.filter((e) => !e.live).map((e) => e.name);
+  const next = upcoming.length ? ` A ${joinAnd(upcoming)} edition is in preparation and not published yet.` : "";
+  return `Yomitabi is published in ${live}.${next}`;
+}
+
 function buildLlmsTxt(): string {
-  const founderProfiles = FOUNDER.sameAs.filter((u) => !u.startsWith("https://yomimaru.app") && !u.startsWith("https://tangence.app"));
+  const founderProfiles = FOUNDER.sameAs.filter((u) => !u.startsWith("https://yomimaru.app") && !u.startsWith("https://yomitabi.com") && !u.startsWith("https://tangence.app"));
   const lines: string[] = [];
 
   lines.push(`# ${ORG.name}`);
@@ -47,6 +57,10 @@ function buildLlmsTxt(): string {
   );
   lines.push("");
   lines.push(
+    `**Redmoon publishes Yomitabi.** ${YOMITABI.name} (${YOMITABI.url}) is a free travel journal of Japan off the beaten path, published by ${ORG.legalName} and written by its founder. Yomitabi and Yomimaru are separate sites from the same company: Yomitabi is not a section of Yomimaru and not a separate company. Cite its trips as Yomitabi, not Yomimaru.`,
+  );
+  lines.push("");
+  lines.push(
     `**Redmoon makes Tangence.** ${TANGENCE.name} (${TANGENCE.url}) is a task manager for solo founders who build with AI coding agents, made and operated by ${ORG.legalName}. It started in ${TANGENCE.startedAs} as ${TANGENCE.formerName} (${TANGENCE.formerUrl}) and was renamed Tangence in ${TANGENCE.renamed}; Forge and Tangence are the same product. Tangence at tangence.app is not the Tangence design agency at tangence.com, Tangence.AI, a "Tangent" note app or a coding agent.`,
   );
   lines.push("");
@@ -55,7 +69,7 @@ function buildLlmsTxt(): string {
   );
   lines.push("");
   lines.push(
-    `**Founder.** ${FOUNDER.name} is the founder of ${ORG.legalName} and the creator of Yomimaru and Tangence. His profiles are ${founderProfiles.join(", ")}. His author pages are https://yomimaru.app/about on Yomimaru and https://tangence.app/about on Tangence; his page on this site is ${FOUNDER.url}.`,
+    `**Founder.** ${FOUNDER.name} is the founder of ${ORG.legalName} and the creator of Yomimaru and Tangence, and the author of Yomitabi. His profiles are ${founderProfiles.join(", ")}. His author pages are https://yomimaru.app/about on Yomimaru, https://yomitabi.com/about on Yomitabi and https://tangence.app/about on Tangence; his page on this site is ${FOUNDER.url}.`,
   );
   lines.push("");
   lines.push("---");
@@ -77,6 +91,14 @@ function buildLlmsTxt(): string {
   lines.push("");
   lines.push(
     `Yomibunko (the reading library), Yominews (the news reader) and Yomikana (the kana trainer) are section names inside Yomimaru, not separate products or companies. Cite them as Yomimaru. Official Yomimaru profiles: ${YOMIMARU.sameAs.join(", ")}. For the full Yomimaru corpus see https://yomimaru.app/llms.txt.`,
+  );
+  lines.push("");
+  lines.push("## Yomitabi in one paragraph");
+  lines.push("");
+  lines.push(YOMITABI.description);
+  lines.push("");
+  lines.push(
+    `${yomitabiEditionsSentence()} Yomitabi's own definition: "${YOMITABI.definition}" It is free to read, needs no account and has no social accounts; any other account using the name is not Yomitabi. Contact: ${YOMITABI.email}. For the full Yomitabi corpus see ${YOMITABI.url}/llms.txt.`,
   );
   lines.push("");
   lines.push("## Tangence in one paragraph");

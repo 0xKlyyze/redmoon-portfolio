@@ -39,6 +39,14 @@ export const YOMIMARU_WIKIDATA = "https://www.wikidata.org/wiki/Q140355695";
 /** Tangence's own stable ids, as published in tangence.app's JSON-LD (which names this ORG_ID as its parentOrganization). */
 export const TANGENCE_ORG_ID = "https://tangence.app/#organization";
 export const TANGENCE_SOFTWARE_ID = "https://tangence.app/#software";
+/**
+ * Yomitabi's own stable ids, as published in yomitabi.com's JSON-LD
+ * (yomimaru-web/yomitabi/site/siteGraph.ts), which names Redmoon as its parentOrganization.
+ * Each language edition has its own Blog node at `<its hub>#blog`: see YOMITABI.editions.
+ */
+export const YOMITABI_ORG_ID = "https://yomitabi.com/#organization";
+/** yomitabi.com/about declares the author Person and lists redmoon.red/about in its sameAs. */
+export const YOMITABI_AUTHOR_PAGE = "https://yomitabi.com/about";
 /** Redmoon Systems OÜ's own Wikidata item (every claim sourced to the Estonian Business Register). */
 export const WIKIDATA_ITEM = "https://www.wikidata.org/wiki/Q141451530";
 
@@ -47,12 +55,15 @@ export const ORG = {
   legalName: "Redmoon Systems OÜ",
   alternateName: ["Redmoon Systems"],
   tagline: "Designing software for people and agents",
-  /** 135 characters: survives Google's snippet truncation. */
+  /** 159 characters: inside Google's ~160-character snippet. */
   description:
-    "Redmoon is an independent software studio designing products where the AI works inside the interface, not beside it. Makers of Yomimaru.",
-  /** Long form, used as the About card and the first paragraph on /. */
+    "Redmoon is an independent software studio designing products where the AI works inside the interface, not beside it. Makers of Yomimaru, Yomitabi and Tangence.",
+  /**
+   * Long form, used as the About card and the first paragraph on /. It names no beta count:
+   * the pages list the betas from PRODUCTS, so a launch never leaves this sentence stale.
+   */
   descriptionLong:
-    "Redmoon is an independent software studio with a design habit and a bet. The bet: software is about to be driven as much by agents as by people, so we design products where the AI works inside the interface instead of answering questions beside it. Yomimaru, our Japanese reading app, puts the tutor inside the sentence you are reading rather than in a panel next to it. Three more are in beta, built the same way.",
+    "Redmoon is an independent software studio with a design habit and a bet. The bet: software is about to be driven as much by agents as by people, so we design products where the AI works inside the interface instead of answering questions beside it. Yomimaru, our Japanese reading app, puts the tutor inside the sentence you are reading rather than in a panel next to it. Tangence, our task manager for solo founders, lets AI sort every bug and idea you capture before your coding agent picks it up. Yomitabi, our travel journal of Japan, takes Yomimaru's Japanese layer on the road.",
   /** Date the legal entity was entered into the Estonian Business Register. */
   foundingDate: "2026-05-13",
   /** The brand and the first products predate the company. Prose only. */
@@ -97,7 +108,7 @@ export const FOUNDER = {
   url: `${SITE_ORIGIN}/about`,
   twitterHandle: "@maximeptvl",
   description:
-    "Founder of Redmoon Systems OÜ and maker of Yomimaru and Tangence. French, he learned Japanese self-taught and at the ISI Language School in Tokyo, then built Yomimaru as the daily reading tool he wanted for himself.",
+    "Founder of Redmoon Systems OÜ, maker of Yomimaru and Tangence, and author of Yomitabi. French, he learned Japanese self-taught and at the ISI Language School in Tokyo, then built Yomimaru as the daily reading tool he wanted for himself.",
   alumniOf: "ISI Language School",
   sameAs: [
     "https://www.linkedin.com/in/maxime-pitaval-1a298a390",
@@ -107,6 +118,7 @@ export const FOUNDER = {
     // redmoon.red/about, so the @ids corroborate each other (yomimaru-web scripts/seo/entities.ts AUTHOR).
     YOMIMARU_AUTHOR_PAGE,
     TANGENCE_AUTHOR_PAGE,
+    YOMITABI_AUTHOR_PAGE,
   ],
 } as const;
 
@@ -186,6 +198,85 @@ export const TANGENCE = {
   contactUrl: "https://tangence.app/contact",
 } as const;
 
+/** A language edition of Yomitabi, as yomitabi.com's locale table has it (yomitabi/site/i18n/locales.ts). */
+export interface YomitabiEdition {
+  /** Its html `lang` and hreflang. */
+  code: string;
+  /** Its name, in English. */
+  name: string;
+  /** Its hub: the root for the source language, `/<code>` for an edition. */
+  hub: string;
+  /**
+   * Whether yomitabi.com serves it (`status: 'live'` there). Flip it on the day the edition goes
+   * live: the product page, llms.txt and the JSON-LD then name and link it. Until then nothing
+   * here links its hub, which answers 404.
+   */
+  live: boolean;
+  /** Its hub's title, in its own language, for llms.txt. */
+  hubTitle: string;
+}
+
+/**
+ * Yomitabi (読み旅) as an entity: Redmoon's travel journal of Japan, a separate site from
+ * Yomimaru. `definition` and `principles` follow yomitabi.com's own About page
+ * (yomimaru-web/yomitabi/pages/about.md), so both sites describe one publication: change them
+ * there first, then here.
+ */
+export const YOMITABI = {
+  name: "Yomitabi",
+  url: "https://yomitabi.com",
+  japaneseName: "読み旅",
+  /** The name's two halves, for the page's facts. */
+  nameParts: [
+    { ja: "読み", romaji: "yomi", meaning: "reading" },
+    { ja: "旅", romaji: "tabi", meaning: "journey" },
+  ],
+  /** yomitabi.com's footer line, trimmed: "Slow trips through Japan, with the words you need for each place along the way." */
+  tagline: "Slow trips through Japan, with the words you need",
+  /** yomitabi.com's own one-line definition (about.md), verbatim. */
+  definition:
+    "Yomitabi is a travel journal of Japan off the beaten path, written by someone who lives here: our own visits, our own photos, and the Japanese you'll read along the way.",
+  description:
+    "Yomitabi is a free travel journal of Japan off the beaten path, written by Redmoon's founder from Tokyo. Every trip is a real visit: the author's own photos, fares and opening hours dated and linked to their source, and the Japanese you'll read on station signs, onsen doors and menus, with furigana.",
+  /** English is the source; each other language is an edition at its own prefix, with its own Blog node. */
+  editions: [
+    { code: "en", name: "English", hub: "https://yomitabi.com/", live: true, hubTitle: "Japan Destinations by Region: Map and Real Trips" },
+    { code: "fr", name: "French", hub: "https://yomitabi.com/fr", live: false, hubTitle: "Blog voyage Japon : hors des sentiers battus" },
+  ],
+  email: "hello@yomitabi.com",
+  launched: "27 November 2026",
+  firstTrip: { name: "Nozawa Onsen", url: "https://yomitabi.com/nozawa-onsen" },
+  /** The four "How we write these" principles from about.md. */
+  principles: [
+    { name: "We went", what: "every trip is one real visit, dated to the month, and places we haven't been to don't get written up" },
+    { name: "Our own photos", what: "the photos are ours unless a caption credits someone else, and faces are blurred" },
+    { name: "Facts with a date and a source", what: "fares, hours and travel times say when they were checked and link the page they came from" },
+    { name: "The Japanese you'll read there", what: "station names, onsen signs and menus as they are written, with furigana" },
+  ],
+  /** What a trip page answers, in the order travellers search for it (yomimaru-web plans/yomitabi-travel-blog.md §12). */
+  answers: [
+    "How to get there, where to stay and when to go, answered at the top of the page, with the door-to-door time from Tokyo",
+    "Month-by-month weather from the Japan Meteorological Agency's 1991–2020 climate normals",
+    "Is it worth visiting? A score on clear criteria, ending with who should go and who should skip it",
+    "A recommended itinerary, with the time and fare of every leg",
+    "A map drawn in Yomitabi's own style from OpenStreetMap data, with plain links to Google Maps for directions",
+  ],
+  keyPages: [
+    { name: "Japan destinations by region (the home page)", url: "https://yomitabi.com/" },
+    { name: "Nozawa Onsen, the first trip", url: "https://yomitabi.com/nozawa-onsen" },
+    { name: "About Yomitabi and its author", url: YOMITABI_AUTHOR_PAGE },
+    { name: "Contact", url: "https://yomitabi.com/contact" },
+  ],
+} as const;
+
+/** The editions yomitabi.com serves today. */
+export const YOMITABI_LIVE_EDITIONS: readonly YomitabiEdition[] = YOMITABI.editions.filter((e) => e.live);
+
+/** An edition's Blog node, as yomitabi.com names it (siteGraph.ts `yomitabiBlogId`). */
+export function yomitabiBlogId(edition: Pick<YomitabiEdition, "hub">): string {
+  return `${edition.hub}#blog`;
+}
+
 export type ProductStatus = "Live" | "Beta" | "Sunset";
 
 export interface ProductEntry {
@@ -200,6 +291,8 @@ export interface ProductEntry {
   supportEmail?: string;
   /** A support page, for products that use a contact form instead of an inbox. */
   supportUrl?: string;
+  /** The link to the product's own site. Defaults to "Open <name>"; a site you read takes "Read <name>". */
+  cta?: string;
   /** Hex color used by the 3D scene fallback data. */
   color: string;
 }
@@ -215,6 +308,19 @@ export const PRODUCTS: readonly ProductEntry[] = [
     description: YOMIMARU.description,
     supportEmail: "support@yomimaru.app",
     color: "#FF2A2A",
+  },
+  {
+    slug: "yomitabi",
+    name: YOMITABI.name,
+    tagline: YOMITABI.tagline,
+    status: "Live",
+    url: YOMITABI.url,
+    hasPage: true,
+    description: YOMITABI.description,
+    supportEmail: YOMITABI.email,
+    cta: `Read ${YOMITABI.name}`,
+    // The brand's dark-mode "yomi" ink: reads on the scene's black, apart from Yomimaru's red.
+    color: "#D99A66",
   },
   {
     slug: "tangence",
@@ -255,12 +361,17 @@ export const PRODUCTS: readonly ProductEntry[] = [
 
 export const BETA_PRODUCTS = PRODUCTS.filter((p) => p.status === "Beta");
 
-/** Mailto for an inbox, else the product's support page. */
 /** "a, b and c". */
 export function joinAnd(names: readonly string[]): string {
   return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names.join("");
 }
 
+/** The label of the link to a product's own site. */
+export function ctaLabel(p: ProductEntry): string {
+  return p.cta ?? `Open ${p.name}`;
+}
+
+/** Mailto for an inbox, else the product's support page. */
 export function supportHref(p: ProductEntry): string | undefined {
   return p.supportEmail ? `mailto:${p.supportEmail}` : p.supportUrl;
 }
