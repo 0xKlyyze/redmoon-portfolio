@@ -25,6 +25,7 @@ export default function SiteFooter() {
             <li><Link href="/" className="text-hud-silver/80 hover:text-white">Home</Link></li>
             <li><Link href="/products" className="text-hud-silver/80 hover:text-white">Products</Link></li>
             <li><Link href="/products/yomimaru" className="text-hud-silver/80 hover:text-white">Yomimaru</Link></li>
+            <li><Link href="/products/yomitabi" className="text-hud-silver/80 hover:text-white">Yomitabi</Link></li>
             <li><Link href="/products/tangence" className="text-hud-silver/80 hover:text-white">Tangence</Link></li>
             <li><Link href="/about" className="text-hud-silver/80 hover:text-white">About and contact</Link></li>
             <li><a href="/?view=3d" className="text-hud-silver/80 hover:text-white">3D experience</a></li>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ORG, FOUNDER, PRODUCTS, YOMIMARU, formatAddress } from "@/lib/seo/entities";
+import { ORG, FOUNDER, PRODUCTS, YOMIMARU, YOMITABI, TANGENCE, formatAddress, ctaLabel } from "@/lib/seo/entities";
 import SiteHeader from "@/components/Site/SiteHeader";
 import SiteFooter from "@/components/Site/SiteFooter";
 import StatusBadge from "@/components/Site/StatusBadge";
@@ -21,8 +21,8 @@ export default function SemanticLanding() {
           </h1>
           <p className="mt-6 max-w-2xl text-base leading-relaxed text-hud-silver/90 md:text-lg">
             Redmoon is an independent software studio. Legally it is {ORG.legalName}, registered in Tallinn,
-            Estonia, and founded by {FOUNDER.name}. It makes {YOMIMARU.name}, a Japanese reading app, and three
-            products currently in beta.
+            Estonia, and founded by {FOUNDER.name}. It makes {YOMIMARU.name}, a Japanese reading app,{" "}
+            {YOMITABI.name}, a travel journal of Japan, and {TANGENCE.name}, a task manager for solo founders.
           </p>
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-orbital-grey md:text-base">{ORG.descriptionLong}</p>
         </section>
@@ -51,7 +51,7 @@ export default function SemanticLanding() {
                   <p className="mt-4 max-w-2xl text-sm leading-relaxed text-orbital-grey">{product.description}</p>
                   <p className="mt-4 flex flex-wrap gap-4 font-mono text-xs uppercase tracking-wider">
                     <a href={product.url} rel="noopener" className="text-redmoon-crimson hover:text-white">
-                      Open {product.name}
+                      {ctaLabel(product)}
                     </a>
                     {product.hasPage && (
                       <Link href={`/products/${product.slug}`} className="text-hud-silver/70 hover:text-white">

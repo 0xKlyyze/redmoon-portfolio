@@ -43,7 +43,7 @@ export default function OpenGraphImage() {
         </div>
         <div style={{ display: "flex", marginTop: 40, fontSize: 40, color: "#E0E0E0" }}>{ORG.tagline}</div>
         <div style={{ display: "flex", marginTop: 24, fontSize: 26, color: "#6B7280" }}>
-          {`${ORG.legalName} · Makers of Yomimaru · redmoon.red`}
+          {`${ORG.legalName} · Makers of Yomimaru, Yomitabi and Tangence · redmoon.red`}
         </div>
       </div>
     ),

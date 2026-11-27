@@ -5,7 +5,7 @@ import PageShell from "@/components/Site/PageShell";
 import Breadcrumbs from "@/components/Site/Breadcrumbs";
 import { aboutGraph } from "@/lib/seo/jsonld";
 import { pageMetadata } from "@/lib/seo/metadata";
-import { ORG, FOUNDER, YOMIMARU, TANGENCE, BETA_PRODUCTS, formatAddress, WIKIDATA_ITEM, joinAnd } from "@/lib/seo/entities";
+import { ORG, FOUNDER, YOMIMARU, YOMITABI, YOMITABI_AUTHOR_PAGE, TANGENCE, BETA_PRODUCTS, formatAddress, WIKIDATA_ITEM, joinAnd } from "@/lib/seo/entities";
 
 export const metadata: Metadata = pageMetadata("/about");
 
@@ -14,6 +14,7 @@ const FOUNDER_PROFILES = [
   { label: "GitHub", url: "https://github.com/0xKlyyze" },
   { label: "X (Twitter)", url: "https://x.com/maximeptvl" },
   { label: "About page on yomimaru.app", url: "https://yomimaru.app/about" },
+  { label: "Author page on yomitabi.com", url: YOMITABI_AUTHOR_PAGE },
 ];
 
 export default function AboutPage() {
@@ -36,6 +37,9 @@ export default function AboutPage() {
           <Link href="/products/yomimaru" className="text-hud-silver hover:text-white">{YOMIMARU.name}</Link> is
           Redmoon&apos;s commercial product: a Japanese reading app at{" "}
           <a href={YOMIMARU.url} rel="noopener" className="text-hud-silver hover:text-white">yomimaru.app</a>.{" "}
+          <Link href="/products/yomitabi" className="text-hud-silver hover:text-white">{YOMITABI.name}</Link> is its
+          free travel journal of Japan, written by the founder, at{" "}
+          <a href={YOMITABI.url} rel="noopener" className="text-hud-silver hover:text-white">yomitabi.com</a>.{" "}
           <Link href="/products/tangence" className="text-hud-silver hover:text-white">{TANGENCE.name}</Link>{" "}
           (formerly {TANGENCE.formerName}) is a task manager for solo founders who build with AI coding agents, at{" "}
           <a href={TANGENCE.url} rel="noopener" className="text-hud-silver hover:text-white">tangence.app</a>.{" "}

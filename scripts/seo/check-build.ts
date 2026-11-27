@@ -104,7 +104,7 @@ for (const page of PAGES) {
 const home = htmlPathFor("/");
 if (existsSync(home)) {
   const html = readFileSync(home, "utf8");
-  for (const needle of [ORG.legalName, "Yomimaru", "/products/yomimaru", "/about"]) {
+  for (const needle of [ORG.legalName, "Yomimaru", "/products/yomimaru", "Yomitabi", "/products/yomitabi", "/about"]) {
     if (!html.includes(needle)) failures.push(`/: server HTML does not contain "${needle}"`);
   }
 }
