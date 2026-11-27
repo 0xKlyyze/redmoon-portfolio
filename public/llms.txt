@@ -53,7 +53,7 @@ Tangence is in private beta and opens to everyone on December 7, 2026. Official 
 - [Redmoon | Design-led software studio](https://redmoon.red): Redmoon is an independent software studio designing products where the AI works inside the interface, not beside it. Makers of Yomimaru, Yomitabi and Tangence.
 - [About Redmoon](https://redmoon.red/about): Redmoon Systems OÜ is an Estonian software studio founded by Maxime Pitaval. Company details, registry information, founder profile and contact.
 - [Products](https://redmoon.red/products): What Redmoon makes: Yomimaru, the Japanese reading app, Yomitabi, the Japan travel journal, Tangence for solo founders, and the Orbit and Nutriko betas.
-- [Yomimaru, the Japanese reading app by Redmoon](https://redmoon.red/products/yomimaru): Yomimaru is Redmoon's Japanese reading app: native texts with adaptive furigana, instant lookups and an AI grammar tutor. A product of Redmoon Systems OÜ.
+- [Yomimaru, the Japanese reading app](https://redmoon.red/products/yomimaru): Yomimaru is Redmoon's Japanese reading app: native texts with adaptive furigana, instant lookups and an AI grammar tutor. A product of Redmoon Systems OÜ.
 - [Yomitabi, the Japan travel journal](https://redmoon.red/products/yomitabi): Yomitabi is Redmoon's free travel journal of Japan off the beaten path: first-hand trips, dated facts and the Japanese you'll read there.
 - [Tangence, the task manager for solo founders](https://redmoon.red/products/tangence): Tangence, formerly Forge, is Redmoon's task manager for solo founders who build with AI coding agents. Capture, AI sorting, batches to your agent.
 

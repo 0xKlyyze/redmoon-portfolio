@@ -13,6 +13,11 @@ import { ORG, SITE_ORIGIN } from "./entities";
 
 export interface PageEntry {
   path: string;
+  /**
+   * Without the brand: the layout template appends " | Redmoon". A title that
+   * already names Redmoon is used as is (lib/seo/metadata.ts), and the
+   * post-build check fails any rendered title that names it twice.
+   */
   title: string;
   description: string;
   lastUpdated: string; // YYYY-MM-DD
@@ -72,10 +77,10 @@ export const PAGES: readonly PageEntry[] = [
   },
   {
     path: "/products/yomimaru",
-    title: "Yomimaru, the Japanese reading app by Redmoon",
+    title: "Yomimaru, the Japanese reading app",
     description:
       "Yomimaru is Redmoon's Japanese reading app: native texts with adaptive furigana, instant lookups and an AI grammar tutor. A product of Redmoon Systems OÜ.",
-    lastUpdated: "2026-09-14",
+    lastUpdated: "2026-11-27",
     priority: 0.9,
     changeFrequency: "monthly",
   },

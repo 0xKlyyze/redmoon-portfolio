@@ -5,7 +5,7 @@
  * Checks per page:
  *   - the file exists (i.e. the page really prerendered, not dynamic)
  *   - exactly one <h1>
- *   - a <title>
+ *   - a <title> of at most 60 characters that names the brand exactly once
  *   - <link rel="canonical"> equals the registry URL
  *   - exactly one JSON-LD block that parses
  *   - every bare { "@id": ... } reference resolves to a node declared with a
@@ -69,7 +69,13 @@ for (const page of PAGES) {
   const h1Count = (html.match(/<h1[\s>]/g) || []).length;
   if (h1Count !== 1) failures.push(`${label}: expected 1 <h1>, found ${h1Count}`);
 
-  if (!/<title>[^<]+<\/title>/.test(html)) failures.push(`${label}: missing <title>`);
+  const title = html.match(/<title>([^<]+)<\/title>/)?.[1]?.replace(/&amp;/g, "&").replace(/&#x27;|&#39;/g, "'");
+  if (!title) failures.push(`${label}: missing <title>`);
+  else {
+    const brandCount = title.split(ORG.name).length - 1;
+    if (brandCount !== 1) failures.push(`${label}: <title> "${title}" names ${ORG.name} ${brandCount} times, expected once`);
+    if (title.length > 60) failures.push(`${label}: <title> "${title}" is ${title.length} characters, over 60`);
+  }
 
   const canonical = html.match(/<link[^>]+rel="canonical"[^>]+href="([^"]+)"/)?.[1]
     ?? html.match(/<link[^>]+href="([^"]+)"[^>]+rel="canonical"/)?.[1];

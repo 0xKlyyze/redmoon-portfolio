@@ -6,9 +6,11 @@ import { canonicalFor, pageByPath } from "./pages";
 export function pageMetadata(path: string, overrides: Metadata = {}): Metadata {
   const page = pageByPath(path);
   const canonical = canonicalFor(path);
-  const isHome = path === "/";
+  // The layout template appends " | Redmoon". Skip it when the title already
+  // names the brand, or it renders "About Redmoon | Redmoon".
+  const namesBrand = page.title.includes(ORG.name);
   return {
-    title: isHome ? { absolute: page.title } : page.title,
+    title: namesBrand ? { absolute: page.title } : page.title,
     description: page.description,
     alternates: { canonical },
     openGraph: {
