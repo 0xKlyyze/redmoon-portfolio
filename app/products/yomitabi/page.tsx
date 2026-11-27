@@ -13,13 +13,14 @@ export const metadata: Metadata = pageMetadata("/products/yomitabi");
 const PRODUCT = PRODUCTS.find((p) => p.slug === "yomitabi")!;
 const UPCOMING_EDITIONS = YOMITABI.editions.filter((e) => !e.live);
 
-/** "It is published in English, with a French edition in preparation." Follows YOMITABI.editions. */
+/** "The English edition is live, and a French edition is in preparation." Follows YOMITABI.editions. */
 function languagesSentence(): string {
   const live = joinAnd(YOMITABI_LIVE_EDITIONS.map((e) => e.name));
   if (UPCOMING_EDITIONS.length === 0) return `It is published in ${live}.`;
   const upcoming = joinAnd(UPCOMING_EDITIONS.map((e) => e.name));
-  const editions = UPCOMING_EDITIONS.length === 1 ? `a ${upcoming} edition` : `${upcoming} editions`;
-  return `It is published in ${live}, with ${editions} in preparation.`;
+  const liveEditions = YOMITABI_LIVE_EDITIONS.length === 1 ? `edition is` : `editions are`;
+  const editions = UPCOMING_EDITIONS.length === 1 ? `a ${upcoming} edition is` : `${upcoming} editions are`;
+  return `The ${live} ${liveEditions} live, and ${editions} in preparation.`;
 }
 
 const linkClass = "text-hud-silver hover:text-white";

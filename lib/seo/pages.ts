@@ -81,7 +81,7 @@ export const PAGES: readonly PageEntry[] = [
   },
   {
     path: "/products/yomitabi",
-    title: "Yomitabi, the Japan travel journal by Redmoon",
+    title: "Yomitabi, the Japan travel journal",
     description:
       "Yomitabi is Redmoon's free travel journal of Japan off the beaten path: first-hand trips, dated facts and the Japanese you'll read there.",
     lastUpdated: "2026-11-27",
