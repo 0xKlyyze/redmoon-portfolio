@@ -41,6 +41,7 @@ export interface AsteroidData {
         links: {
             // Main Actions
             liveUrl?: string;
+            liveLabel?: string; // Text on the HUD's live-URL button; defaults to "Launch Application"
             forgeDashboardUrl?: string; // Tangence (formerly Forge) public roadmap URL; name kept for Firestore data
             docsUrl?: string;
 

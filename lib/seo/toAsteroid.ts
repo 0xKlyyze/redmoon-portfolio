@@ -29,6 +29,7 @@ export function toAsteroidData(product: ProductEntry, index: number): AsteroidDa
       description: product.description,
       links: {
         liveUrl: product.url,
+        liveLabel: product.cta,
         supportEmail: product.supportEmail,
       },
     },

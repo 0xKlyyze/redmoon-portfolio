@@ -352,6 +352,16 @@ export default function ProjectForm({ project, onClose }: ProjectFormProps) {
                                     />
                                 </div>
                                 <div>
+                                    <label className="block text-xs text-orbital-grey mb-2">Launch Button Label</label>
+                                    <input
+                                        type="text"
+                                        value={formData.metadata?.links?.liveLabel || ''}
+                                        onChange={(e) => updateLink('liveLabel', e.target.value)}
+                                        className="w-full px-4 py-3 bg-white/5 border border-white/20 rounded text-white focus:border-tech-blue focus:outline-none"
+                                        placeholder="Launch Application"
+                                    />
+                                </div>
+                                <div>
                                     <label className="block text-xs text-orbital-grey mb-2">Documentation</label>
                                     <input
                                         type="url"
