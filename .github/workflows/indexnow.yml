@@ -1,0 +1,73 @@
+# IndexNow after every production deploy of redmoon.red.
+#
+# A push to `master` deploys the site: Netlify (git-connected, netlify.toml) builds it and publishes it.
+# This job runs beside that build, waits until it is live, then sends the pages it added or changed to
+# api.indexnow.org in one POST (Bing, Yandex, Seznam, Naver, Yep). Same design as tangence.app's and
+# yomimaru.app's. Logic and flags: scripts/seo/indexnow.ts and indexnow-plan.ts.
+#
+# HOW IT KNOWS THE DEPLOY IS LIVE: every Netlify build writes /build-id.txt with the commit it built
+# (COMMIT_REF, scripts/seo/write-build-id.ts). The first step records the live build id and sitemap the
+# moment the push lands; the second polls /build-id.txt until it reads this commit, then diffs the live
+# sitemap against the recorded one (new URLs, moved <lastmod>) and submits only those. <lastmod> is the
+# hand-stamped lastUpdated in lib/seo/pages.ts, so bump it when a page's content changes: a push that
+# changes no date sends nothing.
+#
+# No secrets: the key is public by design (public/<key>.txt), and everything else is read from the live
+# site. No `npm ci`: the script is stdlib only, so `npx tsx` on the checkout runs it.
+# Never fails the deploy (that is Netlify's, and done by the time anything here could fail). The job goes
+# red only when our side needs fixing: the live sitemap or key file can't be read, or IndexNow refuses the
+# key or the request (400/403/422). IndexNow down or rate-limiting is a warning; the next deploy sends again.
+# A Netlify build that fails or never publishes leaves the old build live: a warning, nothing sent.
+#
+# Runs are independent (no cancel-in-progress): each waits for its own commit, so a quick second push can't
+# cancel the run that would announce the first one.
+#
+# Manual run (Actions → IndexNow → Run workflow): submits every URL of the live sitemap, after the preflight.
+
+name: IndexNow
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+env:
+  # Deploy-wait budget: MAX_POLLS * POLL_INTERVAL_S = 40 * 30 s = 20 min. timeout-minutes is the backstop.
+  POLL_INTERVAL_S: '30'
+  MAX_POLLS: '40'
+
+jobs:
+  indexnow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            scripts/seo
+            lib/seo
+            public
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          package-manager-cache: false # nothing is installed: the script is stdlib only
+
+      # FIRST, before the Netlify build can have finished. Prints {"build":…,"sitemap":…}; an unreadable file
+      # is null, and no baseline at all means every sitemap URL is submitted (harmless).
+      - name: Record the live build and sitemap (pre-deploy)
+        if: github.event_name == 'push'
+        run: |
+          npx --yes tsx@4 scripts/seo/indexnow.ts --fingerprint > "$RUNNER_TEMP/indexnow-before.json" || echo '{}' > "$RUNNER_TEMP/indexnow-before.json"
+          node -e 'const f=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));console.log("Live build before the deploy:", f.build ?? "(unreadable)")' "$RUNNER_TEMP/indexnow-before.json" || true
+
+      - name: Wait for the deploy, then submit what it changed
+        if: github.event_name == 'push'
+        run: npx --yes tsx@4 scripts/seo/indexnow.ts --before-file="$RUNNER_TEMP/indexnow-before.json" --expect-build="$GITHUB_SHA" --wait --apply
+
+      - name: Submit every live sitemap URL (manual run)
+        if: github.event_name == 'workflow_dispatch'
+        run: npx --yes tsx@4 scripts/seo/indexnow.ts --apply
