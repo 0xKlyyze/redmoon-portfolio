@@ -7,15 +7,18 @@
  *   npx tsx scripts/firestore/sync-content.ts            # dry run
  *   npx tsx scripts/firestore/sync-content.ts --apply    # write
  *
- * Sources of truth, both outside this repo:
+ * Sources of truth:
  *   - Yomimaru pricing: yomimaru-marketing/.agents/product-marketing.md, §13
  *     ("Pricing, factual"), consistent with yomimaru-web/src/config/subscriptionPlans.ts
  *   - Legal URLs: the /legal/[slug] routes, registered in lib/seo/pages.ts
+ *   - Forge -> Tangence rename: the TANGENCE entity in lib/seo/entities.ts
  */
 
 import { readFileSync } from 'node:fs';
+import { FieldValue } from 'firebase-admin/firestore';
 import { adminDb, isAdminConfigured } from '../../lib/firebase-admin';
 import { LEGAL_SLUGS } from '../../lib/seo/pages';
+import { TANGENCE } from '../../lib/seo/entities';
 
 /**
  * Minimal .env.local loader. Next.js does this for the app, but a bare tsx
@@ -180,7 +183,9 @@ async function syncCompanyLegal() {
     }
 
     const current = snap.data()?.legal ?? {};
-    const unchanged = show(current) === show(COMPANY_LEGAL);
+    // Key order is not meaningful here (Firestore returns map keys sorted).
+    const sorted = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)));
+    const unchanged = show(sorted(current)) === show(sorted(COMPANY_LEGAL));
 
     console.log('\n=== settings/company .legal ===');
     if (unchanged) {
@@ -199,6 +204,178 @@ async function syncCompanyLegal() {
     }
 }
 
+/**
+ * The Tangence (formerly Forge) product document. Auto-generated id; `name`
+ * is "Forge" before the rename and "Tangence" after it, so re-runs stay safe.
+ */
+const TANGENCE_DOC_ID = 'LkLe5HLJS6EnyMRD5FSE';
+
+/** forge.redmoon.red 301s path-for-path to tangence.app, so the host swap is the redirect target. */
+const FORGE_ORIGIN = TANGENCE.formerUrl;
+
+const rehost = (url: string) =>
+    url.startsWith(FORGE_ORIGIN) ? TANGENCE.url + url.slice(FORGE_ORIGIN.length) : url;
+
+/** Name substitution only: "Forge" and "Forge AI" become "Tangence" and "Tangence AI". */
+const renameText = (text: string) => text.replace(/\bForge\b/g, TANGENCE.name);
+
+/** Sentinel for "remove this field" in a plan; becomes FieldValue.delete() on write. */
+const DELETE = Symbol('delete');
+
+/** Dotted Firestore field path -> target value. */
+type FieldPlan = Record<string, unknown>;
+
+const getPath = (data: Record<string, unknown>, path: string): unknown =>
+    path.split('.').reduce<unknown>(
+        (node, key) => (node && typeof node === 'object' ? (node as Record<string, unknown>)[key] : undefined),
+        data
+    );
+
+type Feature = { name: string; description: string; [key: string]: unknown };
+
+/** Every metadata.links value that still points at forge.redmoon.red, moved to tangence.app. */
+function forgeLinksPlan(data: Record<string, unknown>): FieldPlan {
+    const links = (getPath(data, 'metadata.links') ?? {}) as Record<string, unknown>;
+    const plan: FieldPlan = {};
+    for (const [key, value] of Object.entries(links)) {
+        if (typeof value === 'string' && value.startsWith(FORGE_ORIGIN)) {
+            plan[`metadata.links.${key}`] = rehost(value);
+        }
+    }
+    return plan;
+}
+
+function tangenceDocPlan(data: Record<string, unknown>): FieldPlan {
+    const plan: FieldPlan = {
+        ...forgeLinksPlan(data),
+        name: TANGENCE.name,
+        tagline: TANGENCE.tagline,
+        'metadata.description': TANGENCE.description,
+        'metadata.links.liveUrl': TANGENCE.url,
+    };
+
+    // Tangence has no support inbox and the HUD renders this field as mailto:.
+    if (getPath(data, 'metadata.links.supportEmail') !== undefined) {
+        plan['metadata.links.supportEmail'] = DELETE;
+    }
+
+    // Forge-era copy that is still accurate (mockups, Kanban, Eisenhower, AI
+    // that edits docs and tasks): only the product name changes.
+    const longDescription = getPath(data, 'metadata.longDescription');
+    if (typeof longDescription === 'string') {
+        plan['metadata.longDescription'] = renameText(longDescription);
+    }
+    const features = getPath(data, 'metadata.features');
+    if (Array.isArray(features)) {
+        plan['metadata.features'] = (features as Feature[]).map(f => ({
+            ...f,
+            name: renameText(f.name),
+            description: renameText(f.description),
+        }));
+    }
+    return plan;
+}
+
+function printFieldDiff(path: string, current: unknown, target: unknown) {
+    if (Array.isArray(current) && Array.isArray(target)) {
+        target.forEach((item, i) => {
+            if (show(item) === show(current[i])) return;
+            console.log('  %s[%d]', path, i);
+            console.log('  - %s', show(current[i]));
+            console.log('  + %s', show(item));
+        });
+        return;
+    }
+    console.log('  %s', path);
+    console.log('  - %s', show(current));
+    console.log('  + %s', target === DELETE ? '(field deleted)' : show(target));
+}
+
+async function syncTangenceRename() {
+    const snaps = await adminDb().collection('projects').get();
+
+    const tangence = snaps.docs.find(d => d.id === TANGENCE_DOC_ID);
+    if (!tangence) {
+        throw new Error(`projects/${TANGENCE_DOC_ID} does not exist. Has the document id changed?`);
+    }
+    for (const doc of snaps.docs) {
+        const name = doc.data().name;
+        if (doc.id !== TANGENCE_DOC_ID && (name === 'Forge' || name === TANGENCE.name)) {
+            throw new Error(`projects/${doc.id} is also named "${name}". Refusing to write; check the document ids.`);
+        }
+    }
+    const tangenceName = tangence.data().name;
+    if (tangenceName !== 'Forge' && tangenceName !== TANGENCE.name) {
+        throw new Error(`projects/${TANGENCE_DOC_ID} is "${tangenceName}", not Forge or Tangence. Refusing to write.`);
+    }
+
+    for (const doc of snaps.docs) {
+        const data = doc.data();
+        const plan = doc.id === TANGENCE_DOC_ID ? tangenceDocPlan(data) : forgeLinksPlan(data);
+
+        const changed = Object.entries(plan).filter(([path, target]) =>
+            target === DELETE ? getPath(data, path) !== undefined : show(getPath(data, path)) !== show(target)
+        );
+
+        console.log('\n=== projects/%s (%s) Forge -> Tangence ===', doc.id, data.name);
+        if (changed.length === 0) {
+            console.log('already in sync, nothing to do');
+            continue;
+        }
+        for (const [path, target] of changed) printFieldDiff(path, getPath(data, path), target);
+
+        if (APPLY) {
+            // update() with dotted paths: only the listed fields change, sibling
+            // links, orbit params, screenshots and pricing are untouched.
+            const update: Record<string, unknown> = { updatedAt: new Date().toISOString() };
+            for (const [path, target] of changed) update[path] = target === DELETE ? FieldValue.delete() : target;
+            await doc.ref.update(update);
+            console.log('WROTE %s', changed.map(([path]) => path).join(', '));
+        }
+    }
+}
+
+/**
+ * Read-only: lists every remaining "forge" value in the data the site reads
+ * (field names such as forgeDashboardUrl are expected and ignored). After a
+ * dry run this shows what the rename deliberately leaves for a human.
+ */
+async function reportForgeLeftovers() {
+    const hits: string[] = [];
+    const walk = (node: unknown, where: string) => {
+        if (typeof node === 'string') {
+            if (/forge/i.test(node)) hits.push(`${where}: ${node.length > 120 ? `${node.slice(0, 120)}...` : node}`);
+        } else if (node && typeof node === 'object') {
+            for (const [key, value] of Object.entries(node)) walk(value, `${where}.${key}`);
+        }
+    };
+
+    for (const collection of ['projects', 'settings']) {
+        const snaps = await adminDb().collection(collection).get();
+        for (const doc of snaps.docs) {
+            const data = doc.data();
+            const plan = collection === 'projects'
+                ? (doc.id === TANGENCE_DOC_ID ? tangenceDocPlan(data) : forgeLinksPlan(data))
+                : {};
+            // Walk the post-sync state, not the current one.
+            const projected = structuredClone(data);
+            for (const [path, target] of Object.entries(plan)) {
+                const keys = path.split('.');
+                const parent = keys.slice(0, -1).reduce<Record<string, unknown>>(
+                    (node, key) => (node[key] ??= {}) as Record<string, unknown>,
+                    projected
+                );
+                if (target === DELETE) delete parent[keys.at(-1)!];
+                else parent[keys.at(-1)!] = target;
+            }
+            walk(projected, `${collection}/${doc.id} (${data.name ?? data.companyName ?? '?'})`);
+        }
+    }
+
+    console.log('\n=== "forge" left after the rename (not written by this script) ===');
+    console.log(hits.length ? hits.join('\n') : 'none');
+}
+
 async function main() {
     if (!isAdminConfigured()) {
         console.error(
@@ -212,6 +389,8 @@ async function main() {
 
     await syncYomimaruPricing();
     await syncCompanyLegal();
+    await syncTangenceRename();
+    await reportForgeLeftovers();
 
     if (!APPLY) {
         console.log('\nDry run complete. Nothing was written. Re-run with --apply to commit.');
