@@ -41,7 +41,7 @@ export interface AsteroidData {
         links: {
             // Main Actions
             liveUrl?: string;
-            forgeDashboardUrl?: string; // Forge Dashboard public view URL
+            forgeDashboardUrl?: string; // Tangence (formerly Forge) public roadmap URL; name kept for Firestore data
             docsUrl?: string;
 
             // Social & Community

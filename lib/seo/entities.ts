@@ -34,6 +34,9 @@ export const YOMIMARU_ORG_ID = "https://yomimaru.app/#organization";
 export const YOMIMARU_WEBAPP_ID = "https://yomimaru.app/#webapp";
 export const YOMIMARU_AUTHOR_PAGE = "https://yomimaru.app/about";
 export const YOMIMARU_WIKIDATA = "https://www.wikidata.org/wiki/Q140355695";
+/** Tangence's own stable ids, as published in tangence.app's JSON-LD (which names this ORG_ID as its parentOrganization). */
+export const TANGENCE_ORG_ID = "https://tangence.app/#organization";
+export const TANGENCE_SOFTWARE_ID = "https://tangence.app/#software";
 /** Redmoon Systems OÜ's own Wikidata item (every claim sourced to the Estonian Business Register). */
 export const WIKIDATA_ITEM = "https://www.wikidata.org/wiki/Q141451530";
 
@@ -137,6 +140,48 @@ export const YOMIMARU = {
   ],
 } as const;
 
+/**
+ * Tangence (formerly Forge) as an entity. `tagline` and `description` are
+ * tangence.app's ONE_LINER and DEFINITION (forge-ai/frontend/scripts/seo/config.ts)
+ * verbatim, and `sameAs` is its ORG_SAME_AS: change them there first, then here.
+ */
+export const TANGENCE = {
+  name: "Tangence",
+  url: "https://tangence.app",
+  formerName: "Forge",
+  formerUrl: "https://forge.redmoon.red",
+  /** Started as Forge in December 2025; renamed Tangence in November 2026, before launch. Prose only. */
+  startedAs: "December 2025",
+  renamed: "November 2026",
+  /** Public launch with the open 14-day trial. Flip `status` to "Live" in PRODUCTS on that day. */
+  launchDate: "7 December 2026",
+  tagline: "Linear for solo founders and their agents",
+  description:
+    "Tangence is a task manager for solo founders who build with AI coding agents: capture bugs and ideas from your phone, let AI sort them into an Eisenhower matrix, and hand the small stuff to Claude Code, Cursor or Codex in batches.",
+  sameAs: [
+    "https://x.com/TangenceApp",
+    "https://www.linkedin.com/company/tangenceapp/",
+    "https://github.com/tangence-app",
+  ],
+  /** The focus loop, the product's core, in tangence.app's own words. */
+  loop: [
+    { name: "Capture", what: "add a bug, tweak or idea in seconds from your phone, with no fields to fill" },
+    { name: "Sort", what: "Tangence AI sets category, priority, importance and effort, and the Eisenhower matrix builds itself" },
+    { name: "Hand off", what: "small fixes go to one coding-agent session as a batch over MCP; bigger tasks are flagged as needing a plan" },
+    { name: "Decide", what: "your attention goes to the choices that will have an impact" },
+  ],
+  keyPages: [
+    { name: "Pricing", url: "https://tangence.app/pricing" },
+    { name: "Public roadmap", url: "https://tangence.app/roadmap" },
+    { name: "Changelog", url: "https://tangence.app/changelog" },
+    { name: "About Tangence", url: "https://tangence.app/about" },
+    { name: "Security", url: "https://tangence.app/security" },
+    { name: "Contact", url: "https://tangence.app/contact" },
+  ],
+  /** Tangence has no support inbox: questions and bugs go through this form. */
+  contactUrl: "https://tangence.app/contact",
+} as const;
+
 export type ProductStatus = "Live" | "Beta" | "Sunset";
 
 export interface ProductEntry {
@@ -149,6 +194,8 @@ export interface ProductEntry {
   hasPage: boolean;
   description: string;
   supportEmail?: string;
+  /** A support page, for products that use a contact form instead of an inbox. */
+  supportUrl?: string;
   /** Hex color used by the 3D scene fallback data. */
   color: string;
 }
@@ -166,15 +213,14 @@ export const PRODUCTS: readonly ProductEntry[] = [
     color: "#FF2A2A",
   },
   {
-    slug: "forge",
-    name: "Forge",
-    tagline: "AI-powered project workspace",
+    slug: "tangence",
+    name: TANGENCE.name,
+    tagline: TANGENCE.tagline,
     status: "Beta",
-    url: "https://forge.redmoon.red/",
-    hasPage: false,
-    description:
-      "Forge is a project workspace where an AI collaborator creates files, builds UI mockups and manages tasks alongside you instead of answering questions in a side panel.",
-    supportEmail: "support@forge.redmoon.red",
+    url: TANGENCE.url,
+    hasPage: true,
+    description: TANGENCE.description,
+    supportUrl: TANGENCE.contactUrl,
     color: "#8B5CF6",
   },
   {
@@ -204,6 +250,11 @@ export const PRODUCTS: readonly ProductEntry[] = [
 ] as const;
 
 export const BETA_PRODUCTS = PRODUCTS.filter((p) => p.status === "Beta");
+
+/** Mailto for an inbox, else the product's support page. */
+export function supportHref(p: ProductEntry): string | undefined {
+  return p.supportEmail ? `mailto:${p.supportEmail}` : p.supportUrl;
+}
 
 export function absoluteUrl(path: string): string {
   if (/^https?:\/\//.test(path)) return path;

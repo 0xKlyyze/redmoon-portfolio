@@ -66,8 +66,8 @@ export const PAGES: readonly PageEntry[] = [
     path: "/products",
     title: "Products",
     description:
-      "Software made by Redmoon: Yomimaru, the Japanese reading app, plus Forge, Orbit and Nutriko in beta.",
-    lastUpdated: "2026-09-14",
+      "Software made by Redmoon: Yomimaru, the Japanese reading app, Tangence, the task manager for solo founders, and the Orbit and Nutriko betas.",
+    lastUpdated: "2026-11-27",
     priority: 0.8,
     changeFrequency: "monthly",
   },
@@ -77,6 +77,15 @@ export const PAGES: readonly PageEntry[] = [
     description:
       "Yomimaru is Redmoon's Japanese reading app: native texts with adaptive furigana, instant lookups and an AI grammar tutor. A product of Redmoon Systems OÜ.",
     lastUpdated: "2026-09-14",
+    priority: 0.9,
+    changeFrequency: "monthly",
+  },
+  {
+    path: "/products/tangence",
+    title: "Tangence, the task manager for solo founders",
+    description:
+      "Tangence, formerly Forge, is Redmoon's task manager for solo founders who build with AI coding agents. Capture, AI sorting, batches to your agent.",
+    lastUpdated: "2026-11-27",
     priority: 0.9,
     changeFrequency: "monthly",
   },

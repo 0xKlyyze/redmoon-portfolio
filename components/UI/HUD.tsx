@@ -283,7 +283,7 @@ export default function HUD() {
                             initial="hidden"
                             animate="visible"
                         >
-                            {/* Forge Dashboard CTA - High Priority */}
+                            {/* Tangence public roadmap CTA (field keeps its Forge-era name: Firestore data) */}
                             {data.metadata.links.forgeDashboardUrl && (
                                 <motion.a
                                     variants={itemVariants}
@@ -304,11 +304,11 @@ export default function HUD() {
                                     <div className="relative z-10 p-4 md:p-5 flex items-center justify-between">
                                         <div className="flex items-center gap-3 md:gap-4">
                                             <div className="w-10 h-10 md:w-12 md:h-12 rounded-lg md:rounded-xl bg-white/5 flex items-center justify-center border border-white/10 group-hover:bg-white/10 transition-colors">
-                                                <Image src="/logos/forgelogo.svg" alt="Forge" width={28} height={28} className="w-6 h-6 md:w-7 md:h-7" />
+                                                <Image src="/logos/tangence-mark.svg" alt="Tangence" width={28} height={28} className="w-6 h-6 md:w-7 md:h-7" />
                                             </div>
                                             <div>
-                                                <h3 className="text-white font-bold font-orbitron text-base md:text-lg group-hover:text-tech-blue transition-colors">Forge Dashboard</h3>
-                                                <p className="text-white/50 text-[10px] md:text-xs mt-0.5 font-mono">View Live Roadmap & Metrics</p>
+                                                <h3 className="text-white font-bold font-orbitron text-base md:text-lg group-hover:text-tech-blue transition-colors">Tangence Roadmap</h3>
+                                                <p className="text-white/50 text-[10px] md:text-xs mt-0.5 font-mono">View the public roadmap</p>
                                             </div>
                                         </div>
                                         <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-white/10 transition-all border border-white/5 group-hover:border-white/20">

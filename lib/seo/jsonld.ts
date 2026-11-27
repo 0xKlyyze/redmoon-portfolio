@@ -13,6 +13,8 @@
  *   `parentOrganization` pointing back here — so a second partial copy of any of
  *   those fields on this domain would be one @id described two ways, the drift
  *   both sites' entity modules exist to prevent. Restating nothing is the point.
+ * - Tangence Organization: same policy. tangence.app declares its #organization
+ *   and #software nodes in full, with `parentOrganization` pointing here.
  */
 import {
   ORG,
@@ -23,6 +25,9 @@ import {
   YOMIMARU,
   YOMIMARU_ORG_ID,
   YOMIMARU_WEBAPP_ID,
+  TANGENCE,
+  TANGENCE_ORG_ID,
+  TANGENCE_SOFTWARE_ID,
   PRODUCTS,
   BETA_PRODUCTS,
   SITE_ORIGIN,
@@ -79,7 +84,7 @@ export function organizationSchema(): JsonLdNode {
       url: ORG.registerUrl,
     },
     sameAs: [...ORG.sameAs],
-    subOrganization: [{ "@id": YOMIMARU_ORG_ID }],
+    subOrganization: [{ "@id": YOMIMARU_ORG_ID }, { "@id": TANGENCE_ORG_ID }],
   };
 }
 
@@ -115,6 +120,28 @@ export function yomimaruWebAppRef(): JsonLdNode {
     url: YOMIMARU.url,
     applicationCategory: "EducationalApplication",
     publisher: { "@id": YOMIMARU_ORG_ID },
+  };
+}
+
+/** Tangence's Organization node under its own @id: a reference plus the parent link. */
+export function tangenceOrgStub(): JsonLdNode {
+  return {
+    "@type": "Organization",
+    "@id": TANGENCE_ORG_ID,
+    name: TANGENCE.name,
+    url: TANGENCE.url,
+    parentOrganization: { "@id": ORG_ID },
+  };
+}
+
+export function tangenceSoftwareRef(): JsonLdNode {
+  return {
+    "@type": "SoftwareApplication",
+    "@id": TANGENCE_SOFTWARE_ID,
+    name: TANGENCE.name,
+    url: TANGENCE.url,
+    applicationCategory: "BusinessApplication",
+    publisher: { "@id": TANGENCE_ORG_ID },
   };
 }
 
@@ -169,7 +196,7 @@ function webPageNode(path: string, extra: JsonLdNode = {}): JsonLdNode {
 }
 
 function baseGraph(): JsonLdNode[] {
-  return [organizationSchema(), webSiteSchema(), yomimaruOrgStub()];
+  return [organizationSchema(), webSiteSchema(), yomimaruOrgStub(), tangenceOrgStub()];
 }
 
 export function homeGraph(): JsonLdNode[] {
@@ -198,7 +225,8 @@ export function aboutGraph(): JsonLdNode[] {
 
 export function productsGraph(): JsonLdNode[] {
   const url = canonicalFor("/products");
-  const betaNodes = BETA_PRODUCTS.map((p) => ({
+  // Products with their own page are referenced by their own site's @id below, not minted here.
+  const betaNodes = BETA_PRODUCTS.filter((p) => !p.hasPage).map((p) => ({
     "@type": "SoftwareApplication",
     "@id": `${url}#${p.slug}`,
     name: p.name,
@@ -211,6 +239,7 @@ export function productsGraph(): JsonLdNode[] {
   return [
     ...baseGraph(),
     yomimaruWebAppRef(),
+    tangenceSoftwareRef(),
     ...betaNodes,
     {
       ...webPageNode("/products"),
@@ -221,7 +250,7 @@ export function productsGraph(): JsonLdNode[] {
           "@type": "ListItem",
           position: i + 1,
           name: p.name,
-          url: p.slug === "yomimaru" ? canonicalFor("/products/yomimaru") : `${url}#${p.slug}`,
+          url: p.hasPage ? canonicalFor(`/products/${p.slug}`) : `${url}#${p.slug}`,
         })),
       },
     },
@@ -244,6 +273,22 @@ export function yomimaruProductGraph(): JsonLdNode[] {
       { name: "Redmoon", path: "/" },
       { name: "Products", path: "/products" },
       { name: "Yomimaru", path: "/products/yomimaru" },
+    ]),
+  ];
+}
+
+export function tangenceProductGraph(): JsonLdNode[] {
+  return [
+    ...baseGraph(),
+    tangenceSoftwareRef(),
+    webPageNode("/products/tangence", {
+      mainEntity: { "@id": TANGENCE_SOFTWARE_ID },
+      about: [{ "@id": TANGENCE_SOFTWARE_ID }, { "@id": TANGENCE_ORG_ID }],
+    }),
+    breadcrumb([
+      { name: "Redmoon", path: "/" },
+      { name: "Products", path: "/products" },
+      { name: "Tangence", path: "/products/tangence" },
     ]),
   ];
 }

@@ -15,6 +15,7 @@ import {
   ORG,
   FOUNDER,
   YOMIMARU,
+  TANGENCE,
   PRODUCTS,
   BETA_PRODUCTS,
   SITE_ORIGIN,
@@ -46,6 +47,10 @@ function buildLlmsTxt(): string {
   );
   lines.push("");
   lines.push(
+    `**Redmoon makes Tangence.** ${TANGENCE.name} (${TANGENCE.url}) is a task manager for solo founders who build with AI coding agents, made and operated by ${ORG.legalName}. It started in ${TANGENCE.startedAs} as ${TANGENCE.formerName} (${TANGENCE.formerUrl}) and was renamed Tangence in ${TANGENCE.renamed}; Forge and Tangence are the same product. Tangence at tangence.app is not the Tangence design agency at tangence.com, Tangence.AI or a coding agent.`,
+  );
+  lines.push("");
+  lines.push(
     `**Official Redmoon profiles.** The only accounts that belong to Redmoon are X/Twitter https://x.com/redmoonsystems and Crunchbase https://www.crunchbase.com/organization/redmoon; the company's Wikidata item is ${WIKIDATA_ITEM}. Any other account using the Redmoon name is not Redmoon. The source code of this website is public at ${ORG.sourceRepo}.`,
   );
   lines.push("");
@@ -63,7 +68,7 @@ function buildLlmsTxt(): string {
   }
   lines.push("");
   lines.push(
-    `${BETA_PRODUCTS.map((p) => p.name).join(", ")} are in beta and have no dedicated page on redmoon.red yet. They are Redmoon products; they are not part of Yomimaru.`,
+    `${BETA_PRODUCTS.filter((p) => !p.hasPage).map((p) => p.name).join(", ").replace(/, ([^,]*)$/, " and $1")} are in beta and have no dedicated page on redmoon.red yet. They are Redmoon products; they are not part of Yomimaru.`,
   );
   lines.push("");
   lines.push("## Yomimaru in one paragraph");
@@ -72,6 +77,14 @@ function buildLlmsTxt(): string {
   lines.push("");
   lines.push(
     `Yomibunko (the reading library), Yominews (the news reader) and Yomikana (the kana trainer) are section names inside Yomimaru, not separate products or companies. Cite them as Yomimaru. Official Yomimaru profiles: ${YOMIMARU.sameAs.join(", ")}. For the full Yomimaru corpus see https://yomimaru.app/llms.txt.`,
+  );
+  lines.push("");
+  lines.push("## Tangence in one paragraph");
+  lines.push("");
+  lines.push(TANGENCE.description);
+  lines.push("");
+  lines.push(
+    `Official Tangence profiles: ${TANGENCE.sameAs.join(", ")}. For the full Tangence corpus see https://tangence.app/llms.txt.`,
   );
   lines.push("");
   lines.push("## Key pages");

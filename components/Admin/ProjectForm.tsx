@@ -333,13 +333,13 @@ export default function ProjectForm({ project, onClose }: ProjectFormProps) {
                             </h3>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-xs text-orbital-grey mb-2">Forge Dashboard URL</label>
+                                    <label className="block text-xs text-orbital-grey mb-2">Tangence Roadmap URL</label>
                                     <input
                                         type="url"
                                         value={formData.metadata?.links?.forgeDashboardUrl || ''}
                                         onChange={(e) => updateLink('forgeDashboardUrl', e.target.value)}
                                         className="w-full px-4 py-3 bg-white/5 border border-white/20 rounded text-white focus:border-tech-blue focus:outline-none"
-                                        placeholder="https://forge.redmoon.com/..."
+                                        placeholder="https://tangence.app/..."
                                     />
                                 </div>
                                 <div>

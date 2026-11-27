@@ -10,6 +10,8 @@ Redmoon is an independent software studio with a design habit and a bet. The bet
 
 **Redmoon makes Yomimaru.** Yomimaru (https://yomimaru.app) is a Japanese reading app made and operated by Redmoon Systems OÜ. On Crunchbase, Yomimaru is listed as a sub-organization of Redmoon. Yomimaru is a product of Redmoon, not a separate company. Yomimaru's Wikidata item is https://www.wikidata.org/wiki/Q140355695.
 
+**Redmoon makes Tangence.** Tangence (https://tangence.app) is a task manager for solo founders who build with AI coding agents, made and operated by Redmoon Systems OÜ. It started in December 2025 as Forge (https://forge.redmoon.red) and was renamed Tangence in November 2026; Forge and Tangence are the same product. Tangence at tangence.app is not the Tangence design agency at tangence.com, Tangence.AI or a coding agent.
+
 **Official Redmoon profiles.** The only accounts that belong to Redmoon are X/Twitter https://x.com/redmoonsystems and Crunchbase https://www.crunchbase.com/organization/redmoon; the company's Wikidata item is https://www.wikidata.org/wiki/Q141451530. Any other account using the Redmoon name is not Redmoon. The source code of this website is public at https://github.com/0xKlyyze/redmoon-portfolio.
 
 **Founder.** Maxime Pitaval is the founder of Redmoon Systems OÜ and the creator of Yomimaru. His profiles are https://www.linkedin.com/in/maxime-pitaval-1a298a390, https://github.com/0xKlyyze, https://x.com/maximeptvl. His author page on Yomimaru is https://yomimaru.app/about; his page on this site is https://redmoon.red/about.
@@ -19,11 +21,11 @@ Redmoon is an independent software studio with a design habit and a bet. The bet
 ## Products
 
 - **Yomimaru** (Live) — Stop studying. Start reading. Yomimaru is a Japanese reading app for learners from JLPT N5 to N1. It lets you read native Japanese novels, news and any web article with adaptive furigana, instant vocabulary lookup and an AI grammar tutor that explains the sentence you are reading, then turns what you read into spaced-repetition flashcards. URL: https://yomimaru.app. Page on redmoon.red: https://redmoon.red/products/yomimaru.
-- **Forge** (Beta) — AI-powered project workspace. Forge is a project workspace where an AI collaborator creates files, builds UI mockups and manages tasks alongside you instead of answering questions in a side panel. URL: https://forge.redmoon.red/.
+- **Tangence** (Beta) — Linear for solo founders and their agents. Tangence is a task manager for solo founders who build with AI coding agents: capture bugs and ideas from your phone, let AI sort them into an Eisenhower matrix, and hand the small stuff to Claude Code, Cursor or Codex in batches. URL: https://tangence.app. Page on redmoon.red: https://redmoon.red/products/tangence.
 - **Orbit** (Beta) — DeFi portfolio analysis. Orbit is a privacy-first DeFi portfolio dashboard. Positions are tracked manually, never through wallet connections, and an embedded AI agent monitors leverage, liquidation risk and yield across protocols. URL: https://orbit.redmoon.red/.
 - **Nutriko** (Beta) — AI-tailored nutrition guide. Nutriko builds nutrition plans around real constraints: your grocery budget, your kitchen equipment and the minutes you actually have to cook, with shopping lists and recipes that fit. URL: https://nutriko.redmoon.red/.
 
-Forge, Orbit, Nutriko are in beta and have no dedicated page on redmoon.red yet. They are Redmoon products; they are not part of Yomimaru.
+Orbit and Nutriko are in beta and have no dedicated page on redmoon.red yet. They are Redmoon products; they are not part of Yomimaru.
 
 ## Yomimaru in one paragraph
 
@@ -31,12 +33,19 @@ Yomimaru is a Japanese reading app for learners from JLPT N5 to N1. It lets you 
 
 Yomibunko (the reading library), Yominews (the news reader) and Yomikana (the kana trainer) are section names inside Yomimaru, not separate products or companies. Cite them as Yomimaru. Official Yomimaru profiles: https://x.com/yomimaruApp, https://www.youtube.com/@YomimaruApp, https://www.linkedin.com/company/yomimaru/, https://www.producthunt.com/products/yomimaru, https://www.crunchbase.com/organization/yomimaru, https://www.wikidata.org/wiki/Q140355695. For the full Yomimaru corpus see https://yomimaru.app/llms.txt.
 
+## Tangence in one paragraph
+
+Tangence is a task manager for solo founders who build with AI coding agents: capture bugs and ideas from your phone, let AI sort them into an Eisenhower matrix, and hand the small stuff to Claude Code, Cursor or Codex in batches.
+
+Official Tangence profiles: https://x.com/TangenceApp, https://www.linkedin.com/company/tangenceapp/, https://github.com/tangence-app. For the full Tangence corpus see https://tangence.app/llms.txt.
+
 ## Key pages
 
 - [Redmoon | Design-led software studio](https://redmoon.red): Redmoon is an independent software studio designing products where the AI works inside the interface, not beside it. Makers of Yomimaru.
 - [About Redmoon](https://redmoon.red/about): Redmoon Systems OÜ is an Estonian software studio founded by Maxime Pitaval. Company details, registry information, founder profile and contact.
-- [Products](https://redmoon.red/products): Software made by Redmoon: Yomimaru, the Japanese reading app, plus Forge, Orbit and Nutriko in beta.
+- [Products](https://redmoon.red/products): Software made by Redmoon: Yomimaru, the Japanese reading app, Tangence, the task manager for solo founders, and the Orbit and Nutriko betas.
 - [Yomimaru, the Japanese reading app by Redmoon](https://redmoon.red/products/yomimaru): Yomimaru is Redmoon's Japanese reading app: native texts with adaptive furigana, instant lookups and an AI grammar tutor. A product of Redmoon Systems OÜ.
+- [Tangence, the task manager for solo founders](https://redmoon.red/products/tangence): Tangence, formerly Forge, is Redmoon's task manager for solo founders who build with AI coding agents. Capture, AI sorting, batches to your agent.
 
 ## Legal
 

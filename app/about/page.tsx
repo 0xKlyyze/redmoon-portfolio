@@ -5,7 +5,7 @@ import PageShell from "@/components/Site/PageShell";
 import Breadcrumbs from "@/components/Site/Breadcrumbs";
 import { aboutGraph } from "@/lib/seo/jsonld";
 import { pageMetadata } from "@/lib/seo/metadata";
-import { ORG, FOUNDER, YOMIMARU, BETA_PRODUCTS, formatAddress, WIKIDATA_ITEM } from "@/lib/seo/entities";
+import { ORG, FOUNDER, YOMIMARU, TANGENCE, BETA_PRODUCTS, formatAddress, WIKIDATA_ITEM } from "@/lib/seo/entities";
 
 export const metadata: Metadata = pageMetadata("/about");
 
@@ -36,7 +36,10 @@ export default function AboutPage() {
           <Link href="/products/yomimaru" className="text-hud-silver hover:text-white">{YOMIMARU.name}</Link> is
           Redmoon&apos;s commercial product: a Japanese reading app at{" "}
           <a href={YOMIMARU.url} rel="noopener" className="text-hud-silver hover:text-white">yomimaru.app</a>.{" "}
-          {BETA_PRODUCTS.map((p) => p.name).join(", ")} are in beta. See{" "}
+          <Link href="/products/tangence" className="text-hud-silver hover:text-white">{TANGENCE.name}</Link>{" "}
+          (formerly {TANGENCE.formerName}) is a task manager for solo founders who build with AI coding agents, at{" "}
+          <a href={TANGENCE.url} rel="noopener" className="text-hud-silver hover:text-white">tangence.app</a>.{" "}
+          {BETA_PRODUCTS.map((p) => p.name).join(", ").replace(/, ([^,]*)$/, " and $1")} are in beta. See{" "}
           <Link href="/products" className="text-hud-silver hover:text-white">all products</Link>.
         </p>
       </section>
