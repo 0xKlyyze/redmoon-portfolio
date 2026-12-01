@@ -53,7 +53,7 @@ export const PAGES: readonly PageEntry[] = [
     path: "/",
     title: "Redmoon | Design-led software studio",
     description: ORG.description,
-    lastUpdated: "2026-11-27",
+    lastUpdated: "2026-12-01",
     priority: 1.0,
     changeFrequency: "monthly",
   },
@@ -62,7 +62,7 @@ export const PAGES: readonly PageEntry[] = [
     title: "About Redmoon",
     description:
       "Redmoon Systems OÜ is an Estonian software studio founded by Maxime Pitaval. Company details, registry information, founder profile and contact.",
-    lastUpdated: "2026-11-27",
+    lastUpdated: "2026-12-01",
     priority: 0.9,
     changeFrequency: "monthly",
   },
