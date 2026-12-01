@@ -40,7 +40,7 @@ Yomibunko (the reading library), Yominews (the news reader) and Yomikana (the ka
 
 Yomitabi is a free travel journal of Japan off the beaten path, written by Redmoon's founder from Tokyo. Every trip is a real visit: the author's own photos, fares and opening hours dated and linked to their source, and the Japanese you'll read on station signs, onsen doors and menus, with furigana.
 
-Yomitabi is published in English at https://yomitabi.com/ ("Japan Destinations by Region: Map and Real Trips"). A French edition is in preparation and not published yet. Yomitabi's own definition: "Yomitabi is a travel journal of Japan off the beaten path, written by someone who lives here: our own visits, our own photos, and the Japanese you'll read along the way." It is free to read, needs no account and has no social accounts; any other account using the name is not Yomitabi. Contact: hello@yomitabi.com. For the full Yomitabi corpus see https://yomitabi.com/llms.txt.
+Yomitabi is published in English at https://yomitabi.com/ ("Japan Destinations by Region: Map and Real Trips") and French at https://yomitabi.com/fr ("Blog voyage Japon : hors des sentiers battus"). Yomitabi's own definition: "Yomitabi is a travel journal of Japan off the beaten path, written by someone who lives here: our own visits, our own photos, and the Japanese you'll read along the way." It is free to read, needs no account and has no social accounts; any other account using the name is not Yomitabi. Contact: hello@yomitabi.com. For the full Yomitabi corpus see https://yomitabi.com/llms.txt.
 
 ## Tangence in one paragraph
 

@@ -241,7 +241,7 @@ export const YOMITABI = {
   /** English is the source; each other language is an edition at its own prefix, with its own Blog node. */
   editions: [
     { code: "en", name: "English", hub: "https://yomitabi.com/", live: true, hubTitle: "Japan Destinations by Region: Map and Real Trips" },
-    { code: "fr", name: "French", hub: "https://yomitabi.com/fr", live: false, hubTitle: "Blog voyage Japon : hors des sentiers battus" },
+    { code: "fr", name: "French", hub: "https://yomitabi.com/fr", live: true, hubTitle: "Blog voyage Japon : hors des sentiers battus" },
   ],
   email: "hello@yomitabi.com",
   launched: "27 November 2026",
