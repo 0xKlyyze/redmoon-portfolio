@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useAppStore } from "@/store/useAppStore";
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform, LayoutGroup } from "framer-motion";
 import Image from "next/image";
@@ -24,148 +24,6 @@ const markOnboardingComplete = (): void => {
         localStorage.setItem(ONBOARDING_COMPLETE_KEY, 'true');
     }
 };
-
-// Floating particle component
-const FloatingParticle = ({
-    index,
-    totalParticles
-}: {
-    index: number;
-    totalParticles: number;
-}) => {
-    const angle = (index / totalParticles) * Math.PI * 2;
-    const radius = 120 + Math.random() * 180;
-    const duration = 15 + Math.random() * 20;
-    const delay = Math.random() * 5;
-    const size = 1 + Math.random() * 2;
-    const opacity = 0.2 + Math.random() * 0.4;
-
-    return (
-        <motion.div
-            className="absolute rounded-full bg-white"
-            style={{
-                width: size,
-                height: size,
-                left: '50%',
-                top: '50%',
-            }}
-            initial={{
-                opacity: 0,
-                x: Math.cos(angle) * radius,
-                y: Math.sin(angle) * radius,
-            }}
-            animate={{
-                opacity: [0, opacity, opacity, 0],
-                x: [
-                    Math.cos(angle) * radius,
-                    Math.cos(angle + Math.PI) * radius,
-                    Math.cos(angle + Math.PI * 2) * radius,
-                ],
-                y: [
-                    Math.sin(angle) * radius,
-                    Math.sin(angle + Math.PI) * radius,
-                    Math.sin(angle + Math.PI * 2) * radius,
-                ],
-            }}
-            transition={{
-                duration,
-                delay,
-                repeat: Infinity,
-                ease: "linear",
-            }}
-        />
-    );
-};
-
-// Orbital ring component
-const OrbitalRing = ({
-    radius,
-    duration,
-    delay,
-    clockwise = true,
-    opacity = 0.1,
-    dashArray = false,
-}: {
-    radius: number;
-    duration: number;
-    delay: number;
-    clockwise?: boolean;
-    opacity?: number;
-    dashArray?: boolean;
-}) => (
-    <motion.div
-        className="absolute left-1/2 top-1/2 rounded-full"
-        style={{
-            width: radius * 2,
-            height: radius * 2,
-            marginLeft: -radius,
-            marginTop: -radius,
-            border: `1px ${dashArray ? 'dashed' : 'solid'} rgba(255, 255, 255, ${opacity})`,
-        }}
-        initial={{ opacity: 0, scale: 0.5 }}
-        animate={{
-            opacity: 1,
-            scale: 1,
-            rotate: clockwise ? 360 : -360
-        }}
-        transition={{
-            opacity: { duration: 0.8, delay },
-            scale: { duration: 1.2, delay, ease: [0.16, 1, 0.3, 1] },
-            rotate: { duration, repeat: Infinity, ease: "linear" }
-        }}
-    />
-);
-
-// Ambient glow component
-const AmbientGlow = ({ phase }: { phase: OnboardingPhase }) => (
-    <>
-        {/* Core glow */}
-        <motion.div
-            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full"
-            style={{
-                background: 'radial-gradient(circle, rgba(255,42,42,0.3) 0%, rgba(255,42,42,0.1) 40%, transparent 70%)',
-            }}
-            initial={{ width: 0, height: 0, opacity: 0 }}
-            animate={{
-                width: phase === 'atmosphere' ? 300 : phase === 'reveal' ? 500 : 600,
-                height: phase === 'atmosphere' ? 300 : phase === 'reveal' ? 500 : 600,
-                opacity: phase === 'atmosphere' ? 0.5 : phase === 'transitioning' || phase === 'complete' ? 0 : 1,
-            }}
-            transition={{ duration: 2, ease: [0.16, 1, 0.3, 1] }}
-        />
-
-        {/* Outer subtle glow */}
-        <motion.div
-            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full"
-            style={{
-                background: 'radial-gradient(circle, rgba(139,92,246,0.15) 0%, transparent 60%)',
-            }}
-            initial={{ width: 0, height: 0, opacity: 0 }}
-            animate={{
-                width: 800,
-                height: 800,
-                opacity: phase !== 'atmosphere' && phase !== 'transitioning' && phase !== 'complete' ? 0.6 : 0,
-            }}
-            transition={{ duration: 2.5, delay: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        />
-
-        {/* Pulsing inner core */}
-        <motion.div
-            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-redmoon-crimson/20"
-            initial={{ width: 0, height: 0 }}
-            animate={{
-                width: [80, 100, 80],
-                height: [80, 100, 80],
-                opacity: phase !== 'atmosphere' && phase !== 'transitioning' && phase !== 'complete' ? [0.3, 0.6, 0.3] : 0,
-            }}
-            transition={{
-                width: { duration: 3, repeat: Infinity, ease: "easeInOut" },
-                height: { duration: 3, repeat: Infinity, ease: "easeInOut" },
-                opacity: { duration: 3, repeat: Infinity, ease: "easeInOut" },
-            }}
-        />
-    </>
-);
 
 // Typewriter text component
 const TypewriterText = ({
@@ -228,12 +86,6 @@ export default function HeroOverlay() {
     const contentParallaxX = useTransform(parallaxX, v => v * 0.25);
     const contentParallaxY = useTransform(parallaxY, v => v * 0.25);
 
-    // Number of floating particles
-    const particleCount = useMemo(() => {
-        if (typeof window === 'undefined') return 20;
-        return window.innerWidth < 640 ? 12 : window.innerWidth < 1024 ? 18 : 25;
-    }, []);
-
     // Check if user has completed onboarding before
     useEffect(() => {
         if (hasCompletedOnboarding()) {
@@ -255,7 +107,7 @@ export default function HeroOverlay() {
         if (phase === 'complete' || phase === 'transitioning') return;
 
         const timings: Record<OnboardingPhase, number> = {
-            'atmosphere': 1800,  // 1.8s atmospheric build-up
+            'atmosphere': 1200,  // the scene on its own, before any text
             'reveal': 2500,      // 2.5s for logo reveal
             'invitation': 0,     // Stay until user action
             'transitioning': 0,
@@ -314,32 +166,16 @@ export default function HeroOverlay() {
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.8 }}
                     onMouseMove={handleMouseMove}
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-deep-void overflow-hidden"
+                    className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center overflow-hidden"
                 >
-                    {/* Animated background layer */}
+                    {/* Scrim: the scene stays visible, the text stays readable */}
                     <motion.div
                         className="absolute inset-0"
-                        style={{ x: parallaxX, y: parallaxY }}
-                        animate={{ opacity: phase === 'transitioning' ? 0 : 1 }}
+                        style={{ background: "radial-gradient(ellipse at center, rgba(10,10,10,0.82) 0%, rgba(10,10,10,0.6) 45%, rgba(10,10,10,0.15) 100%)" }}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: phase === 'reveal' || phase === 'invitation' ? 1 : 0 }}
                         transition={{ duration: 0.8 }}
-                    >
-                        {/* Ambient glows */}
-                        <AmbientGlow phase={phase} />
-
-                        {/* Floating particles */}
-                        {Array.from({ length: particleCount }).map((_, i) => (
-                            <FloatingParticle key={i} index={i} totalParticles={particleCount} />
-                        ))}
-
-                        {/* Orbital rings (appear in reveal phase) */}
-                        {phase !== 'atmosphere' && phase !== 'transitioning' && (
-                            <>
-                                <OrbitalRing radius={60} duration={20} delay={0} opacity={0.15} />
-                                <OrbitalRing radius={100} duration={30} delay={0.2} clockwise={false} opacity={0.1} dashArray />
-                                <OrbitalRing radius={150} duration={40} delay={0.4} opacity={0.08} />
-                            </>
-                        )}
-                    </motion.div>
+                    />
 
                     {/* Central content */}
                     <motion.div
@@ -514,27 +350,6 @@ export default function HeroOverlay() {
                                     >
                                         READ AS TEXT INSTEAD
                                     </motion.a>
-                                </motion.div>
-                            )}
-                        </AnimatePresence>
-
-                        {/* Initial atmosphere phase - subtle pulsing indicator */}
-                        <AnimatePresence>
-                            {phase === 'atmosphere' && (
-                                <motion.div
-                                    initial={{ opacity: 0 }}
-                                    animate={{ opacity: 1 }}
-                                    exit={{ opacity: 0 }}
-                                    className="flex flex-col items-center"
-                                >
-                                    <motion.div
-                                        className="w-3 h-3 rounded-full bg-redmoon-crimson/60"
-                                        animate={{
-                                            scale: [1, 1.5, 1],
-                                            opacity: [0.4, 0.8, 0.4],
-                                        }}
-                                        transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
-                                    />
                                 </motion.div>
                             )}
                         </AnimatePresence>
