@@ -6,7 +6,7 @@ import SceneCover from "@/components/Experience/SceneCover";
 import { homeGraph } from "@/lib/seo/jsonld";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { loadProjects } from "@/lib/projects";
-import { SCENE_ASSETS } from "@/lib/sceneAssets";
+import { POSTER_TALL_BELOW, SCENE_ASSETS, SCENE_POSTERS } from "@/lib/sceneAssets";
 import { sceneChunkUrls } from "@/lib/sceneChunks";
 
 export const metadata: Metadata = pageMetadata("/");
@@ -42,12 +42,18 @@ const prePaintScript = (chunks: string[]) => `
     setTimeout(function () {
       if (!document.body.classList.contains("experience-active")) { delete document.documentElement.dataset.experience; }
     }, 20000);
-    var preload = function (href, as, cors) {
+    var preload = function (href, as, cors, urgent) {
       var l = document.createElement("link");
       l.rel = "preload"; l.as = as; l.href = href;
+      if (urgent) { l.fetchPriority = "high"; }
       if (cors) { l.crossOrigin = "anonymous"; }
       document.head.appendChild(l);
     };
+    var far = "ontouchstart" in window || navigator.maxTouchPoints > 0 || innerWidth < 768;
+    var posters = ${JSON.stringify(SCENE_POSTERS)};
+    var poster = !far ? posters.near : innerWidth / innerHeight < ${POSTER_TALL_BELOW} ? posters.farTall : posters.far;
+    document.documentElement.style.setProperty("--scene-poster", "url(" + poster + ")");
+    preload(poster, "image", false, true);
     ${JSON.stringify(chunks)}.forEach(function (u) { preload(u, "script"); });
     preload("${SCENE_ASSETS.env}", "fetch", true);
     preload("${SCENE_ASSETS.logo}", "image", true);

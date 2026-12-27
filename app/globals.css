@@ -44,6 +44,14 @@ html[data-scene="ready"] #experience-cover {
   transition: opacity 900ms ease-out, visibility 0s 900ms;
 }
 
+/* Scaled to the height, like the camera's vertical field of view, so it lines
+   up with the canvas at any width. --scene-poster comes from the pre-paint script. */
+.cover-poster {
+  position: absolute;
+  inset: 0;
+  background: var(--scene-poster) center / auto 100% no-repeat;
+}
+
 /* Sign of life for slow connections only; most visitors never see it. */
 .cover-pulse {
   position: absolute;

@@ -73,16 +73,21 @@ export default function Warmup({ onCompiled }: { onCompiled: () => void }) {
             raf = requestAnimationFrame(tick);
         };
 
+        // isReady() and getUniforms() are missing from three's types
+        const pending = [...(gl.info.programs ?? [])] as unknown as { isReady(): boolean; getUniforms(): unknown }[];
         const started = performance.now();
-        const poll = () => {
+        const step = () => {
             if (cancelled) return;
-            // isReady() is missing from three's types
-            const programs = (gl.info.programs ?? []) as unknown as { isReady(): boolean }[];
-            const done = programs.every((program) => program.isReady());
-            if (done || performance.now() - started > GIVE_UP_MS) reveal();
-            else timer = setTimeout(poll, POLL_MS);
+            const next = pending.findIndex((program) => program.isReady());
+            if (next >= 0) {
+                // The first uniform lookup is what blocks when the driver lacks the
+                // extension. One program per task keeps the page responsive even then.
+                pending.splice(next, 1)[0].getUniforms();
+            }
+            if (!pending.length || performance.now() - started > GIVE_UP_MS) reveal();
+            else timer = setTimeout(step, next >= 0 ? 0 : POLL_MS);
         };
-        poll();
+        step();
 
         return () => {
             cancelled = true;

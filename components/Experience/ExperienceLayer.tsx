@@ -53,7 +53,9 @@ export default function ExperienceLayer({ projects, source }: Pick<ProjectsResul
       next = "text";
     }
     // Before the scene mounts: replacing the asteroids later would pop them.
-    if (next === "3d") useAppStore.setState({ asteroids: projects, dataSource: source });
+    // ?poster is how scripts/perf/poster.mjs photographs the scene without them.
+    const isPoster = new URLSearchParams(window.location.search).has("poster");
+    if (next === "3d") useAppStore.setState({ asteroids: isPoster ? [] : projects, dataSource: source });
     setMode(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- decided once, on arrival
   }, []);
