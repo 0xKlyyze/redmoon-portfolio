@@ -1,5 +1,6 @@
 
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { doc, getDoc } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from '@/lib/firebase';
 import { adminDb, isAdminConfigured, ADMIN_NOT_CONFIGURED_MESSAGE } from '@/lib/firebase-admin';
@@ -107,6 +108,7 @@ export async function PUT(
         // Admin SDK write: bypasses security rules, which deny all client writes.
         const docRef = adminDb().collection(COLLECTION_NAME).doc(id);
         await docRef.update(updateData);
+        revalidatePath('/');
 
         // Fetch updated document
         const updatedDoc = await docRef.get();
@@ -155,6 +157,7 @@ export async function DELETE(
 
         // Admin SDK write: bypasses security rules, which deny all client writes.
         await adminDb().collection(COLLECTION_NAME).doc(id).delete();
+        revalidatePath('/');
 
         return NextResponse.json({
             success: true,

@@ -65,7 +65,7 @@ export const metadata: Metadata = {
 };
 
 /*
- * Note on suppressHydrationWarning below: PRE_PAINT_SCRIPT in app/page.tsx sets
+ * Note on suppressHydrationWarning below: the pre-paint script in app/page.tsx sets
  * data-experience="3d" on <html> synchronously before React hydrates, so the
  * client's attributes deliberately differ from the server-rendered HTML. The
  * suppression is one level deep, which is exactly the element that script

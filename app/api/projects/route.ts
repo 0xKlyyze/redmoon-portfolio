@@ -1,11 +1,10 @@
 
 import { NextRequest, NextResponse } from 'next/server';
-import { collection, getDocs } from 'firebase/firestore';
-import { db, isFirebaseConfigured } from '@/lib/firebase';
+import { revalidatePath } from 'next/cache';
+import { loadProjects } from '@/lib/projects';
 import { adminDb, isAdminConfigured, ADMIN_NOT_CONFIGURED_MESSAGE } from '@/lib/firebase-admin';
 import { checkAdminAccess } from '@/lib/admin';
 import { AsteroidData } from '@/types';
-import { ASTEROIDS } from '@/data/asteroids';
 
 const COLLECTION_NAME = 'projects';
 
@@ -14,46 +13,7 @@ const COLLECTION_NAME = 'projects';
  * Fetch all projects - public endpoint
  */
 export async function GET() {
-    try {
-        // If Firebase is not configured, return static data
-        if (!isFirebaseConfigured()) {
-            return NextResponse.json({
-                projects: ASTEROIDS,
-                source: 'static'
-            });
-        }
-
-        const querySnapshot = await getDocs(collection(db, COLLECTION_NAME));
-        const projects: AsteroidData[] = [];
-
-        querySnapshot.forEach((doc) => {
-            projects.push({
-                id: doc.id,
-                ...doc.data()
-            } as AsteroidData);
-        });
-
-        // If no projects in Firestore, return static data
-        if (projects.length === 0) {
-            return NextResponse.json({
-                projects: ASTEROIDS,
-                source: 'static'
-            });
-        }
-
-        return NextResponse.json({
-            projects,
-            source: 'firestore'
-        });
-    } catch (error) {
-        console.error('Error fetching projects:', error);
-        // Fallback to static data on error
-        return NextResponse.json({
-            projects: ASTEROIDS,
-            source: 'static',
-            error: 'Failed to fetch from Firestore'
-        });
-    }
+    return NextResponse.json(await loadProjects());
 }
 
 /**
@@ -105,6 +65,7 @@ export async function POST(request: NextRequest) {
 
         // Admin SDK write: bypasses security rules, which deny all client writes.
         const docRef = await adminDb().collection(COLLECTION_NAME).add(projectData);
+        revalidatePath('/');
 
         return NextResponse.json({
             success: true,

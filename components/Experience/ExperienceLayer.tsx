@@ -6,6 +6,8 @@ import UIOverlay from "@/components/UI";
 import LoadingScreen from "@/components/Fallback/LoadingScreen";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { isWebGLAvailable } from "@/utils/webgl";
+import { useAppStore } from "@/store/useAppStore";
+import type { ProjectsResult } from "@/lib/projects";
 
 export const VIEW_MODE_KEY = "redmoon-view-mode";
 
@@ -21,6 +23,8 @@ const Scene = dynamic(() => import("@/components/Scene"), {
  * script in app/page.tsx; keep the two in sync.
  */
 function resolveMode(): Exclude<Mode, "pending"> {
+  // The pre-paint script already said yes; do not create another WebGL context to ask again.
+  if (document.documentElement.dataset.experience === "3d") return "3d";
   const params = new URLSearchParams(window.location.search);
   const requested = params.get("view");
   if (requested === "text") {
@@ -41,7 +45,7 @@ function resolveMode(): Exclude<Mode, "pending"> {
  * the server-rendered page underneath is simply the page. In 3D mode it
  * covers the page with the WebGL scene and marks the page content inert.
  */
-export default function ExperienceLayer() {
+export default function ExperienceLayer({ projects, source }: Pick<ProjectsResult, "projects" | "source">) {
   const [mode, setMode] = useState<Mode>("pending");
 
   useEffect(() => {
@@ -51,7 +55,10 @@ export default function ExperienceLayer() {
     } catch {
       next = "text";
     }
+    // Before the scene mounts: replacing the asteroids later would pop them.
+    if (next === "3d") useAppStore.setState({ asteroids: projects, dataSource: source });
     setMode(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- decided once, on arrival
   }, []);
 
   useEffect(() => {

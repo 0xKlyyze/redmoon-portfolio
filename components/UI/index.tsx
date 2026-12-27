@@ -19,6 +19,7 @@ function Panels() {
     const isSceneReady = useAppStore((state) => state.isSceneReady);
     const hasSelection = useAppStore((state) => state.activeAsteroid !== null);
     const isCompanyModalOpen = useAppStore((state) => state.isCompanyModalOpen);
+    const fetchAsteroids = useAppStore((state) => state.fetchAsteroids);
     const { isAdmin } = useAdmin();
     const [mounted, setMounted] = useState(false);
 
@@ -37,6 +38,12 @@ function Panels() {
         return () => window.cancelIdleCallback(idle);
     }, [mounted, isSceneReady, hasSelection, isCompanyModalOpen]);
 
+    // The page ships its projects (app/page.tsx). Admins get the live list, since
+    // they are about to edit it.
+    useEffect(() => {
+        if (isAdmin) fetchAsteroids();
+    }, [isAdmin, fetchAsteroids]);
+
     return (
         <>
             {mounted && <HUD />}
@@ -47,13 +54,6 @@ function Panels() {
 }
 
 export default function UIOverlay() {
-    const fetchAsteroids = useAppStore((state) => state.fetchAsteroids);
-
-    // Fetch asteroids from API on mount ()
-    useEffect(() => {
-        fetchAsteroids();
-    }, [fetchAsteroids]);
-
     return (
         <AdminProvider>
             <LayoutGroup>
