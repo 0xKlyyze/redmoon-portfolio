@@ -1,11 +1,12 @@
 "use client";
 
-
 import { Canvas } from "@react-three/fiber";
 import { Suspense, useState } from "react";
+import { ACESFilmicToneMapping } from "three";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import SceneContent from "./SceneContent";
 import Warmup from "./Warmup";
-import { useIsMobile } from "@/hooks/useIsMobile";
+import { SCENE_BLACK } from "./Environment";
 
 export default function Scene() {
     const isMobile = useIsMobile();
@@ -25,7 +26,9 @@ export default function Scene() {
                     far: 1000,
                 }}
                 gl={{
-                    antialias: !isMobile,       // Disable antialiasing on mobile for performance
+                    antialias: false,           // Effects renders into its own multisampled target
+                    toneMapping: ACESFilmicToneMapping, // Applied by the OutputPass in Effects
+                    toneMappingExposure: 1.15,
                     alpha: false,               // Disable alpha for better mobile performance
                     powerPreference: isMobile ? "default" : "high-performance",
                     stencil: false,             // Disable stencil buffer for performance
@@ -36,9 +39,9 @@ export default function Scene() {
                 shadows={false}         // Disabled for performance (MVP)
                 className="h-full w-full"
                 frameloop={isLive ? "always" : "never"} // Held until Warmup has compiled the shaders
-                flat                    // Use flat shading for better mobile performance
             >
-                <color attach="background" args={['#0A0A0A']} />
+                {/* Tone maps to the page's #0A0A0A, so the canvas and the UI over it share one black */}
+                <color attach="background" args={[SCENE_BLACK]} />
                 <Suspense fallback={null}>
                     <SceneContent />
                     <Warmup onCompiled={() => setIsLive(true)} />

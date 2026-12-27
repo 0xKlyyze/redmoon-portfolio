@@ -6,6 +6,7 @@ import UIOverlay from "@/components/UI";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { isWebGLAvailable } from "@/utils/webgl";
 import { useAppStore } from "@/store/useAppStore";
+import { startSceneGeometry } from "@/components/Scene/lib/geometryJobs";
 import type { ProjectsResult } from "@/lib/projects";
 
 export const VIEW_MODE_KEY = "redmoon-view-mode";
@@ -56,6 +57,10 @@ export default function ExperienceLayer({ projects, source }: Pick<ProjectsResul
     // ?poster is how scripts/perf/poster.mjs photographs the scene without them.
     const isPoster = new URLSearchParams(window.location.search).has("poster");
     if (next === "3d") useAppStore.setState({ asteroids: isPoster ? [] : projects, dataSource: source });
+    if (next === "3d") {
+      const isMobile = "ontouchstart" in window || navigator.maxTouchPoints > 0 || window.innerWidth < 768;
+      startSceneGeometry(isPoster ? [] : projects.map((project) => project.id), isMobile);
+    }
     setMode(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- decided once, on arrival
   }, []);

@@ -55,7 +55,6 @@ const prePaintScript = (chunks: string[]) => `
     document.documentElement.style.setProperty("--scene-poster", "url(" + poster + ")");
     preload(poster, "image", false, true);
     ${JSON.stringify(chunks)}.forEach(function (u) { preload(u, "script"); });
-    preload("${SCENE_ASSETS.env}", "fetch", true);
     preload("${SCENE_ASSETS.logo}", "image", true);
   } catch (e) {}
 })();
