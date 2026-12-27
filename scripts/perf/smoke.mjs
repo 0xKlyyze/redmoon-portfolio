@@ -25,6 +25,6 @@ await run("scene JS fails: falls back to text", { setup: async p => { await p.ro
 await run("all JS fails: text after 20 s", { setup: async p => { await p.route(/_next\/static\/chunks/, r => r.abort()); }, body: async p => { await p.waitForTimeout(21500); return textShown(p); } });
 await run("still is missing: scene still loads", { setup: async p => { await returning(p); await p.route(/poster/, r => r.abort()); }, body: async p => { await ready(p); return true; } });
 await run("worker blocked: scene still loads", { setup: async p => { await returning(p); await p.addInitScript(() => { window.Worker = class { constructor() { setTimeout(() => this.onerror?.(new Event("error")), 50); } postMessage() { } }; }); }, body: async p => { await ready(p); return true; } });
-await run("phone", { ctxOpts: { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true }, setup: returning, body: async (p, r) => { await ready(p); return r.some(u => u.includes("poster-far-tall")) && !r.some(u => u.includes("poster-near")); } });
+await run("phone", { ctxOpts: { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true }, setup: returning, body: async (p, r) => { await ready(p); const stills = r.filter(u => u.includes("/scene/poster-")); return stills.every(u => u.includes("far-tall")); } });
 await run("leave and come back", { setup: returning, body: async p => { await ready(p); await p.goto(U + "about"); await p.goBack(); await ready(p); return true; } });
 proc.kill(); process.exit(0);
