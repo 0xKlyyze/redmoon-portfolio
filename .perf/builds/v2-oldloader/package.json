@@ -1,0 +1,51 @@
+{
+  "name": "redmoon-portfolio",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "prebuild": "npm run seo:llms && npm run seo:build-id",
+    "build": "next build",
+    "postbuild": "npm run seo:check",
+    "start": "next start",
+    "lint": "next lint",
+    "type-check": "tsc --noEmit",
+    "seo:llms": "tsx scripts/seo/generate-llms.ts",
+    "seo:llms:check": "tsx scripts/seo/generate-llms.ts --check",
+    "seo:check": "tsx scripts/seo/check-build.ts",
+    "seo:build-id": "tsx scripts/seo/write-build-id.ts",
+    "seo:indexnow": "tsx scripts/seo/indexnow.ts",
+    "seo:indexnow:test": "tsx --test scripts/seo/indexnow-plan.test.ts"
+  },
+  "dependencies": {
+    "@react-three/drei": "^10.7.7",
+    "@react-three/fiber": "^9.5.0",
+    "@react-three/postprocessing": "^3.0.4",
+    "embla-carousel-autoplay": "^8.6.0",
+    "embla-carousel-react": "^8.6.0",
+    "firebase": "^12.8.0",
+    "firebase-admin": "^14.4.0",
+    "framer-motion": "^11.0.0",
+    "lucide-react": "^0.562.0",
+    "maath": "^0.10.7",
+    "next": "^15.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-markdown": "^10.1.0",
+    "three": "^0.182.0",
+    "zustand": "^4.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/three": "^0.182.0",
+    "autoprefixer": "^10.0.1",
+    "eslint": "^8",
+    "eslint-config-next": "15.0.0",
+    "postcss": "^8",
+    "tailwindcss": "^3.4.0",
+    "tsx": "^4.23.13",
+    "typescript": "^5"
+  }
+}

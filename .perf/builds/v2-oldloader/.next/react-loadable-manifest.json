@@ -1,0 +1,20 @@
+{
+  "components/Experience/ExperienceLayer.tsx -> @/components/Scene": {
+    "id": 59786,
+    "files": [
+      "static/chunks/b536a0f1.d361291eedab5bd0.js",
+      "static/chunks/bd904a5c.2574282d5065d2fb.js",
+      "static/chunks/51749ec1.369def58af21c7d8.js",
+      "static/chunks/136.c161056953743bbc.js",
+      "static/chunks/786.8e0873204c9c12f4.js"
+    ]
+  },
+  "node_modules/@react-three/drei/core/VideoTexture.js -> hls.js": {
+    "id": null,
+    "files": []
+  },
+  "node_modules/@react-three/drei/web/FaceLandmarker.js -> @mediapipe/tasks-vision": {
+    "id": null,
+    "files": []
+  }
+}

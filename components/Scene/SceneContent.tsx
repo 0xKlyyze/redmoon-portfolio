@@ -3,6 +3,7 @@
 import SpaceEnvironment from "./Environment";
 import Redmoon from "./Redmoon";
 import OrbitalSystem from "./OrbitalSystem";
+import DebrisBelt from "./DebrisBelt";
 import CameraController from "./CameraController";
 import Controls from "./Controls";
 import Effects from "./Effects";
@@ -22,6 +23,7 @@ export default function SceneContent() {
             {/* Physical Objects */}
             <Redmoon />
             <OrbitalSystem />
+            <DebrisBelt />
 
             {/* Logic & Controls */}
             <Controls />

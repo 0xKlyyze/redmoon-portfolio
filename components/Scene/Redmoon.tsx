@@ -1,11 +1,18 @@
 "use client";
 
-import { useRef, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
-import { useTexture, Sparkles, useCursor, Decal, Float, Ring } from "@react-three/drei";
+import { useTexture, useCursor, Float } from "@react-three/drei";
 import * as THREE from "three";
-import { damp3 } from "maath/easing";
+import { damp, damp3 } from "maath/easing";
 import { useAppStore } from "@/store/useAppStore";
+import { useIsMobile } from "@/hooks/useIsMobile";
+import { getMoonGeometry } from "./lib/rockGeometry";
+import { createMoonMaterials, MOON_RADIUS } from "./lib/moonMaterial";
+import Embers from "./Embers";
+import OrbitTrail from "./OrbitTrail";
+
+const LIGHT_INTENSITY = 260;
 
 // Orbiting logo ring component
 function OrbitingLogoRing({
@@ -52,12 +59,11 @@ function OrbitingLogoRing({
             {positions.map((pos, i) => (
                 <mesh key={i} position={pos} rotation={[0, -Math.atan2(pos.z, pos.x) + Math.PI / 2, 0]}>
                     <planeGeometry args={[logoScale * 2, logoScale * 0.6]} />
-                    <meshStandardMaterial
+                    <meshBasicMaterial
                         map={logoTexture}
+                        color="#ff6a5a"
                         transparent={true}
-                        opacity={hovered ? 0.9 : 0.6}
-                        emissive="#ff4040"
-                        emissiveIntensity={hovered ? 1.2 : 0.5}
+                        opacity={hovered ? 0.9 : 0.55}
                         side={THREE.DoubleSide}
                         depthWrite={false}
                     />
@@ -69,64 +75,67 @@ function OrbitingLogoRing({
 
 export default function Redmoon() {
     const triggerPulse = useAppStore((state) => state.triggerPulse);
+    const isMobile = useIsMobile();
     const coreRef = useRef<THREE.Mesh>(null);
     const groupRef = useRef<THREE.Group>(null);
-    const ringRef1 = useRef<THREE.Mesh>(null);
-    const ringRef2 = useRef<THREE.Mesh>(null);
-    const ringRef3 = useRef<THREE.Mesh>(null);
+    const lightRef = useRef<THREE.PointLight>(null);
+    const ringRef1 = useRef<THREE.Group>(null);
+    const ringRef2 = useRef<THREE.Group>(null);
+    const ringRef3 = useRef<THREE.Group>(null);
 
     const [hovered, setHover] = useState(false);
     useCursor(hovered);
 
-    // Load textures
     const logoTexture = useTexture("/redmoon-logo.png");
     logoTexture.anisotropy = 16;
 
-    // Pre-calculated colors
-    const coreColor = useMemo(() => new THREE.Color("#1a0808"), []);
-    const emissiveColor = useMemo(() => new THREE.Color("#ff1010"), []);
-    const ringColor = useMemo(() => new THREE.Color("#ff2020"), []);
+    const geometry = useMemo(() => getMoonGeometry(isMobile ? 36 : 64), [isMobile]);
+    const moon = useMemo(() => createMoonMaterials(logoTexture, isMobile), [logoTexture, isMobile]);
+    useEffect(
+        () => () => {
+            moon.surface.dispose();
+            moon.corona.dispose();
+        },
+        [moon],
+    );
 
     useFrame((state, delta) => {
+        const dt = Math.min(delta, 0.05);
         const time = state.clock.elapsedTime;
-        const rotationSpeed = hovered ? 0.08 : 0.04;
 
-        // Core rotation - smooth and professional
+        // Hovering stirs the surface; a click flares it
+        const pulsing = Date.now() - useAppStore.getState().lastInteractionTime < 600;
+        const { uTime, uEnergy } = moon.uniforms;
+        damp(uEnergy, "value", pulsing ? 2 : hovered ? 1 : 0, 0.2, dt);
+        uTime.value += dt * (1 + uEnergy.value * 1.5);
+
+        if (lightRef.current) {
+            const flicker = Math.sin(time * 0.8) * 0.04 + Math.sin(time * 2.3) * 0.02;
+            lightRef.current.intensity = LIGHT_INTENSITY * (1 + flicker + uEnergy.value * 0.35);
+        }
+
         if (coreRef.current) {
-            coreRef.current.rotation.y += delta * rotationSpeed;
-
-            // Subtle tilt oscillation
+            coreRef.current.rotation.y += dt * (hovered ? 0.08 : 0.04);
             coreRef.current.rotation.x = Math.sin(time * 0.15) * 0.05;
             coreRef.current.rotation.z = Math.cos(time * 0.1) * 0.03;
-
-            // Animate emissive intensity
-            const material = coreRef.current.material as THREE.MeshStandardMaterial;
-            const targetIntensity = hovered ? 2.5 : 1.2;
-            material.emissiveIntensity = THREE.MathUtils.lerp(
-                material.emissiveIntensity,
-                targetIntensity + Math.sin(time * 0.8) * 0.3,
-                delta * 3
-            );
         }
 
         // Orbital rings - different speeds and directions
         if (ringRef1.current) {
-            ringRef1.current.rotation.z += delta * 0.15;
+            ringRef1.current.rotation.z += dt * 0.15;
             ringRef1.current.rotation.x = Math.sin(time * 0.2) * 0.1;
         }
         if (ringRef2.current) {
-            ringRef2.current.rotation.z -= delta * 0.1;
-            ringRef2.current.rotation.y += delta * 0.05;
+            ringRef2.current.rotation.z -= dt * 0.1;
+            ringRef2.current.rotation.y += dt * 0.05;
         }
         if (ringRef3.current) {
-            ringRef3.current.rotation.x += delta * 0.08;
+            ringRef3.current.rotation.x += dt * 0.08;
             ringRef3.current.rotation.z = Math.cos(time * 0.15) * 0.15;
         }
 
-        // Group hover scale
         if (groupRef.current) {
-            const targetScale = hovered ? 1.05 : 1;
-            damp3(groupRef.current.scale, [targetScale, targetScale, targetScale], 0.15, delta);
+            damp3(groupRef.current.scale, hovered ? 1.05 : 1, 0.15, dt);
         }
     });
 
@@ -140,168 +149,34 @@ export default function Redmoon() {
                 triggerPulse();
             }}
         >
-            {/* Central point light - core energy */}
-            <pointLight
-                color="#ff3030"
-                intensity={hovered ? 12 : 8}
-                distance={50}
-                decay={2}
-            />
+            {/* The moon is the system's sun: it lights the inner face of every rock. */}
+            <pointLight ref={lightRef} color="#ff5230" intensity={LIGHT_INTENSITY} decay={2} />
 
-            {/* Secondary ambient light for depth */}
-            <pointLight
-                color="#ff6040"
-                intensity={hovered ? 4 : 2}
-                distance={25}
-                decay={2}
-                position={[0, 2, 0]}
-            />
-
-            {/* 
-                CORE SPHERE
-                Clean, dark sphere with strong emissive glow
-            */}
-            <Float
-                speed={1.5}
-                rotationIntensity={0.1}
-                floatIntensity={0.3}
-            >
-                <mesh ref={coreRef}>
-                    <sphereGeometry args={[2.5, 128, 128]} />
-                    <meshStandardMaterial
-                        color={coreColor}
-                        metalness={0.9}
-                        roughness={0.2}
-                        emissive={emissiveColor}
-                        emissiveIntensity={1.2}
-                        envMapIntensity={0.5}
-                    />
-
-                    {/* Primary Logo Decal - Front */}
-                    <Decal
-                        position={[0, 0, 2.52]}
-                        rotation={[0, 0, 0]}
-                        scale={[2.8, 1, 1]}
-                    >
-                        <meshStandardMaterial
-                            map={logoTexture}
-                            transparent={true}
-                            polygonOffset
-                            polygonOffsetFactor={-2}
-                            emissive="#ffffff"
-                            emissiveIntensity={hovered ? 2 : 1}
-                            roughness={0.1}
-                            metalness={0.8}
-                        />
-                    </Decal>
-
-                    {/* Primary Logo Decal - Back */}
-                    <Decal
-                        position={[0, 0, -2.52]}
-                        rotation={[0, Math.PI, 0]}
-                        scale={[2.8, 1, 1]}
-                    >
-                        <meshStandardMaterial
-                            map={logoTexture}
-                            transparent={true}
-                            polygonOffset
-                            polygonOffsetFactor={-2}
-                            emissive="#ffffff"
-                            emissiveIntensity={hovered ? 2 : 1}
-                            roughness={0.1}
-                            metalness={0.8}
-                        />
-                    </Decal>
-
-                    {/* Side Logo Decals */}
-                    <Decal
-                        position={[2.52, 0, 0]}
-                        rotation={[0, Math.PI / 2, 0]}
-                        scale={[2.4, 0.85, 1]}
-                    >
-                        <meshStandardMaterial
-                            map={logoTexture}
-                            transparent={true}
-                            polygonOffset
-                            polygonOffsetFactor={-2}
-                            emissive="#ff6060"
-                            emissiveIntensity={hovered ? 1.5 : 0.7}
-                            roughness={0.2}
-                            metalness={0.6}
-                        />
-                    </Decal>
-
-                    <Decal
-                        position={[-2.52, 0, 0]}
-                        rotation={[0, -Math.PI / 2, 0]}
-                        scale={[2.4, 0.85, 1]}
-                    >
-                        <meshStandardMaterial
-                            map={logoTexture}
-                            transparent={true}
-                            polygonOffset
-                            polygonOffsetFactor={-2}
-                            emissive="#ff6060"
-                            emissiveIntensity={hovered ? 1.5 : 0.7}
-                            roughness={0.2}
-                            metalness={0.6}
-                        />
-                    </Decal>
+            <Float speed={1.5} rotationIntensity={0.1} floatIntensity={0.3}>
+                <group scale={MOON_RADIUS}>
+                    <mesh ref={coreRef} geometry={geometry} material={moon.surface} raycast={() => null} />
+                </group>
+                {/* Pointer target: a plain sphere, so hover does not raycast the dense mesh. */}
+                <mesh visible={false}>
+                    <sphereGeometry args={[MOON_RADIUS, 24, 16]} />
+                </mesh>
+                <mesh material={moon.corona} raycast={() => null}>
+                    <sphereGeometry args={[moon.coronaRadius, 48, 32]} />
                 </mesh>
             </Float>
 
-            {/* 
-                ORBITAL RING 1 - Primary equatorial ring
-            */}
+            {/* Rings */}
             <group ref={ringRef1} rotation={[Math.PI / 2, 0, 0]}>
-                <Ring args={[3.2, 3.35, 64]} rotation={[Math.PI / 2, 0, 0]}>
-                    <meshStandardMaterial
-                        color={ringColor}
-                        emissive={ringColor}
-                        emissiveIntensity={hovered ? 2 : 1}
-                        transparent={true}
-                        opacity={hovered ? 0.8 : 0.5}
-                        side={THREE.DoubleSide}
-                    />
-                </Ring>
+                <OrbitTrail radius={3.28} tube={0.03} color="#ff3020" baseColor="#ff2020" baseOpacity={0.14} length={0.7} intensity={hovered ? 1.6 : 0.95} spin={0.09} />
             </group>
-
-            {/* 
-                ORBITAL RING 2 - Tilted ring
-            */}
             <group ref={ringRef2} rotation={[Math.PI / 3, Math.PI / 4, 0]}>
-                <Ring args={[3.8, 3.9, 64]} rotation={[Math.PI / 2, 0, 0]}>
-                    <meshStandardMaterial
-                        color="#ff4040"
-                        emissive="#ff4040"
-                        emissiveIntensity={hovered ? 1.5 : 0.8}
-                        transparent={true}
-                        opacity={hovered ? 0.6 : 0.35}
-                        side={THREE.DoubleSide}
-                    />
-                </Ring>
+                <OrbitTrail radius={3.85} tube={0.022} color="#ff4030" baseColor="#ff3030" baseOpacity={0.1} length={0.6} intensity={hovered ? 1.3 : 0.75} spin={-0.06} />
             </group>
-
-            {/* 
-                ORBITAL RING 3 - Perpendicular ring
-            */}
             <group ref={ringRef3} rotation={[0, 0, Math.PI / 6]}>
-                <Ring args={[4.2, 4.28, 64]} rotation={[Math.PI / 2, 0, 0]}>
-                    <meshStandardMaterial
-                        color="#ff6060"
-                        emissive="#ff6060"
-                        emissiveIntensity={hovered ? 1.2 : 0.6}
-                        transparent={true}
-                        opacity={hovered ? 0.5 : 0.25}
-                        side={THREE.DoubleSide}
-                    />
-                </Ring>
+                <OrbitTrail radius={4.24} tube={0.018} color="#ff6048" baseColor="#ff4040" baseOpacity={0.07} length={0.5} intensity={hovered ? 1.1 : 0.6} spin={0.045} />
             </group>
 
-            {/* 
-                ORBITING LOGO RINGS
-                Multiple rings of logos orbiting at different speeds
-            */}
+            {/* Rings of logos orbiting at different speeds */}
             <OrbitingLogoRing
                 radius={4.5}
                 speed={0.3}
@@ -336,63 +211,8 @@ export default function Redmoon() {
                 />
             </group>
 
-            {/* 
-                ATMOSPHERIC GLOW
-                Soft outer glow for depth
-            */}
-            <mesh scale={1.15}>
-                <sphereGeometry args={[2.5, 32, 32]} />
-                <meshBasicMaterial
-                    color="#ff2020"
-                    transparent={true}
-                    opacity={hovered ? 0.15 : 0.08}
-                    side={THREE.BackSide}
-                />
-            </mesh>
-
-            {/* Outer atmospheric haze */}
-            <mesh scale={1.4}>
-                <sphereGeometry args={[2.5, 24, 24]} />
-                <meshBasicMaterial
-                    color="#ff3030"
-                    transparent={true}
-                    opacity={hovered ? 0.06 : 0.03}
-                    side={THREE.BackSide}
-                />
-            </mesh>
-
-            {/* 
-                ENERGY PARTICLES
-                Premium, subtle particle effects
-            */}
-            <Sparkles
-                count={hovered ? 200 : 120}
-                scale={[8, 8, 8]}
-                size={hovered ? 2.5 : 1.8}
-                speed={hovered ? 0.4 : 0.2}
-                opacity={hovered ? 0.7 : 0.4}
-                color="#ff4040"
-            />
-
-            {/* Outer particle field */}
-            <Sparkles
-                count={60}
-                scale={[14, 14, 14]}
-                size={1.2}
-                speed={0.1}
-                opacity={0.2}
-                color="#ff6050"
-            />
-
-            {/* Accent particles - different color */}
-            <Sparkles
-                count={40}
-                scale={[10, 10, 10]}
-                size={1}
-                speed={0.15}
-                opacity={0.3}
-                color="#ffffff"
-            />
+            <Embers count={140} innerRadius={2.7} radius={5.5} size={0.07} color="#ff5a3c" opacity={hovered ? 1.1 : 0.7} speed={hovered ? 2 : 1} />
+            <Embers count={60} innerRadius={5} radius={9} size={0.05} color="#ff7a5c" opacity={0.45} />
         </group>
     );
 }

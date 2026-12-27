@@ -1,0 +1,18 @@
+{
+  "/api/admin/check/route": "app/api/admin/check/route.js",
+  "/api/projects/[id]/route": "app/api/projects/[id]/route.js",
+  "/api/projects/route": "app/api/projects/route.js",
+  "/api/settings/company/route": "app/api/settings/company/route.js",
+  "/api/upload/route": "app/api/upload/route.js",
+  "/favicon.ico/route": "app/favicon.ico/route.js",
+  "/sitemap.xml/route": "app/sitemap.xml/route.js",
+  "/opengraph-image/route": "app/opengraph-image/route.js",
+  "/_not-found/page": "app/_not-found/page.js",
+  "/legal/[slug]/page": "app/legal/[slug]/page.js",
+  "/about/page": "app/about/page.js",
+  "/page": "app/page.js",
+  "/products/page": "app/products/page.js",
+  "/products/tangence/page": "app/products/tangence/page.js",
+  "/products/yomimaru/page": "app/products/yomimaru/page.js",
+  "/products/yomitabi/page": "app/products/yomitabi/page.js"
+}

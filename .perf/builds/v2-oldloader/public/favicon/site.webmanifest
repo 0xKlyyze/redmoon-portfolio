@@ -1,0 +1,23 @@
+{
+  "name": "Redmoon",
+  "short_name": "Redmoon",
+  "description": "Redmoon is an independent software studio designing products where the AI works inside the interface, not beside it. Makers of Yomimaru, Yomitabi and Tangence.",
+  "start_url": "/",
+  "icons": [
+    {
+      "src": "/favicon/web-app-manifest-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/favicon/web-app-manifest-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "theme_color": "#111419",
+  "background_color": "#111419",
+  "display": "standalone"
+}

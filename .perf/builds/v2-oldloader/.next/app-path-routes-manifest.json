@@ -1,0 +1,18 @@
+{
+  "/api/admin/check/route": "/api/admin/check",
+  "/api/projects/[id]/route": "/api/projects/[id]",
+  "/api/projects/route": "/api/projects",
+  "/api/settings/company/route": "/api/settings/company",
+  "/api/upload/route": "/api/upload",
+  "/favicon.ico/route": "/favicon.ico",
+  "/sitemap.xml/route": "/sitemap.xml",
+  "/opengraph-image/route": "/opengraph-image",
+  "/_not-found/page": "/_not-found",
+  "/legal/[slug]/page": "/legal/[slug]",
+  "/about/page": "/about",
+  "/page": "/",
+  "/products/page": "/products",
+  "/products/tangence/page": "/products/tangence",
+  "/products/yomimaru/page": "/products/yomimaru",
+  "/products/yomitabi/page": "/products/yomitabi"
+}
