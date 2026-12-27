@@ -19,12 +19,13 @@ export const SCENE_ASSETS = {
  *
  * They hold the moon, rings and sky but no asteroids, which come from Firestore.
  * Regenerate after any change to the look: see scripts/perf/README.md.
+ * null shows a plain dark cover instead.
  */
-export const SCENE_POSTERS = {
+export const SCENE_POSTERS: { near: string; far: string; farTall: string } | null = {
   near: "/scene/poster-near.v1.avif",
   far: "/scene/poster-far.v1.avif",
   farTall: "/scene/poster-far-tall.v1.avif",
-} as const;
+};
 
 /** Viewports narrower than this get `farTall`, a crop that skips the unseen sides. */
 export const POSTER_TALL_BELOW = 0.75;

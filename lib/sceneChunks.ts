@@ -6,7 +6,7 @@ import { workAsyncStorage } from "next/dist/server/app-render/work-async-storage
  *
  * Next does this itself for ssr:true dynamic imports (PreloadChunks reads the
  * same manifest), but not for ssr:false. This is an internal API: if it moves,
- * the list comes back empty and the scene simply loads later. check-load.ts
+ * the list comes back empty and the scene simply loads later. perf:check
  * fails the build when that happens, so it cannot go unnoticed.
  */
 export function sceneChunkUrls(): string[] {

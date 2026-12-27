@@ -82,14 +82,15 @@ async function once(target, profile, visitor, film) {
     const t0Wall = Date.now();
     await page.goto(target.url + "/", { waitUntil: "commit" });
     await page.waitForFunction(() => window.__probe?.marks.sceneFrame, null, { timeout: 90000, polling: 100 });
-    await page.waitForTimeout(film ? 6000 : 3000);
+    await page.waitForTimeout(film ? 9000 : 3000);
     const m = await page.evaluate(() => {
       const P = window.__probe, s = P.marks.sceneFrame;
       const fcp = performance.getEntriesByName("first-contentful-paint")[0]?.startTime;
       const after = P.frames.filter((f) => f[0] >= s && f[0] < s + 3000);
       const gaps = after.slice(1).map((f, i) => f[0] - after[i][0]);
+      const poster = performance.getEntriesByType("resource").find((r) => r.name.includes("/scene/poster-"))?.responseEnd;
       return {
-        fcp, canvas: P.marks.canvasContext, assets: P.marks.firstLink, scene: s, programs: P.links, shaderMs: P.shaderMs, tex: P.texUploads,
+        SEEN: poster ? Math.max(poster, fcp) : s, fcp, canvas: P.marks.canvasContext, assets: P.marks.firstLink, scene: s, programs: P.links, shaderMs: P.shaderMs, tex: P.texUploads,
         tbt: P.long.filter((l) => l[0] < s).reduce((n, l) => n + Math.max(0, l[1] - 50), 0),
         latePrograms: after.slice(1).reduce((n, f) => n + f[2], 0),
         worstGap: Math.max(0, ...gaps), longest: Math.max(0, ...P.long.map((l) => l[1])), errors: P.errors,
@@ -119,7 +120,7 @@ try {
     console.log(`\n${profile} / ${visitor} visitor, median of ${RUNS}`);
     console.table(Object.fromEntries(targets.map((t) => {
       const rs = acc.get(t.name), g = (k, d = 0) => { const v = median(rs.map((x) => x[k])); return v == null ? null : +v.toFixed(d); };
-      const row = { fcp: g("fcp"), canvas: g("canvas"), assets: g("assets"), SCENE: g("scene"), min: Math.round(Math.min(...rs.map((x) => x.scene))), max: Math.round(Math.max(...rs.map((x) => x.scene))),
+      const row = { SEEN: g("SEEN"), fcp: g("fcp"), canvas: g("canvas"), assets: g("assets"), SCENE: g("scene"), min: Math.round(Math.min(...rs.map((x) => x.scene))), max: Math.round(Math.max(...rs.map((x) => x.scene))),
         kb: g("kb"), jsKb: g("jsKb"), tbt: g("tbt"), programs: g("programs"), late: g("latePrograms"), worstGap: g("worstGap"), longest: g("longest"), errs: rs.reduce((n, x) => n + x.errors.length, 0) };
       out.push({ target: t.name, profile, visitor, ...row, runs: rs });
       return [t.name, row];
