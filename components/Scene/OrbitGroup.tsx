@@ -1,11 +1,13 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { AsteroidData } from "@/types";
 import { useAppStore } from "@/store/useAppStore";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import Asteroid from "./Asteroid";
+import OrbitTrail from "./OrbitTrail";
 
 interface OrbitGroupProps {
     data: AsteroidData;
@@ -16,51 +18,39 @@ interface OrbitGroupProps {
 export default function OrbitGroup({ data, index, totalCount }: OrbitGroupProps) {
     const groupRef = useRef<THREE.Group>(null);
     const activeAsteroid = useAppStore((state) => state.activeAsteroid);
+    const isMobile = useIsMobile();
+    const [hovered, setHovered] = useState(false);
+    const isSelected = activeAsteroid === data.id;
 
     // Distribute initially
     const initialAngle = (index / totalCount) * Math.PI * 2;
 
-    useFrame((state, delta) => {
+    useFrame((_, delta) => {
         if (groupRef.current) {
-            // 1. Pause logic (Slow Motion on select)
+            // Slow motion while an asteroid is selected
             const speedMultiplier = activeAsteroid ? 0.05 : 1;
-
-            // 2. Rotate the GROUP. This moves the Asteroid along the invisible ring path.
             groupRef.current.rotation.y += data.orbitSpeed * delta * speedMultiplier;
         }
     });
 
+    // Rotating +Y carries the node from +X toward -Z, so "behind" is +Z (and the reverse).
+    const trailTilt = data.orbitSpeed < 0 ? -Math.PI / 2 : Math.PI / 2;
+
     return (
-        // The Pivot Point (Center of Scene)
-        <group rotation={[0, initialAngle, 0]}> {/* Initial offset applied to static container */}
-
-            {/* 
-         THE TRAIL (Static relative to rotation) 
-         This ring sits at the origin but is scaled to the orbit distance.
-         It visualizes the "track" the asteroid runs on.
-      */}
-            <mesh rotation={[Math.PI / 2, 0, 0]}>
-                {/* 
-           TorusGeometry args: [radius, tube, radialSegments, tubularSegments]
-           radius = data.orbitDistance
-           tube = 0.02 (Very thin line)
-         */}
-                <torusGeometry args={[data.orbitDistance, 0.02, 16, 100]} />
-                <meshBasicMaterial
-                    color="#6B7280" // Orbital Grey
-                    transparent
-                    opacity={0.1}   // Barely visible guide line
-                />
-            </mesh>
-
-            {/* 
-         THE MOVER
-         This group rotates, carrying the asteroid.
-      */}
+        <group rotation={[0, initialAngle, 0]}>
+            {/* Everything here turns together, which keeps the trail locked behind its asteroid. */}
             <group ref={groupRef}>
-                {/* Position the asteroid at the edge of the ring */}
+                <group rotation={[trailTilt, 0, 0]}>
+                    <OrbitTrail
+                        radius={data.orbitDistance}
+                        color={data.visualAsset.color}
+                        intensity={isSelected ? 1.1 : hovered ? 1.6 : 0.9}
+                        gap={data.visualAsset.size * 1.15}
+                        dust={isMobile ? 40 : 90}
+                    />
+                </group>
                 <group position={[data.orbitDistance, 0, 0]}>
-                    <Asteroid data={data} />
+                    <Asteroid data={data} hovered={hovered} onHoverChange={setHovered} />
                 </group>
             </group>
         </group>

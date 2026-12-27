@@ -1,141 +1,147 @@
 "use client";
 
-import { useRef, useState, useEffect } from "react";
-import { useFrame } from "@react-three/fiber";
-import { EffectComposer, Bloom, Noise, Vignette, ChromaticAberration } from "@react-three/postprocessing";
-import { BlendFunction } from "postprocessing";
-import { useAppStore } from "@/store/useAppStore";
-import { damp } from "maath/easing";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
+import { damp } from "maath/easing";
+import { useAppStore } from "@/store/useAppStore";
+import { useIsMobile } from "@/hooks/useIsMobile";
 
-const EffectComposerEnv = EffectComposer as any;
-const BloomEnv = Bloom as any;
-const NoiseEnv = Noise as any;
-const VignetteEnv = Vignette as any;
-const ChromaticAberrationEnv = ChromaticAberration as any;
+const BLOOM_REST = 0.32;
+const BLOOM_PULSE = 1.1;
 
-// Check if device is mobile/low-power
-function useIsMobile() {
-    const [isMobile, setIsMobile] = useState(false);
+/** Last step, after tone mapping: lens fringe, vignette, film grain and dithering. */
+const FinishShader = {
+    name: "FinishShader",
+    uniforms: {
+        tDiffuse: { value: null },
+        uTime: { value: 0 },
+        uFringe: { value: 0 },
+        uVignette: { value: 0.42 },
+        uGrain: { value: 0.022 },
+    },
+    vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+    `,
+    fragmentShader: /* glsl */ `
+        uniform sampler2D tDiffuse;
+        uniform float uTime;
+        uniform float uFringe;
+        uniform float uVignette;
+        uniform float uGrain;
+        varying vec2 vUv;
 
-    useEffect(() => {
-        const checkMobile = () => {
-            // Check for mobile device or low-power preference
-            const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-            const isSmallScreen = window.innerWidth < 768;
-            const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-            setIsMobile(isTouchDevice || isSmallScreen || prefersReducedMotion);
-        };
-
-        checkMobile();
-        window.addEventListener('resize', checkMobile);
-        return () => window.removeEventListener('resize', checkMobile);
-    }, []);
-
-    return isMobile;
-}
-
-function AnimatedEffects() {
-    const lastInteractionTime = useAppStore((state) => state.lastInteractionTime);
-    const isMobile = useIsMobile();
-
-    // Refs for smooth interpolation
-    const bloomIntensity = useRef(1.5);
-    const chromaticOffset = useRef(new THREE.Vector2(0, 0));
-    const shakeIntensity = useRef(0);
-
-    useFrame((state, delta) => {
-        const timeSincePulse = Date.now() - lastInteractionTime;
-        const isPulsing = timeSincePulse < 800;
-
-        // Target values based on pulse state (reduced on mobile)
-        const targetBloom = isPulsing ? (isMobile ? 2.5 : 3.5) : (isMobile ? 1.0 : 1.5);
-        const targetChromatic = isPulsing && !isMobile
-            ? Math.max(0, 0.008 * (1 - timeSincePulse / 800))
-            : 0;
-        const targetShake = isPulsing && timeSincePulse < 200 && !isMobile ? 0.015 : 0;
-
-        // Smooth interpolation
-        damp(bloomIntensity, 'current', targetBloom, 0.15, delta);
-
-        // Chromatic aberration offset (RGB split) - disabled on mobile
-        if (!isMobile) {
-            const chromaticValue = THREE.MathUtils.lerp(
-                chromaticOffset.current.x,
-                targetChromatic,
-                delta * 8
-            );
-            chromaticOffset.current.set(chromaticValue, chromaticValue);
+        // Dave Hoskins' hash without sine: stable across GPUs
+        vec3 hash(vec3 p) {
+            p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+            p += dot(p, p.yxz + 33.33);
+            return fract((p.xxy + p.yxx) * p.zyx);
         }
 
-        // Camera shake - disabled on mobile
-        if (!isMobile) {
-            damp(shakeIntensity, 'current', targetShake, 0.1, delta);
-            if (shakeIntensity.current > 0.001) {
-                state.camera.position.x += (Math.random() - 0.5) * shakeIntensity.current;
-                state.camera.position.y += (Math.random() - 0.5) * shakeIntensity.current;
+        void main() {
+            vec2 fromCenter = vUv - 0.5;
+            vec3 color = texture2D(tDiffuse, vUv).rgb;
+            if (uFringe > 0.0001) {
+                color.r = texture2D(tDiffuse, vUv + fromCenter * uFringe).r;
+                color.b = texture2D(tDiffuse, vUv - fromCenter * uFringe).b;
             }
+
+            color *= 1.0 - uVignette * smoothstep(0.28, 0.85, length(fromCenter) * 1.2);
+
+            // Triangular noise. Grain eases off in the highlights; the last term is
+            // one 8-bit step per channel, which breaks up banding in the dark gradients.
+            float frame = fract(uTime) * 64.0;
+            vec3 noise = hash(vec3(gl_FragCoord.xy, frame)) + hash(vec3(gl_FragCoord.yx + 71.7, frame + 13.0)) - 1.0;
+            float luma = dot(color, vec3(0.299, 0.587, 0.114));
+            color += noise.x * uGrain * mix(0.55, 0.25, luma);
+            color += noise / 255.0;
+
+            gl_FragColor = vec4(color, 1.0);
         }
-    });
+    `,
+};
 
-    // Simplified effects for mobile
-    if (isMobile) {
-        return (
-            <EffectComposerEnv disableNormalPass multisampling={0}>
-                {/* Reduced Bloom for mobile */}
-                <BloomEnv
-                    luminanceThreshold={0.3}
-                    mipmapBlur
-                    intensity={bloomIntensity.current}
-                    radius={0.6}
-                    levels={3}
-                />
+function createPipeline(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, isMobile: boolean) {
+    // Half float keeps values above 1, which is how the bloom tells emitters from lit surfaces.
+    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: isMobile ? 2 : 4 });
+    const composer = new EffectComposer(gl, target);
 
-                {/* Lighter Vignette */}
-                <VignetteEnv
-                    eskil={false}
-                    offset={0.15}
-                    darkness={0.8}
-                />
-            </EffectComposerEnv>
-        );
-    }
-
-    // Full effects for desktop
-    return (
-        <EffectComposerEnv disableNormalPass>
-            {/* Bloom with animated intensity */}
-            <BloomEnv
-                luminanceThreshold={0.2}
-                mipmapBlur
-                intensity={bloomIntensity.current}
-                radius={0.8}
-            />
-
-            {/* Chromatic Aberration - RGB split on pulse */}
-            <ChromaticAberrationEnv
-                offset={chromaticOffset.current}
-                radialModulation={false}
-                modulationOffset={0}
-            />
-
-            {/* Noise: Film Grain */}
-            <NoiseEnv
-                opacity={0.03}
-                blendFunction={BlendFunction.OVERLAY}
-            />
-
-            {/* Vignette: Cinematic Framing */}
-            <VignetteEnv
-                eskil={false}
-                offset={0.1}
-                darkness={1.1}
-            />
-        </EffectComposerEnv>
+    const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), BLOOM_REST, 0.65, 1);
+    // The stock filter thresholds on Rec. 709 luminance, where pure red counts for
+    // only 21%, so a crimson glow would never pass. Use the brightest channel.
+    const highPass = bloom.materialHighPassFilter;
+    highPass.fragmentShader = highPass.fragmentShader.replace(
+        "luminance( texel.xyz )",
+        "max( texel.r, max( texel.g, texel.b ) )",
     );
+    highPass.uniforms.smoothWidth.value = 0.6;
+
+    const finish = new ShaderPass(FinishShader);
+
+    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(bloom);
+    composer.addPass(new OutputPass());
+    composer.addPass(finish);
+    return { composer, bloom, finish };
 }
 
 export default function Effects() {
-    return <AnimatedEffects />;
+    const gl = useThree((state) => state.gl);
+    const scene = useThree((state) => state.scene);
+    const camera = useThree((state) => state.camera);
+    const size = useThree((state) => state.size);
+    const dpr = useThree((state) => state.viewport.dpr);
+    const isMobile = useIsMobile();
+    const shake = useRef(0);
+
+    const pipeline = useMemo(() => createPipeline(gl, scene, camera, isMobile), [gl, scene, camera, isMobile]);
+
+    useEffect(
+        () => () => {
+            pipeline.composer.passes.forEach((pass) => pass.dispose());
+            pipeline.composer.dispose();
+        },
+        [pipeline],
+    );
+
+    useLayoutEffect(() => {
+        const { composer, bloom } = pipeline;
+        composer.setPixelRatio(dpr);
+        composer.setSize(size.width, size.height);
+        // The glow is soft anyway: phones blur it at half the usual resolution
+        if (isMobile) bloom.setSize((size.width * dpr) / 2, (size.height * dpr) / 2);
+    }, [pipeline, size, dpr, isMobile]);
+
+    // Priority 1 hands rendering over from React Three Fiber to the composer.
+    useFrame((state, delta) => {
+        const { composer, bloom, finish } = pipeline;
+        const dt = Math.min(delta, 0.05);
+        const sincePulse = Date.now() - useAppStore.getState().lastInteractionTime;
+
+        damp(bloom, "strength", sincePulse < 800 ? BLOOM_PULSE : BLOOM_REST, 0.15, dt);
+
+        if (!isMobile) {
+            damp(finish.uniforms.uFringe, "value", sincePulse < 800 ? 0.02 * (1 - sincePulse / 800) : 0, 0.1, dt);
+
+            damp(shake, "current", sincePulse < 200 ? 0.015 : 0, 0.1, dt);
+            if (shake.current > 0.001) {
+                state.camera.position.x += (Math.random() - 0.5) * shake.current;
+                state.camera.position.y += (Math.random() - 0.5) * shake.current;
+            }
+        }
+
+        finish.uniforms.uTime.value = state.clock.elapsedTime;
+        composer.render(dt);
+    }, 1);
+
+    return null;
 }

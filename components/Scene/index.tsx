@@ -1,29 +1,11 @@
 "use client";
 
-
 import { Canvas } from "@react-three/fiber";
-import { Suspense, useState, useEffect } from "react";
-import SceneContent from "./SceneContent"; // We will build this next
-import { useAppStore } from "@/store/useAppStore";
-
-// Hook to detect mobile devices
-function useIsMobile() {
-    const [isMobile, setIsMobile] = useState(false);
-
-    useEffect(() => {
-        const checkMobile = () => {
-            const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-            const isSmallScreen = window.innerWidth < 768;
-            setIsMobile(isTouchDevice || isSmallScreen);
-        };
-
-        checkMobile();
-        window.addEventListener('resize', checkMobile);
-        return () => window.removeEventListener('resize', checkMobile);
-    }, []);
-
-    return isMobile;
-}
+import { Suspense } from "react";
+import { ACESFilmicToneMapping } from "three";
+import { useIsMobile } from "@/hooks/useIsMobile";
+import SceneContent from "./SceneContent";
+import { SCENE_BLACK } from "./Environment";
 
 export default function Scene() {
     const isMobile = useIsMobile();
@@ -42,7 +24,9 @@ export default function Scene() {
                     far: 1000,
                 }}
                 gl={{
-                    antialias: !isMobile,       // Disable antialiasing on mobile for performance
+                    antialias: false,           // Effects renders into its own multisampled target
+                    toneMapping: ACESFilmicToneMapping, // Applied by the OutputPass in Effects
+                    toneMappingExposure: 1.15,
                     alpha: false,               // Disable alpha for better mobile performance
                     powerPreference: isMobile ? "default" : "high-performance",
                     stencil: false,             // Disable stencil buffer for performance
@@ -53,9 +37,9 @@ export default function Scene() {
                 shadows={false}         // Disabled for performance (MVP)
                 className="h-full w-full"
                 frameloop="always"      // Use "always" instead of "demand" for consistent rendering
-                flat                    // Use flat shading for better mobile performance
             >
-                <color attach="background" args={['#0A0A0A']} />
+                {/* Tone maps to the page's #0A0A0A, so the canvas and the UI over it share one black */}
+                <color attach="background" args={[SCENE_BLACK]} />
                 <Suspense fallback={null}>
                     <SceneContent />
                 </Suspense>
