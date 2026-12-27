@@ -49,11 +49,13 @@ const prePaintScript = (chunks: string[]) => `
       if (cors) { l.crossOrigin = "anonymous"; }
       document.head.appendChild(l);
     };
-    var far = "ontouchstart" in window || navigator.maxTouchPoints > 0 || innerWidth < 768;
     var posters = ${JSON.stringify(SCENE_POSTERS)};
+    if (posters) {
+    var far = "ontouchstart" in window || navigator.maxTouchPoints > 0 || innerWidth < 768;
     var poster = !far ? posters.near : innerWidth / innerHeight < ${POSTER_TALL_BELOW} ? posters.farTall : posters.far;
     document.documentElement.style.setProperty("--scene-poster", "url(" + poster + ")");
     preload(poster, "image", false, true);
+    }
     ${JSON.stringify(chunks)}.forEach(function (u) { preload(u, "script"); });
     preload("${SCENE_ASSETS.env}", "fetch", true);
     preload("${SCENE_ASSETS.logo}", "image", true);

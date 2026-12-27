@@ -49,7 +49,7 @@ html[data-scene="ready"] #experience-cover {
 .cover-poster {
   position: absolute;
   inset: 0;
-  background: var(--scene-poster) center / auto 100% no-repeat;
+  background: var(--scene-poster, none) center / auto 100% no-repeat;
 }
 
 /* Sign of life for slow connections only; most visitors never see it. */
