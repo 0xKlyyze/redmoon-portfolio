@@ -7,7 +7,6 @@ import * as THREE from "three";
 import { damp, damp3 } from "maath/easing";
 import { useAppStore } from "@/store/useAppStore";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { getMoonGeometry } from "./lib/rockGeometry";
 import { createMoonMaterials, MOON_RADIUS } from "./lib/moonMaterial";
 import Embers from "./Embers";
 import OrbitTrail from "./OrbitTrail";
@@ -89,7 +88,6 @@ export default function Redmoon() {
     const logoTexture = useTexture("/redmoon-logo.png");
     logoTexture.anisotropy = 16;
 
-    const geometry = useMemo(() => getMoonGeometry(isMobile ? 36 : 64), [isMobile]);
     const moon = useMemo(() => createMoonMaterials(logoTexture, isMobile), [logoTexture, isMobile]);
     useEffect(
         () => () => {
@@ -153,12 +151,8 @@ export default function Redmoon() {
             <pointLight ref={lightRef} color="#ff5230" intensity={LIGHT_INTENSITY} decay={2} />
 
             <Float speed={1.5} rotationIntensity={0.1} floatIntensity={0.3}>
-                <group scale={MOON_RADIUS}>
-                    <mesh ref={coreRef} geometry={geometry} material={moon.surface} raycast={() => null} />
-                </group>
-                {/* Pointer target: a plain sphere, so hover does not raycast the dense mesh. */}
-                <mesh visible={false}>
-                    <sphereGeometry args={[MOON_RADIUS, 24, 16]} />
+                <mesh ref={coreRef} material={moon.surface}>
+                    <sphereGeometry args={[MOON_RADIUS, 96, 64]} />
                 </mesh>
                 <mesh material={moon.corona} raycast={() => null}>
                     <sphereGeometry args={[moon.coronaRadius, 48, 32]} />
@@ -167,13 +161,13 @@ export default function Redmoon() {
 
             {/* Rings */}
             <group ref={ringRef1} rotation={[Math.PI / 2, 0, 0]}>
-                <OrbitTrail radius={3.28} tube={0.03} color="#ff3020" baseColor="#ff2020" baseOpacity={0.14} length={0.7} intensity={hovered ? 1.6 : 0.95} spin={0.09} />
+                <OrbitTrail radius={3.28} tube={0.02} color="#ff2020" baseColor="#ff2020" baseOpacity={0.38} length={0.8} intensity={hovered ? 0.9 : 0.4} spin={0.09} />
             </group>
             <group ref={ringRef2} rotation={[Math.PI / 3, Math.PI / 4, 0]}>
-                <OrbitTrail radius={3.85} tube={0.022} color="#ff4030" baseColor="#ff3030" baseOpacity={0.1} length={0.6} intensity={hovered ? 1.3 : 0.75} spin={-0.06} />
+                <OrbitTrail radius={3.85} tube={0.016} color="#ff3030" baseColor="#ff3030" baseOpacity={0.26} length={0.8} intensity={hovered ? 0.7 : 0.3} spin={-0.06} />
             </group>
             <group ref={ringRef3} rotation={[0, 0, Math.PI / 6]}>
-                <OrbitTrail radius={4.24} tube={0.018} color="#ff6048" baseColor="#ff4040" baseOpacity={0.07} length={0.5} intensity={hovered ? 1.1 : 0.6} spin={0.045} />
+                <OrbitTrail radius={4.24} tube={0.014} color="#ff4848" baseColor="#ff4040" baseOpacity={0.18} length={0.8} intensity={hovered ? 0.6 : 0.25} spin={0.045} />
             </group>
 
             {/* Rings of logos orbiting at different speeds */}

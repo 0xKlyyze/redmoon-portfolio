@@ -5,18 +5,13 @@ export const MOON_RADIUS = 2.5;
 const CORONA_RADIUS = 5.2;
 
 const MOON_VERTEX = /* glsl */ `
-attribute float aRelief;
 varying vec3 vObject;
 varying vec3 vNormalView;
-varying vec3 vSphereView;
 varying vec3 vView;
-varying float vRelief;
 
 void main() {
-    vObject = position;
-    vRelief = aRelief;
-    vNormalView = normalMatrix * normal;            // cratered, for relief shading
-    vSphereView = normalMatrix * normalize(position); // smooth, for the rim
+    vObject = normalize(position);
+    vNormalView = normalMatrix * normal;
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
     vView = -mv.xyz;
     gl_Position = projectionMatrix * mv;
@@ -29,22 +24,20 @@ uniform float uEnergy;
 uniform sampler2D uLogo;
 varying vec3 vObject;
 varying vec3 vNormalView;
-varying vec3 vSphereView;
 varying vec3 vView;
-varying float vRelief;
 ${SIMPLEX_3D}
 
-// Domain-warped fBM: noise displaced by noise displaced by noise.
-float turbulence(vec3 p, float t, out vec3 flow) {
-    vec3 q = vec3(
-        fbm(p + vec3(0.0, t, 0.0), WARP_OCTAVES),
-        fbm(p + vec3(5.2, 1.3 - t, 2.8), WARP_OCTAVES),
-        fbm(p + vec3(9.1, 4.7, 7.3 + t), WARP_OCTAVES));
-    flow = vec3(
-        fbm(p + 1.2 * q + vec3(1.7, 9.2, t * 1.4), WARP_OCTAVES),
-        fbm(p + 1.2 * q + vec3(8.3 - t, 2.8, 5.5), WARP_OCTAVES),
-        q.x);
-    return fbm(p + 1.1 * flow, OCTAVES);
+// Domain-warped fBM, kept broad and slow: a drift inside the glow, not a texture on it.
+float drift(vec3 p, float t) {
+    vec3 warp = vec3(
+        fbm(p + vec3(0.0, t, 0.0), 2),
+        fbm(p + vec3(5.2, 1.3 - t, 2.8), 2),
+        fbm(p + vec3(9.1, 4.7, 7.3 + t), 2));
+    return fbm(p + 1.1 * warp, OCTAVES);
+}
+
+float highlight(vec3 normal, vec3 view, vec3 light, float sharpness) {
+    return pow(saturate(dot(normal, normalize(normalize(light) + view))), sharpness);
 }
 
 // Wordmark projected onto four sides. .x is the letterform, .y a blurred halo around it.
@@ -62,36 +55,28 @@ vec2 wordmark(vec3 p) {
 }
 
 void main() {
-    vec3 sphere = normalize(vSphereView);
     vec3 normal = normalize(vNormalView);
     vec3 view = normalize(vView);
-    float facing = saturate(dot(sphere, view));
+    float facing = saturate(dot(normal, view));
 
-    vec3 flow;
-    float heat = turbulence(vObject * 1.7, uTime * 0.035, flow);
-    // Magma pools in crater floors and along the warped seams
-    float seams = pow(1.0 - saturate(abs(heat) * 3.0), 4.0);
-    float molten = saturate(seams * (0.35 + flow.x * 1.8) - vRelief * 0.18 + heat * 0.12);
-    molten *= molten;
+    // Pure red, lit from within. Below 1.0 so the ball stays solid and only its edge blooms.
+    float glow = 0.36 + 0.42 * smoothstep(0.0, 0.85, facing);
+    glow *= 0.92 + 0.26 * dot(normal, normalize(vec3(0.4, 0.8, 0.45)));
+    glow *= 1.0 + 0.16 * drift(vObject * 1.1, uTime * 0.04);
+    glow *= 1.0 + 0.22 * uEnergy;
+    vec3 color = vec3(1.0, 0.007, 0.012) * glow;
 
-    vec3 crust = mix(vec3(0.09, 0.006, 0.007), vec3(0.4, 0.024, 0.02), smoothstep(-0.7, 0.7, heat + flow.y * 0.3));
-    crust *= max(1.0 + vRelief * 1.3, 0.15);
-
-    // A fixed key from the upper left gives the craters their shape
-    float key = saturate(dot(normal, normalize(vec3(-0.55, 0.6, 0.6))));
-    vec3 color = crust * (0.1 + pow(key, 1.8) * 2.4);
-
-    vec3 lava = mix(vec3(0.75, 0.02, 0.012), vec3(2.6, 0.42, 0.09), smoothstep(0.2, 0.85, molten));
-    color += lava * molten * (0.9 + 0.5 * uEnergy);
+    // Polished surface: a white key at the upper right, a cool glint at the lower left
+    vec3 key = vec3(0.62, 0.62, 0.5);
+    color += vec3(1.0, 0.72, 0.68) * (highlight(normal, view, key, 700.0) * 0.85 + highlight(normal, view, key, 24.0) * 0.05);
+    color += vec3(0.5, 0.25, 1.0) * highlight(normal, view, vec3(-0.85, -0.7, -0.25), 320.0) * 0.4;
 
     vec2 mark = wordmark(vObject) * smoothstep(0.15, 0.5, facing);
-    color *= 1.0 - mark.y * 0.75;
-    color = mix(color, vec3(0.98, 0.86, 0.82) * (0.8 + 0.5 * uEnergy), mark.x);
+    color *= 1.0 - mark.y * 0.3;
+    color = mix(color, vec3(1.0, 0.94, 0.92) * (1.0 + 0.5 * uEnergy), mark.x);
 
-    // Fresnel atmosphere: a wide haze and a tight, blooming edge
-    float fresnel = 1.0 - facing;
-    color += vec3(0.8, 0.03, 0.022) * pow(fresnel, 2.8) * (0.8 + 0.4 * uEnergy);
-    color += vec3(2.4, 0.26, 0.13) * pow(fresnel, 7.0) * (0.9 + 0.5 * uEnergy);
+    // Fresnel rim, thin enough to read as an edge light
+    color += vec3(0.95, 0.015, 0.02) * pow(1.0 - facing, 4.5) * (0.8 + 0.5 * uEnergy);
 
     gl_FragColor = vec4(color, 1.0);
 }
@@ -131,9 +116,9 @@ void main() {
     vec3 direction = normalize(nearest);
     float streamers = fbm(direction * 2.4 + vec3(0.0, uTime * 0.05, t * 0.8 - uTime * 0.09), 3);
 
-    float haze = pow(1.0 - t, 4.0) * (1.0 + streamers * 0.9);
+    float haze = pow(1.0 - t, 4.0) * (1.0 + streamers * 0.35);
     float limb = pow(1.0 - t, 22.0);
-    vec3 color = vec3(0.3, 0.012, 0.01) * haze + vec3(1.1, 0.1, 0.05) * limb;
+    vec3 color = vec3(0.3, 0.012, 0.01) * haze + vec3(1.0, 0.03, 0.03) * limb;
     gl_FragColor = vec4(color * (0.6 + 0.35 * uEnergy), 1.0);
 }
 `;
@@ -152,7 +137,7 @@ export function createMoonMaterials(logo: THREE.Texture, lowPower: boolean) {
         uniforms,
         vertexShader: MOON_VERTEX,
         fragmentShader: `#include <common>\n${MOON_FRAGMENT}`,
-        defines: { OCTAVES: lowPower ? 4 : 6, WARP_OCTAVES: lowPower ? 1 : 2 },
+        defines: { OCTAVES: lowPower ? 2 : 3 },
     });
 
     const corona = new THREE.ShaderMaterial({
