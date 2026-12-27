@@ -8,8 +8,10 @@
  * set PLAYWRIGHT_CORE to its directory if it is not installed here.
  *
  * Runs are interleaved across builds so machine noise hits every variant equally.
- * There is no GPU on the CI box: WebGL runs on SwiftShader. Network, JS and ordering
- * numbers transfer to real devices; per-frame GPU cost and shader compile time do not.
+ * This box has no GPU. Rasterizing on SwiftShader would eat the CPU the page needs and
+ * drown the signal, so draw calls are skipped unless --raster or --film is given: the
+ * page still compiles every shader and submits every frame. Read SCENE as "first full
+ * frame handed to the GPU". Shader compile times differ on real drivers.
  */
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
@@ -25,6 +27,7 @@ const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(`--${k}`); return i < 0 ? d : args[i + 1]; };
 const RUNS = Number(opt("runs", 5));
 const FILM = opt("film");
+const RASTER = args.includes("--raster");
 const PROFILES = {
   desktop: { rtt: 30, mbps: 50, cpu: 1, viewport: { width: 800, height: 450 } },
   mobile: { rtt: 100, mbps: 9, cpu: 4, viewport: { width: 390, height: 780 }, touch: true },
@@ -52,6 +55,7 @@ async function once(target, profile, visitor, film) {
   try {
     const ctx = await browser.newContext({ ignoreHTTPSErrors: true, viewport: p.viewport, hasTouch: !!p.touch, isMobile: !!p.touch, deviceScaleFactor: 1 });
     if (visitor === "returning") await ctx.addInitScript(() => localStorage.setItem("redmoon-onboarding-complete", "true"));
+    if (!film && !RASTER) await ctx.addInitScript(() => { window.__skipDraws = true; });
     await ctx.addInitScript(probe);
     const page = await ctx.newPage();
     const cdp = await ctx.newCDPSession(page);
@@ -85,10 +89,10 @@ async function once(target, profile, visitor, film) {
       const after = P.frames.filter((f) => f[0] >= s && f[0] < s + 3000);
       const gaps = after.slice(1).map((f, i) => f[0] - after[i][0]);
       return {
-        fcp, canvas: P.marks.canvasContext, scene: s, programs: P.links, shaderMs: P.shaderMs, tex: P.texUploads,
+        fcp, canvas: P.marks.canvasContext, assets: P.marks.firstLink, scene: s, programs: P.links, shaderMs: P.shaderMs, tex: P.texUploads,
         tbt: P.long.filter((l) => l[0] < s).reduce((n, l) => n + Math.max(0, l[1] - 50), 0),
         latePrograms: after.slice(1).reduce((n, f) => n + f[2], 0),
-        worstGap: Math.max(0, ...gaps), errors: P.errors,
+        worstGap: Math.max(0, ...gaps), longest: Math.max(0, ...P.long.map((l) => l[1])), errors: P.errors,
       };
     });
     const list = [...reqs.values()].filter((r) => r.end);
@@ -115,8 +119,8 @@ try {
     console.log(`\n${profile} / ${visitor} visitor, median of ${RUNS}`);
     console.table(Object.fromEntries(targets.map((t) => {
       const rs = acc.get(t.name), g = (k, d = 0) => { const v = median(rs.map((x) => x[k])); return v == null ? null : +v.toFixed(d); };
-      const row = { fcp: g("fcp"), canvas: g("canvas"), SCENE: g("scene"), min: Math.round(Math.min(...rs.map((x) => x.scene))), max: Math.round(Math.max(...rs.map((x) => x.scene))),
-        kb: g("kb"), jsKb: g("jsKb"), tbt: g("tbt"), programs: g("programs"), late: g("latePrograms"), worstGap: g("worstGap"), errs: rs.reduce((n, x) => n + x.errors.length, 0) };
+      const row = { fcp: g("fcp"), canvas: g("canvas"), assets: g("assets"), SCENE: g("scene"), min: Math.round(Math.min(...rs.map((x) => x.scene))), max: Math.round(Math.max(...rs.map((x) => x.scene))),
+        kb: g("kb"), jsKb: g("jsKb"), tbt: g("tbt"), programs: g("programs"), late: g("latePrograms"), worstGap: g("worstGap"), longest: g("longest"), errs: rs.reduce((n, x) => n + x.errors.length, 0) };
       out.push({ target: t.name, profile, visitor, ...row, runs: rs });
       return [t.name, row];
     })));

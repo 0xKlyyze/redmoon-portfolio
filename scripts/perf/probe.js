@@ -11,7 +11,6 @@
     draws++;
     if (scheduled) return;
     scheduled = true;
-    queueMicrotask(() => {});
     requestAnimationFrame(() => {
       scheduled = false;
       P.frames.push([now(), draws, compiledThisFrame]);
@@ -27,12 +26,13 @@
     if (!C) continue;
     const p = C.prototype;
     for (const d of ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"])
-      if (p[d]) wrap(p, d, function (o, a) { mark("firstDraw"); onDraw(); return o.apply(this, a); });
+      if (p[d]) wrap(p, d, function (o, a) { mark("firstDraw"); onDraw(); if (!window.__skipDraws) return o.apply(this, a); });
     const timed = (n, count) => wrap(p, n, function (o, a) {
       const t = now(); const r = o.apply(this, a); P.shaderMs += now() - t;
       if (count) { P.links++; compiledThisFrame++; } return r;
     });
-    timed("compileShader"); timed("linkProgram", true); timed("getProgramParameter"); timed("getProgramInfoLog"); timed("getShaderInfoLog");
+    timed("compileShader"); timed("linkProgram", true);
+    wrap(p, "linkProgram", function (o, a) { mark("firstLink"); return o.apply(this, a); }); timed("getProgramParameter"); timed("getProgramInfoLog"); timed("getShaderInfoLog");
     wrap(p, "texImage2D", function (o, a) { P.texUploads++; return o.apply(this, a); });
   }
   wrap(HTMLCanvasElement.prototype, "getContext", function (o, a) {
