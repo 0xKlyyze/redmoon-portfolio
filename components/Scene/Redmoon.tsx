@@ -11,7 +11,7 @@ import { createMoonMaterials, MOON_RADIUS } from "./lib/moonMaterial";
 import Embers from "./Embers";
 import OrbitTrail from "./OrbitTrail";
 
-const LIGHT_INTENSITY = 260;
+const LIGHT_INTENSITY = 210;
 
 // Orbiting logo ring component
 function OrbitingLogoRing({
@@ -147,8 +147,8 @@ export default function Redmoon() {
                 triggerPulse();
             }}
         >
-            {/* The moon is the system's sun: it lights the inner face of every rock. */}
-            <pointLight ref={lightRef} color="#ff5230" intensity={LIGHT_INTENSITY} decay={2} />
+            {/* The moon is the system's sun: warm crimson bounce without crushing non-red rock hues. */}
+            <pointLight ref={lightRef} color="#ff6a4f" intensity={LIGHT_INTENSITY} decay={2} />
 
             <Float speed={1.5} rotationIntensity={0.1} floatIntensity={0.3}>
                 <mesh ref={coreRef} material={moon.surface}>
