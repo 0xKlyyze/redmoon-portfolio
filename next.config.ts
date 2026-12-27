@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   // optional @opentelemetry/api. Bundling it breaks that lookup, so load it as a
   // real Node module from node_modules instead.
   serverExternalPackages: ['firebase-admin'],
-  transpilePackages: ['three', '@react-three/fiber', '@react-three/drei', '@react-three/postprocessing'],
+  transpilePackages: ['three', '@react-three/fiber', '@react-three/drei'],
   webpack: (config) => {
     config.externals.push({
       'utf-8-validate': 'commonjs utf-8-validate',

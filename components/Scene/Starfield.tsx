@@ -53,9 +53,9 @@ varying vec3 vColor;
 
 void main() {
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-    gl_PointSize = aStar.x * uPixelRatio * (1.0 + uWarp * 0.9);
+    gl_PointSize = aStar.x * uPixelRatio * (1.0 + uWarp * 0.45);
     float twinkle = 0.82 + 0.18 * sin(uTime * aStar.z + aStar.y);
-    vColor = aColor * twinkle * (1.0 + uWarp * 1.5);
+    vColor = aColor * twinkle * (1.0 + uWarp);
 }
 `;
 
@@ -138,7 +138,8 @@ export default function Starfield() {
         damp(uWarp, "value", pulsing ? (isMobile ? 0.5 : 1) : 0, pulsing ? 0.12 : 0.6, dt);
 
         uTime.value = state.clock.elapsedTime;
-        uPixelRatio.value = state.viewport.dpr;
+        // Sizes are tuned at 900px tall; follow the window so small ones are not crowded
+        uPixelRatio.value = state.viewport.dpr * THREE.MathUtils.clamp(state.size.height / 900, 0.75, 1.4);
 
         layerRefs.current.forEach((points, i) => {
             if (!points) return;

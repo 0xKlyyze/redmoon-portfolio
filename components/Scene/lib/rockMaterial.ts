@@ -118,12 +118,16 @@ const FRAGMENT_LIGHTS = /* glsl */ `
 {
     vec3 outward = normalize(vRockWorld);
     vec3 sideways = cross(vec3(0.0, 1.0, 0.0), outward);
-    vec3 edgeDirection = normalize(outward + vec3(0.0, 0.7, 0.0) + sideways * 0.9);
+    vec3 edgeDirection = normalize(outward + vec3(0.0, 0.7, 0.0) + sideways * 0.6);
     IncidentLight edgeLight;
     edgeLight.color = uEdgeLight;
     edgeLight.direction = normalize((viewMatrix * vec4(edgeDirection, 0.0)).xyz);
     edgeLight.visible = true;
     RE_Direct(edgeLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+
+    // Faint fill on the outer half, so faces turned from both lights still read as rock
+    float facingOut = 0.5 + 0.5 * dot(geometryNormal, normalize((viewMatrix * vec4(outward, 0.0)).xyz));
+    reflectedLight.indirectDiffuse += uEdgeLight * material.diffuseColor * facingOut * 0.09;
 }
 `;
 

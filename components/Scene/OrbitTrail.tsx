@@ -30,20 +30,22 @@ const RING_VERTEX = /* glsl */ `
 uniform float uHead;
 uniform float uLength;
 uniform float uRadius;
-varying float vTrail;
 varying float vBehind;
+varying float vDepth;
 
 void main() {
     // uv.x runs once around the ring, starting at the node and heading behind it.
     vBehind = uv.x;
     float behind = fract(uv.x - uHead);
-    vTrail = pow(max(1.0 - behind / uLength, 0.0), 2.0);
+    float trail = pow(max(1.0 - behind / uLength, 0.0), 2.0);
 
     // Swell the tube toward the node so the trail tapers as well as fades.
     float angle = uv.x * 6.28318530718;
     vec3 spine = vec3(cos(angle), sin(angle), 0.0) * uRadius;
-    vec3 swollen = spine + (position - spine) * mix(0.55, 1.8, vTrail);
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(swollen, 1.0);
+    vec3 swollen = spine + (position - spine) * mix(0.55, 1.8, trail);
+    vec4 mv = modelViewMatrix * vec4(swollen, 1.0);
+    vDepth = -mv.z;
+    gl_Position = projectionMatrix * mv;
 }
 `;
 
@@ -56,6 +58,7 @@ uniform float uHead;
 uniform float uLength;
 uniform float uGap;
 varying float vBehind;
+varying float vDepth;
 
 void main() {
     // Recomputed per pixel: interpolating it would smear the head across a segment.
@@ -63,7 +66,9 @@ void main() {
     float trail = pow(max(1.0 - behind / uLength, 0.0), 2.0);
     trail *= smoothstep(uGap * 0.7, uGap * 1.3 + 0.0005, behind);
     vec3 color = uBaseColor * uBaseOpacity + uColor * trail * uIntensity;
-    gl_FragColor = vec4(color, 1.0);
+    // While an asteroid is focused the camera sits next to outer orbits: without
+    // this they cross the view as a thick slab.
+    gl_FragColor = vec4(color * smoothstep(2.0, 6.0, vDepth), 1.0);
 }
 `;
 
