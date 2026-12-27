@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ORG } from "@/lib/seo/entities";
+import { SCENE_ASSETS } from "@/lib/sceneAssets";
 
 const NAV = [
   { href: "/products", label: "Products" },
@@ -14,7 +15,8 @@ export default function SiteHeader() {
       <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-6 py-5 md:px-8">
         <Link href="/" className="flex items-center gap-3" aria-label={`${ORG.name} home`}>
           <Image
-            src={ORG.logo.path}
+            src={SCENE_ASSETS.logo}
+            crossOrigin="anonymous"
             alt={ORG.name}
             width={140}
             height={57}

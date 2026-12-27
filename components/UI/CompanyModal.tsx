@@ -7,6 +7,7 @@ import { CompanyInfo } from "@/types";
 import { LEGAL_SLUGS, LEGAL_TITLES, type LegalSlug } from "@/lib/seo/pages";
 import * as Icons from 'lucide-react';
 import Image from "next/image";
+import { SCENE_ASSETS } from "@/lib/sceneAssets";
 
 // Social media icons mapping
 const SocialIcon = ({ name, className }: { name: string, className?: string }) => {
@@ -202,7 +203,8 @@ export default function CompanyModal() {
                                             >
                                                 <div className="relative h-16 md:h-20 w-auto flex justify-center">
                                                     <Image
-                                                        src="/redmoon-logo.png"
+                                                        src={SCENE_ASSETS.logo}
+                                                crossOrigin="anonymous"
                                                         alt="Redmoon"
                                                         width={240}
                                                         height={80}

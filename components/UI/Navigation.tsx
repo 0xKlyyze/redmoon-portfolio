@@ -3,6 +3,7 @@
 import { useAppStore } from "@/store/useAppStore";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
+import { SCENE_ASSETS } from "@/lib/sceneAssets";
 
 export default function Navigation() {
     const setActiveAsteroid = useAppStore((state) => state.setActiveAsteroid);
@@ -63,7 +64,8 @@ export default function Navigation() {
                                     layout
                                 >
                                     <Image
-                                        src="/redmoon-logo.png"
+                                        src={SCENE_ASSETS.logo}
+                                                crossOrigin="anonymous"
                                         alt="Redmoon"
                                         width={280}
                                         height={64}

@@ -1,0 +1,422 @@
+{
+ "projects": [
+  {
+   "id": "3itqa58dB8TllMJLfwAI",
+   "updatedAt": "2026-11-27T14:00:48.779Z",
+   "name": "Yomitabi",
+   "status": "Live",
+   "orbitDistance": 14,
+   "tagline": "Slow trips through Japan, with the words you need",
+   "visualAsset": {
+    "color": "#D99A66",
+    "logo": "/logos/yomitabi-icon.webp",
+    "geometry": "dodecahedron",
+    "size": 0.9
+   },
+   "metadata": {
+    "pricingModel": "Free",
+    "features": [
+     {
+      "description": "Every trip is one visit, dated to the month. Places we haven't been to don't get written up.",
+      "name": "Real visits only",
+      "icon": "MapPin"
+     },
+     {
+      "description": "The photos are ours unless a caption credits someone else, and faces are blurred.",
+      "icon": "Image",
+      "name": "Our own photos"
+     },
+     {
+      "icon": "Calendar",
+      "name": "Dated, sourced facts",
+      "description": "Fares, hours and travel times say when they were checked and link the page they came from."
+     },
+     {
+      "name": "The Japanese you will read",
+      "icon": "Type",
+      "description": "Station names, onsen signs and menus as they are written, with furigana. On the English pages, tap a word for its meaning."
+     },
+     {
+      "description": "Climate normals from the Japan Meteorological Agency's 1991–2020 records, for every month.",
+      "icon": "Thermometer",
+      "name": "Month-by-month weather"
+     },
+     {
+      "icon": "Star",
+      "name": "Is it worth it?",
+      "description": "A score on clear criteria, ending with who should go and who should skip it."
+     },
+     {
+      "description": "Drawn in Yomitabi's style from OpenStreetMap data, with plain links to Google Maps for directions.",
+      "name": "Its own maps",
+      "icon": "Map"
+     },
+     {
+      "icon": "Bookmark",
+      "description": "Add a trip's words to a study list in Yomimaru before you go.",
+      "name": "Save words to Yomimaru"
+     }
+    ],
+    "description": "Yomitabi is a free travel journal of Japan off the beaten path, written by Redmoon's founder from Tokyo. Every trip is a real visit: the author's own photos, fares and opening hours dated and linked to their source, and the Japanese you'll read on station signs, onsen doors and menus, with furigana.",
+    "links": {
+     "supportEmail": "hello@yomitabi.com",
+     "liveUrl": "https://yomitabi.com",
+     "liveLabel": "Read Yomitabi"
+    },
+    "techStack": [
+     "TypeScript",
+     "React",
+     "MapLibre GL",
+     "OpenStreetMap",
+     "Cloudflare Pages"
+    ]
+   },
+   "orbitSpeed": 0.12,
+   "createdAt": "2026-11-27T14:00:48.779Z"
+  },
+  {
+   "id": "LkLe5HLJS6EnyMRD5FSE",
+   "orbitSpeed": 0.15,
+   "createdAt": "2026-01-20T14:07:10.715Z",
+   "screenshots": [],
+   "name": "Tangence",
+   "brandingColors": {
+    "primary": "#FFFFFF",
+    "accent": "#212121",
+    "secondary": "#0066FF"
+   },
+   "tagline": "Linear for solo founders and their agents",
+   "pricing": {
+    "currency": "USD"
+   },
+   "visualAsset": {
+    "logo": "/logos/yomitabi-icon.webp",
+    "color": "#E0E0E0",
+    "geometry": "dodecahedron",
+    "size": 0.6
+   },
+   "orbitDistance": 12,
+   "catchPhrase": "Your projects, instantly organized. Your AI, actually building.",
+   "status": "Beta",
+   "updatedAt": "2026-11-27T13:18:58.574Z",
+   "metadata": {
+    "featureDisplayMode": "screenshot",
+    "techStack": [
+     "Typescript",
+     "React",
+     "Tanstack Query"
+    ],
+    "description": "Tangence is a task manager for solo founders who build with AI coding agents: capture bugs and ideas from your phone, let AI sort them into an Eisenhower matrix, and hand the small stuff to Claude Code, Cursor or Codex in batches.",
+    "pricingModel": "Free",
+    "features": [
+     {
+      "icon": "Zap",
+      "name": "Instant Project Setup",
+      "highlight": false,
+      "description": "Go from idea to action in seconds. Click \"New Project\" and Tangence automatically generates your complete, structured workspace: task boards, documentation, file categories, and tool links. Stop setting up structure and start building immediately."
+     },
+     {
+      "icon": "View",
+      "name": "Live Mockup Preview",
+      "description": "Watch your UI designs render instantly in a split-screen preview as you edit them. Eliminate context-switching and stop refreshing tabs. Iterate faster and see visual results immediately, ensuring design consistency without leaving your workspace.",
+      "highlight": true
+     },
+     {
+      "name": "AI That Builds With You",
+      "description": "Move beyond chatbots to an AI that executes. Instantly generate task lists, build UI mockups from scratch, and draft entire documentation sets. Tangence AI handles the tedious creation work, allowing you to focus purely on high-level decisions and editing the instantaneous results.",
+      "highlight": true,
+      "icon": "Sparkles"
+     },
+     {
+      "name": "Advanced Task Management",
+      "icon": "Target",
+      "description": "Organize and prioritize work the way you think best. Seamlessly switch views, from Kanban boards for flow visualization to the Eisenhower Matrix for critical prioritization, or simple to-do lists. Keep context by linking tasks directly to files. Spend less time shuffling and more time achieving goals.",
+      "highlight": false
+     },
+     {
+      "description": "Stop juggling applications. Edit all assets ! code, mockups, documentation (with live preview) within a single integrated environment. Your workspace adapts instantly to whatever you are creating, minimizing context-switching and maximizing creative momentum.",
+      "icon": "File",
+      "name": "Unified File Editor",
+      "highlight": true
+     },
+     {
+      "icon": "Cloud",
+      "name": "Work Anywhere, Always Synced",
+      "description": "True cross-device freedom. Everything is automatically synced, whether you start on a desktop and finish on a tablet. Eliminate \"which version is latest?\" anxiety. Pick up exactly where you left off, ensuring continuity and reliable access to your projects, every time.",
+      "highlight": false
+     }
+    ],
+    "longDescription": "Tangence reimagines project management for the AI era. Unlike traditional tools that force you to manually organize files and switch between apps, Tangence gives you an intelligent workspace where everything just works.\n\n**Instant Organization:** Create a new project and get an auto-structured dashboard with task boards (Kanban, Eisenhower Matrix), file categories, and quick-access widgets for GitHub, Firebase, and your cloud tools. No more hunting for that month-old implementation plan.\n\n**Live Mockup Editing:** Upload UI mockups and see instant previews as you edit. Changes appear in real-time, turning your workspace into a creative playground where ideas become visual instantly.\n\n**AI That Actually Builds:** Tangence AI isn't a chatbot—it's your collaborator. Ask it to batch-create tasks, generate files, or build entire UI mockups. The magic? You can edit everything it creates without leaving the chat interface. It's like pair programming with an AI that handles the tedious parts while you focus on decisions.\n\n**Seamless Sync:** Work across any device. Your projects, files, and mockups are always accessible, always in sync. Switch from desktop to tablet mid-thought—Tangence remembers where you left off.\n\nWhether you're building apps, designing products, or managing creative projects, Tangence eliminates the friction between thinking and doing.",
+    "links": {
+     "liveUrl": "https://tangence.app",
+     "forgeDashboardUrl": "https://tangence.app/roadmap"
+    }
+   }
+  },
+  {
+   "id": "pZUnggeLAwe1rXT9XpGP",
+   "screenshots": [],
+   "status": "Beta",
+   "name": "Orbit",
+   "createdAt": "2026-01-20T08:58:39.042Z",
+   "tagline": "Defi Portfolio Analysis",
+   "brandingColors": {
+    "secondary": "#808000",
+    "accent": "#212121",
+    "primary": "#FFD600"
+   },
+   "pricing": {
+    "monthlyPrice": 24.99,
+    "yearlyPrice": 199,
+    "currency": "USD"
+   },
+   "visualAsset": {
+    "size": 0.5,
+    "geometry": "dodecahedron",
+    "logo": "/logos/favicon.svg",
+    "color": "#FFD600"
+   },
+   "catchPhrase": "Your DeFi positions, finally under control. AI-powered clarity for your entire DeFi portfolio",
+   "updatedAt": "2026-11-27T13:18:58.947Z",
+   "orbitSpeed": 0.2,
+   "pricingPlans": [],
+   "heroScreenshot": "",
+   "orbitDistance": 9,
+   "metadata": {
+    "features": [
+     {
+      "name": "Complete Portfolio Visibility",
+      "highlight": true,
+      "icon": "PieChart",
+      "description": "Unify your entire DeFi landscape. Track every position across all chains and protocols in one dashboard. Instantly see capital allocation, earnings, and which positions need attention. Make smarter decisions faster and stop leaving money on the table."
+     },
+     {
+      "highlight": true,
+      "description": "Sleep soundly knowing your capital is safe. Orbit automatically calculates health factors and leverage ratios, showing your exact liquidation risk zones. Catch critical warning signs early and protect your assets before they become disasters.\"",
+      "name": "Intelligent Risk Management",
+      "icon": "Shield"
+     },
+     {
+      "name": "AI-Powered Portfolio Analysis",
+      "highlight": true,
+      "icon": "Sparkles",
+      "description": "Your personal DeFi strategist. Ask your AI agent anything about your setup. It analyzes your positions against real-time DeFi data and provides clear, actionable advice. Get expert-level answers in seconds, tailored to your actual portfolio."
+     },
+     {
+      "highlight": false,
+      "icon": "Calendar",
+      "description": "Stay ahead of the market without the burnout. Every week, Orbit delivers a personalized intelligence report: what’s working, what’s risky, and what to optimize. Stop reacting and start planning strategically to catch opportunities before they disappear.",
+      "name": "Weekly Intelligence Streams"
+     },
+     {
+      "description": "Professional-grade insights with zero data exposure. Manual position tracking means absolutely no wallet connections or external data sharing. The AI analyzes your setup privately, ensuring you get powerful management without compromising your security.",
+      "name": "Privacy You Can Trust",
+      "highlight": false,
+      "icon": "Lock"
+     },
+     {
+      "icon": "Layers",
+      "highlight": true,
+      "description": "Master the complexity of DeFi. Whether you run simple staking or multi-protocol leveraged loops, Orbit adapts. Track liquid restaking, lending chains, cross-chain positions, and CEX staking in one flexible dashboard. Focus on maximizing returns, not managing frustrating tools.",
+      "name": "Built for Complex Strategies"
+     }
+    ],
+    "links": {
+     "liveUrl": "https://orbit.redmoon.red/",
+     "forgeDashboardUrl": "https://tangence.app/s/uFrhvhRaTGRcW-pXWuOyfA",
+     "supportEmail": "support@redmoon.red"
+    },
+    "featureDisplayMode": "screenshot",
+    "longDescription": "If you're active in DeFi, you know the pain: positions scattered across Aave, Morpho, Lido, and a dozen CEX staking programs. Liquidation risks you can't see coming. Yields you forgot to claim. Capital sitting idle because you lost track.\n\nOrbit solves this. It's a unified portfolio dashboard built specifically for traders managing complex DeFi positions—liquid restaking loops, multi-protocol lending, CEX staking, everything. You manually track positions (no risky wallet connections), which means complete privacy—your portfolio data never leaves your control, and our AI operates without storing sensitive chat history externally. Orbit does the heavy lifting: calculates your leverage, monitors health factors, shows risk zones, and aggregates your real returns.\n\nThe game-changer? An embedded AI agent that analyzes your entire portfolio against real-time DeFi data from DeFiLlama and market signals. Ask it anything: \"Should I unwind this Aave position?\" or \"What's my liquidation risk this week?\" You also get weekly Intelligence Streams—automated portfolio reviews that flag risks, highlight strengths, and suggest optimizations based on YOUR specific setup. All analysis happens on your terms, with your data protected.\n\nOrbit doesn't just organize your positions. It makes you smarter, faster, and safer in DeFi—without compromising your privacy.",
+    "pricingModel": "Subscription",
+    "techStack": [
+     "Typescript",
+     "React",
+     "Tanstack Query"
+    ],
+    "description": "Orbit gives you complete visibility into your DeFi positions across every chain and protocol. Track leverage, monitor risk, and get AI-powered insights that keep you ahead of liquidations and market shifts. Privacy-first by design—manual position tracking means your data stays yours, with zero wallet connections or external data sharing. Stop losing money to forgotten positions."
+   }
+  },
+  {
+   "id": "rDhlStDsUvhlYUy5ltDt",
+   "metadata": {
+    "links": {
+     "supportEmail": "support@redmoon.red",
+     "liveUrl": "https://nutriko.redmoon.red/"
+    },
+    "featureDisplayMode": "screenshot",
+    "pricingModel": "Subscription",
+    "features": [
+     {
+      "name": "Context-Aware Food Scanner  ",
+      "highlight": true,
+      "description": "Snap a photo to not only get nutritional values but to instantly understand if this specific meal fits *your* plan right now. It answers \"Can I eat this?\" based on your remaining daily targets and habits.\n",
+      "icon": "Scan"
+     },
+     {
+      "description": "Generate full weekly schedules that are actually executable. You define the budget, the cooking time, and the appliances you own; Nutriko builds the menu and the exact shopping list to match. No more \"30-minute recipes\" that take an hour, or ingredients you can't afford.",
+      "name": "Constraint-Based Meal Engine  ",
+      "icon": "Scroll"
+     },
+     {
+      "icon": "Sparkles",
+      "name": "Holistic Habits Analysis  ",
+      "description": "Nutriko understands *why* and *how* you eat. It analyzes your history to spot trends—like if you tend to skip protein on busy days—and offers specific, small corrections that fit your routine to get you back on track without upending your life."
+     },
+     {
+      "description": "A unified dashboard that doesn't just track numbers, but visualizes how well you're sticking to your own rules. Monitor your consistency and watch how your actionable plans translate into real physical results over time.",
+      "name": "Actionable Progress Hub  ",
+      "icon": "Rocket"
+     }
+    ],
+    "longDescription": "",
+    "description": "Nutriko doesn't just look at your body; it looks at your life. By factoring in your specific real-world constraints like your weekly grocery budget, your available kitchen equipment, and the exact minutes you have to cook. It generates nutrition plans that are immediately actionable. From precise shopping lists that respect your wallet to recipes that fit your schedule, Nutriko ensures your health goals seamlessly integrate into your existing lifestyle without friction.",
+    "techStack": [
+     "Typescript",
+     "React"
+    ]
+   },
+   "status": "Beta",
+   "pricingPlans": [],
+   "brandingColors": {
+    "accent": "#00FF94",
+    "primary": "#FF2A2A",
+    "secondary": "#2A9DFF"
+   },
+   "orbitSpeed": 0.2,
+   "screenshots": [],
+   "updatedAt": "2026-01-30T09:25:23.182Z",
+   "tagline": "AI-Tailored Nutrition Guide",
+   "createdAt": "2026-01-28T03:25:39.147Z",
+   "pricing": {
+    "currency": "USD"
+   },
+   "name": "Nutriko",
+   "orbitDistance": 10,
+   "visualAsset": {
+    "size": 0.7,
+    "color": "#b4e6bf",
+    "geometry": "octahedron",
+    "logo": "/logos/yomitabi-icon.webp"
+   },
+   "catchPhrase": "Nutrition That Fits Your Reality."
+  },
+  {
+   "id": "riCvJ51Gs7ktgOIwFAZt",
+   "status": "Beta",
+   "name": "Yomimaru",
+   "pricing": {
+    "currency": "USD"
+   },
+   "tagline": "Stop Studying. Start Reading.",
+   "createdAt": "2026-02-21T08:05:50.315Z",
+   "screenshots": [],
+   "brandingColors": {
+    "accent": "#00FF94",
+    "primary": "#FF2A2A",
+    "secondary": "#2A9DFF"
+   },
+   "metadata": {
+    "pricingModel": "Subscription",
+    "links": {
+     "githubUrl": "https://github.com/0xKlyyze/yomimaru-web/",
+     "forgeDashboardUrl": "https://tangence.app/s/f-Tos7AI38tujx1Ru8FAwg",
+     "supportEmail": "support@yomimaru.app",
+     "liveUrl": "https://yomimaru.app/"
+    },
+    "features": [
+     {
+      "icon": "FileText",
+      "name": "Frictionless \"Flow\" Reading",
+      "description": "Maintain deep focus without interruptions. Hover over any word for instant readings and meanings, or click for a deep dive. Eliminate the tedious \"switch app, copy, paste, search\" loop that kills your reading momentum. Keep the movie playing in your head while we handle the translation."
+     },
+     {
+      "description": "Stop wasting time managing flashcard decks. We automatically track every word you look up and schedule reviews based on optimal memory science. You focus on the story; we ensure you actually remember the words you encountered, turning passive reading into active vocabulary growth without the admin work.",
+      "name": "Vocabulary Mastery",
+      "icon": "Globe2"
+     },
+     {
+      "name": "Curated Learning Content",
+      "icon": "Target",
+      "description": "Stop drowning in content that's too hard. Our intelligent matching system analyzes your vocabulary level and recommends books that are exactly challenging enough to help you grow (i+1), but accessible enough to enjoy. Find your next favorite story without the fear of hitting a wall of unknown kanji."
+     },
+     {
+      "description": "Never get stuck on a sentence again. While dictionaries give you isolated definitions, your AI companion explains the specific context, cultural nuance, and grammar of the exact line you're reading. It's like having a native sensei looking over your shoulder, ready to answer \"Why is this phrasing used here?\" instantly.",
+      "name": "Your Personal AI Tutor",
+      "icon": "Sparkles"
+     }
+    ],
+    "longDescription": "",
+    "description": "Yomimaru is the bridge between textbooks and native Japanese novels. It transforms the daunting task of reading \"real\" Japanese into a seamless, flow-state experience. By integrating an intelligent AI tutor directly into the text, Yomimaru eliminates the friction of dictionary lookups and nuance confusion. Stop wrestling with grammar and kanji. Start enjoying stories the way they were meant to be read.",
+    "techStack": [
+     "React",
+     "Typescript"
+    ]
+   },
+   "orbitDistance": 10,
+   "updatedAt": "2026-11-27T13:18:59.095Z",
+   "pricingPlans": [
+    {
+     "price": 0,
+     "currency": "USD",
+     "features": [
+      "Full Library : Every public domain title and the daily news, unlocked",
+      "Guided Path : Your next read and review chosen for you, at your level",
+      "AI Credits : 5/month, plus 100 one-time when you verify your email",
+      "Ecosystem Sync : WaniKani and MaruMori progress, free on every plan",
+      "Kana On-Ramp : Start from zero, no prior Japanese needed",
+      "Custom Imports : 10 lifetime standard imports"
+     ],
+     "billingCycle": "free",
+     "name": "Ronin",
+     "description": "The full reader, free forever, no card needed",
+     "highlighted": false
+    },
+    {
+     "highlighted": false,
+     "name": "Samurai",
+     "description": "Serious tools for serious learners. $7.99/mo billed annually, around 24% off",
+     "billingCycle": "monthly",
+     "features": [
+      "AI Credits : 500/month for AI features",
+      "Unlimited Imports : Import as many texts as you want",
+      "Spaced Repetition Review : Daily deck, 9 mastery stages, both recall directions",
+      "Custom Lists : Organize vocabulary and grammar your way",
+      "AI Reading Tooltips : AI explanations while reading",
+      "AI Chat : Talk to Tomo-Sensei about what you are reading",
+      "AI Novel Generation : Generate custom stories at your level"
+     ],
+     "currency": "USD",
+     "price": 9.99
+    },
+    {
+     "description": "The ultimate Japanese mastery toolkit. $15.99/mo billed annually, around 48% off",
+     "billingCycle": "monthly",
+     "currency": "USD",
+     "highlighted": true,
+     "features": [
+      "AI Credits : 2,000/month, power through your studies",
+      "AI Chat : Unlimited conversations with Tomo-Sensei",
+      "AI Novel Generation : Generate custom stories tailored to your level",
+      "Unlimited Imports : Import any text with full AI analysis",
+      "Spaced Repetition Review : Unlimited daily reviews across every list you own",
+      "AI Reading Tooltips : Generous AI explanations while reading",
+      "Custom Lists : Organize vocabulary and grammar your way",
+      "Free Trial : 14 days, card required, charges nothing for two weeks"
+     ],
+     "price": 19.99,
+     "name": "Shogun"
+    }
+   ],
+   "orbitSpeed": 0.2,
+   "catchPhrase": "",
+   "visualAsset": {
+    "logo": "/logos/yomitabi-icon.webp",
+    "size": 0.7,
+    "color": "#8B4513",
+    "geometry": "octahedron"
+   }
+  }
+ ],
+ "source": "firestore"
+}

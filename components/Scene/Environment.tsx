@@ -4,6 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useAppStore } from "@/store/useAppStore";
 import { damp } from "maath/easing";
+import { SCENE_ASSETS } from "@/lib/sceneAssets";
 
 // Hook to detect mobile devices (reusable)
 function useIsMobile() {
@@ -109,10 +110,11 @@ export default function SpaceEnvironment() {
         2. HDRI REFLECTION MAP (Invisible)
         This is the "secret sauce". It provides reflection data for the
         glass and metal materials. 
-        preset="city": Provides high-contrast, cool/warm light data.
+        env.v1.hdr: drei's "city" preset at 256x128, self-hosted (75 KB instead
+        of 1.5 MB from a third-party CDN). High-contrast, cool/warm light data.
         environmentIntensity: Low, so it doesn't wash out our dramatic lighting.
       */}
-            <Environment preset="city" environmentIntensity={isMobile ? 0.15 : 0.2} />
+            <Environment files={SCENE_ASSETS.env} environmentIntensity={isMobile ? 0.15 : 0.2} />
 
             {/* 
         3. BACKGROUND STARS (Reacts to Warp)

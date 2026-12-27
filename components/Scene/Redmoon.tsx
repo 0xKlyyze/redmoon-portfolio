@@ -6,6 +6,7 @@ import { useTexture, Sparkles, useCursor, Decal, Float, Ring } from "@react-thre
 import * as THREE from "three";
 import { damp3 } from "maath/easing";
 import { useAppStore } from "@/store/useAppStore";
+import { SCENE_ASSETS } from "@/lib/sceneAssets";
 
 // Orbiting logo ring component
 function OrbitingLogoRing({
@@ -79,7 +80,7 @@ export default function Redmoon() {
     useCursor(hovered);
 
     // Load textures
-    const logoTexture = useTexture("/redmoon-logo.png");
+    const logoTexture = useTexture(SCENE_ASSETS.logo);
     logoTexture.anisotropy = 16;
 
     // Pre-calculated colors

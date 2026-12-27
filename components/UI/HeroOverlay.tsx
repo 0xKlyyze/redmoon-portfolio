@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useAppStore } from "@/store/useAppStore";
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform, LayoutGroup } from "framer-motion";
 import Image from "next/image";
+import { SCENE_ASSETS } from "@/lib/sceneAssets";
 
 // Phase type for the onboarding experience
 type OnboardingPhase = 'atmosphere' | 'reveal' | 'invitation' | 'transitioning' | 'complete';
@@ -370,7 +371,8 @@ export default function HeroOverlay() {
                                         layout
                                     >
                                         <Image
-                                            src="/redmoon-logo.png"
+                                            src={SCENE_ASSETS.logo}
+                                                crossOrigin="anonymous"
                                             alt="Redmoon"
                                             width={400}
                                             height={100}
