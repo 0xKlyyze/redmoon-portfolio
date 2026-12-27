@@ -14,8 +14,8 @@ node scripts/perf/bench.mjs .perf/builds/my-idea --runs 1 --visitor first --film
 scripts/perf/filmstrip.sh .perf/film/my-idea-desktop-first out.jpg "400 800 1200 2000"
 ```
 
-`SEEN` is when the scene is first on screen (still or live), `SCENE` the first full
-live frame, `late` counts shaders linked after it (should be 0). See the header of
+`SEEN` is when the still has downloaded (it paints about 0.1-0.25 s later), or the first
+live frame if there is none. `SCENE` is the first full live frame, `late` counts shaders linked after it (should be 0). See the header of
 `bench.mjs` for what a machine without a GPU can and cannot tell you.
 
 ## After changing how the scene looks
