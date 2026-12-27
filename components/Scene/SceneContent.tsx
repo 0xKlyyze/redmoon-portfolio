@@ -8,8 +8,16 @@ import Controls from "./Controls";
 import Effects from "./Effects";
 import ShockwaveRing from "./ShockwaveRing";
 import CometBurst from "./CometBurst";
+import { useEffect } from "react";
+import { useAppStore } from "@/store/useAppStore";
 
 export default function SceneContent() {
+    const setSceneReady = useAppStore((state) => state.setSceneReady);
+    useEffect(() => {
+        setSceneReady(true);
+        return () => setSceneReady(false);
+    }, [setSceneReady]);
+
     return (
         <>
             {/* Lighting & Background */}

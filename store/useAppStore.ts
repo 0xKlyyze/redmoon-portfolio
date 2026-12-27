@@ -11,6 +11,10 @@ interface AppState {
     isTransitioning: boolean;
     setIsTransitioning: (value: boolean) => void;
 
+    /** True once the first real frame of the scene has been drawn. */
+    isSceneReady: boolean;
+    setSceneReady: (value: boolean) => void;
+
     // UI Modal State
     isCompanyModalOpen: boolean;
     setCompanyModalOpen: (value: boolean) => void;
@@ -38,6 +42,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     // Initial State
     activeAsteroid: null,
     isTransitioning: false,
+    isSceneReady: false,
     isCompanyModalOpen: false,
     isOnboardingComplete: false,
     asteroids: ASTEROIDS, // Load static data as fallback
@@ -51,6 +56,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     // Actions
     setActiveAsteroid: (id) => set({ activeAsteroid: id }),
     setIsTransitioning: (value) => set({ isTransitioning: value }),
+    setSceneReady: (value) => set({ isSceneReady: value }),
     setCompanyModalOpen: (value) => set({ isCompanyModalOpen: value }),
     setOnboardingComplete: (value) => set({ isOnboardingComplete: value }),
     setAsteroids: (asteroids) => set({ asteroids }),
