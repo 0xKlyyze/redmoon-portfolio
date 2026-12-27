@@ -3,27 +3,9 @@ import { Stars, Sparkles, Environment } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useAppStore } from "@/store/useAppStore";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import { damp } from "maath/easing";
 import { SCENE_ASSETS } from "@/lib/sceneAssets";
-
-// Hook to detect mobile devices (reusable)
-function useIsMobile() {
-    const [isMobile, setIsMobile] = useState(false);
-
-    useEffect(() => {
-        const checkMobile = () => {
-            const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-            const isSmallScreen = window.innerWidth < 768;
-            setIsMobile(isTouchDevice || isSmallScreen);
-        };
-
-        checkMobile();
-        window.addEventListener('resize', checkMobile);
-        return () => window.removeEventListener('resize', checkMobile);
-    }, []);
-
-    return isMobile;
-}
 
 function WarpEffect({ isMobile }: { isMobile: boolean }) {
     const lastInteractionTime = useAppStore((state) => state.lastInteractionTime);

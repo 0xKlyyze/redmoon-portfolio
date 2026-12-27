@@ -4,28 +4,10 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { damp3 } from "maath/easing";
 import { useAppStore } from "@/store/useAppStore";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import { useState, useEffect, useRef } from "react";
 
 type AnimationPhase = 'idle' | 'rotating' | 'zooming' | 'focused' | 'zooming-out';
-
-// Hook to detect mobile devices
-function useIsMobile() {
-    const [isMobile, setIsMobile] = useState(false);
-
-    useEffect(() => {
-        const checkMobile = () => {
-            const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-            const isSmallScreen = window.innerWidth < 768;
-            setIsMobile(isTouchDevice || isSmallScreen);
-        };
-
-        checkMobile();
-        window.addEventListener('resize', checkMobile);
-        return () => window.removeEventListener('resize', checkMobile);
-    }, []);
-
-    return isMobile;
-}
 
 export default function CameraController() {
     const activeAsteroid = useAppStore((state) => state.activeAsteroid);

@@ -2,31 +2,14 @@
 
 
 import { Canvas } from "@react-three/fiber";
-import { Suspense, useState, useEffect } from "react";
-import SceneContent from "./SceneContent"; // We will build this next
-import { useAppStore } from "@/store/useAppStore";
-
-// Hook to detect mobile devices
-function useIsMobile() {
-    const [isMobile, setIsMobile] = useState(false);
-
-    useEffect(() => {
-        const checkMobile = () => {
-            const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-            const isSmallScreen = window.innerWidth < 768;
-            setIsMobile(isTouchDevice || isSmallScreen);
-        };
-
-        checkMobile();
-        window.addEventListener('resize', checkMobile);
-        return () => window.removeEventListener('resize', checkMobile);
-    }, []);
-
-    return isMobile;
-}
+import { Suspense, useState } from "react";
+import SceneContent from "./SceneContent";
+import Warmup from "./Warmup";
+import { useIsMobile } from "@/hooks/useIsMobile";
 
 export default function Scene() {
     const isMobile = useIsMobile();
+    const [isLive, setIsLive] = useState(false);
 
     // Mobile-optimized camera settings - further back to see more
     const cameraPosition: [number, number, number] = isMobile ? [0, 8, 28] : [0, 5, 20];
@@ -52,12 +35,13 @@ export default function Scene() {
                 dpr={isMobile ? [1, 1.5] : [1, 2]}  // Lower pixel ratio on mobile
                 shadows={false}         // Disabled for performance (MVP)
                 className="h-full w-full"
-                frameloop="always"      // Use "always" instead of "demand" for consistent rendering
+                frameloop={isLive ? "always" : "never"} // Held until Warmup has compiled the shaders
                 flat                    // Use flat shading for better mobile performance
             >
                 <color attach="background" args={['#0A0A0A']} />
                 <Suspense fallback={null}>
                     <SceneContent />
+                    <Warmup onCompiled={() => setIsLive(true)} />
                 </Suspense>
             </Canvas>
         </div>

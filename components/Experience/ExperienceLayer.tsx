@@ -1,9 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import UIOverlay from "@/components/UI";
-import LoadingScreen from "@/components/Fallback/LoadingScreen";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { isWebGLAvailable } from "@/utils/webgl";
 import { useAppStore } from "@/store/useAppStore";
@@ -13,10 +12,8 @@ export const VIEW_MODE_KEY = "redmoon-view-mode";
 
 type Mode = "pending" | "3d" | "text";
 
-const Scene = dynamic(() => import("@/components/Scene"), {
-  ssr: false,
-  loading: () => <LoadingScreen />,
-});
+// No loading state here: SceneCover is on screen until the scene has drawn.
+const Scene = dynamic(() => import("@/components/Scene"), { ssr: false });
 
 /**
  * Decides whether to show the 3D experience. Mirrors the inline pre-paint
@@ -81,18 +78,26 @@ export default function ExperienceLayer({ projects, source }: Pick<ProjectsResul
     };
   }, [mode]);
 
+  const isSceneReady = useAppStore((state) => state.isSceneReady);
+  useEffect(() => {
+    if (!isSceneReady) return;
+    document.documentElement.dataset.scene = "ready";
+    return () => {
+      delete document.documentElement.dataset.scene;
+    };
+  }, [isSceneReady]);
+
   if (mode !== "3d") return null;
 
   return (
-    <div className="fixed inset-0 z-40 overflow-hidden bg-deep-void" role="presentation">
-      <ErrorBoundary onFallback={() => setMode("text")}>
-        <div className="absolute inset-0 z-0">
-          <Suspense fallback={<LoadingScreen />}>
-            <Scene />
-          </Suspense>
-        </div>
+    <ErrorBoundary onFallback={() => setMode("text")}>
+      {/* SceneCover (z-39) lies between the canvas and the UI */}
+      <div className="fixed inset-0 z-[38] overflow-hidden bg-deep-void" role="presentation">
+        <Scene />
+      </div>
+      <div className="pointer-events-none fixed inset-0 z-40 overflow-hidden" role="presentation">
         <UIOverlay />
-      </ErrorBoundary>
-    </div>
+      </div>
+    </ErrorBoundary>
   );
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import JsonLd from "@/components/Seo/JsonLd";
 import SemanticLanding from "@/components/Landing/SemanticLanding";
 import ExperienceLayer from "@/components/Experience/ExperienceLayer";
+import SceneCover from "@/components/Experience/SceneCover";
 import { homeGraph } from "@/lib/seo/jsonld";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { loadProjects } from "@/lib/projects";
@@ -37,6 +38,10 @@ const prePaintScript = (chunks: string[]) => `
     if (!gl) { return; }
     var lose = gl.getExtension("WEBGL_lose_context"); if (lose) { lose.loseContext(); }
     document.documentElement.dataset.experience = "3d";
+    // If the app never boots (blocked or failed JS), do not leave the cover over the page.
+    setTimeout(function () {
+      if (!document.body.classList.contains("experience-active")) { delete document.documentElement.dataset.experience; }
+    }, 20000);
     var preload = function (href, as, cors) {
       var l = document.createElement("link");
       l.rel = "preload"; l.as = as; l.href = href;
@@ -57,7 +62,7 @@ export default async function Home() {
       <script dangerouslySetInnerHTML={{ __html: prePaintScript(sceneChunkUrls()) }} />
       <JsonLd graph={homeGraph()} />
       <SemanticLanding />
-      <div id="experience-cover" aria-hidden="true" />
+      <SceneCover />
       <ExperienceLayer projects={projects} source={source} />
     </>
   );

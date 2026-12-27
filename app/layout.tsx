@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Orbitron, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { ORG, FOUNDER, SITE_ORIGIN } from "@/lib/seo/entities";
@@ -63,6 +63,9 @@ export const metadata: Metadata = {
   },
   manifest: '/favicon/site.webmanifest',
 };
+
+// Dark from the very first paint, before any stylesheet has loaded.
+export const viewport: Viewport = { colorScheme: "dark", themeColor: "#0A0A0A" };
 
 /*
  * Note on suppressHydrationWarning below: the pre-paint script in app/page.tsx sets

@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import { EffectComposer, Bloom, Noise, Vignette, ChromaticAberration } from "@react-three/postprocessing";
 import { BlendFunction } from "postprocessing";
 import { useAppStore } from "@/store/useAppStore";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import { damp } from "maath/easing";
 import * as THREE from "three";
 
@@ -13,28 +14,6 @@ const BloomEnv = Bloom as any;
 const NoiseEnv = Noise as any;
 const VignetteEnv = Vignette as any;
 const ChromaticAberrationEnv = ChromaticAberration as any;
-
-// Check if device is mobile/low-power
-function useIsMobile() {
-    const [isMobile, setIsMobile] = useState(false);
-
-    useEffect(() => {
-        const checkMobile = () => {
-            // Check for mobile device or low-power preference
-            const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-            const isSmallScreen = window.innerWidth < 768;
-            const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-            setIsMobile(isTouchDevice || isSmallScreen || prefersReducedMotion);
-        };
-
-        checkMobile();
-        window.addEventListener('resize', checkMobile);
-        return () => window.removeEventListener('resize', checkMobile);
-    }, []);
-
-    return isMobile;
-}
 
 function AnimatedEffects() {
     const lastInteractionTime = useAppStore((state) => state.lastInteractionTime);

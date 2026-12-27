@@ -24,9 +24,8 @@ body.experience-active {
   overflow: hidden;
 }
 
-/* Opaque cover shown between first paint and the 3D layer mounting, only
-   when the pre-paint script decided the scene will load. Prevents the text
-   page flashing underneath. */
+/* Shown from first paint until the scene has drawn a frame, only when the
+   pre-paint script decided the scene will load. See SceneCover.tsx. */
 #experience-cover {
   display: none;
   position: fixed;
@@ -37,6 +36,32 @@ body.experience-active {
 
 html[data-experience="3d"] #experience-cover {
   display: block;
+}
+
+html[data-scene="ready"] #experience-cover {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 900ms ease-out, visibility 0s 900ms;
+}
+
+/* Sign of life for slow connections only; most visitors never see it. */
+.cover-pulse {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  width: 96px;
+  height: 1px;
+  margin-left: -48px;
+  background: linear-gradient(90deg, transparent, rgb(var(--accent-crimson)), transparent);
+  opacity: 0;
+  animation: cover-pulse 1.6s ease-in-out 2.5s infinite;
+}
+
+@keyframes cover-pulse {
+  50% {
+    opacity: 0.8;
+    transform: scaleX(1.6);
+  }
 }
 
 /* ============================================
