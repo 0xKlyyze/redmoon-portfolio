@@ -77,7 +77,7 @@ export default function ExperienceLayer() {
   if (mode !== "3d") return null;
 
   return (
-    <div className="fixed inset-0 z-40 overflow-hidden bg-deep-void" role="presentation">
+    <div className="fixed inset-0 z-40 overflow-hidden bg-rm-canvas" role="presentation">
       <ErrorBoundary onFallback={() => setMode("text")}>
         <div className="absolute inset-0 z-0">
           <Suspense fallback={<LoadingScreen />}>

@@ -1,67 +1,119 @@
 import Link from "next/link";
 import { ORG, FOUNDER, formatAddress } from "@/lib/seo/entities";
 import { LEGAL_SLUGS, LEGAL_TITLES } from "@/lib/seo/pages";
+import { BrandWordmark, SocialIcon } from "@/components/ds";
 
-/** Server-rendered footer. Every indexable page links from here. */
-export default function SiteFooter() {
+/** Server-rendered footer aligned to the centered column. Every indexable page links from here. */
+export default function SiteFooter({ width = "editorial" }: { width?: "editorial" | "wide" }) {
+  const maxWidth = width === "wide" ? "max-w-[58rem]" : "max-w-[44rem]";
+
   return (
-    <footer className="mt-16 border-t border-white/10">
-      <div className="mx-auto grid max-w-4xl gap-10 px-6 py-12 md:grid-cols-3 md:px-8">
-        <div>
-          <p className="font-orbitron text-sm font-bold tracking-[0.2em] text-white">REDMOON</p>
-          <p className="mt-3 text-sm leading-relaxed text-orbital-grey">{ORG.tagline}.</p>
-          <address className="mt-4 text-xs not-italic leading-relaxed text-orbital-grey/80">
-            {ORG.legalName}
-            <br />
-            {formatAddress()}
-            <br />
-            Registry code {ORG.registryCode}
-          </address>
+    <footer className="mt-16 border-t border-rm-border-subtle">
+      <div className={`mx-auto ${maxWidth} px-6 py-14 md:px-8`}>
+        <div className="grid gap-10 sm:grid-cols-3">
+          <div>
+            <Link href="/" aria-label={`${ORG.name} home`} className="inline-block">
+              <BrandWordmark className="h-5 w-auto" />
+            </Link>
+            <p className="mt-4 text-sm leading-relaxed text-rm-ink-secondary">
+              {ORG.tagline}.
+            </p>
+            <address className="mt-4 text-xs not-italic leading-relaxed text-rm-ink-muted">
+              {ORG.legalName}
+              <br />
+              {formatAddress()}
+              <br />
+              <span className="font-mono tabular-nums">Registry {ORG.registryCode}</span>
+            </address>
+          </div>
+
+          <nav aria-label="Site" className="text-sm">
+            <p className="font-display text-xs font-semibold text-rm-ink">Site</p>
+            <ul className="mt-3 space-y-2 text-rm-ink-secondary">
+              <li><Link href="/" className="transition-colors hover:text-rm-ink">Home</Link></li>
+              <li><Link href="/products" className="transition-colors hover:text-rm-ink">Products</Link></li>
+              <li><Link href="/products/yomimaru" className="transition-colors hover:text-rm-ink">Yomimaru</Link></li>
+              <li><Link href="/products/yomitabi" className="transition-colors hover:text-rm-ink">Yomitabi</Link></li>
+              <li><Link href="/products/tangence" className="transition-colors hover:text-rm-ink">Tangence</Link></li>
+              <li><Link href="/about" className="transition-colors hover:text-rm-ink">About and contact</Link></li>
+              <li><a href="/?view=3d" className="transition-colors hover:text-rm-ink">3D experience</a></li>
+            </ul>
+
+            <p className="mt-7 font-display text-xs font-semibold text-rm-ink">Legal</p>
+            <ul className="mt-3 space-y-2 text-rm-ink-secondary">
+              {LEGAL_SLUGS.map((slug) => (
+                <li key={slug}>
+                  <Link href={`/legal/${slug}`} className="transition-colors hover:text-rm-ink">
+                    {LEGAL_TITLES[slug]}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <nav aria-label="Contact and profiles" className="text-sm">
+            <p className="font-display text-xs font-semibold text-rm-ink">Contact</p>
+            <ul className="mt-3 space-y-2.5 text-rm-ink-secondary">
+              <li>
+                <a href={`mailto:${ORG.email}`} className="inline-flex items-center gap-2 transition-colors hover:text-rm-ink">
+                  <SocialIcon platform="email" size={14} className="text-rm-ink-muted" />
+                  <span>{ORG.email}</span>
+                </a>
+              </li>
+              <li>
+                <a href={`mailto:${ORG.supportEmail}`} className="inline-flex items-center gap-2 transition-colors hover:text-rm-ink">
+                  <SocialIcon platform="email" size={14} className="text-rm-ink-muted" />
+                  <span>{ORG.supportEmail}</span>
+                </a>
+              </li>
+            </ul>
+
+            <p className="mt-7 font-display text-xs font-semibold text-rm-ink">Elsewhere</p>
+            <ul className="mt-3 space-y-2.5 text-rm-ink-secondary">
+              <li>
+                <a href="https://x.com/redmoonsystems" rel="me noopener" className="inline-flex items-center gap-2 transition-colors hover:text-rm-ink">
+                  <SocialIcon platform="x" size={14} className="text-rm-ink-muted" />
+                  <span>X</span>
+                </a>
+              </li>
+              <li>
+                <a href="https://www.linkedin.com/company/redmoon-systems/" rel="me noopener" className="inline-flex items-center gap-2 transition-colors hover:text-rm-ink">
+                  <SocialIcon platform="linkedin" size={14} className="text-rm-ink-muted" />
+                  <span>LinkedIn</span>
+                </a>
+              </li>
+              <li>
+                <a href="https://www.crunchbase.com/organization/redmoon" rel="noopener" className="inline-flex items-center gap-2 transition-colors hover:text-rm-ink">
+                  <SocialIcon platform="crunchbase" size={14} className="text-rm-ink-muted" />
+                  <span>Crunchbase</span>
+                </a>
+              </li>
+              <li>
+                <a href={ORG.sourceRepo} rel="noopener" className="inline-flex items-center gap-2 transition-colors hover:text-rm-ink">
+                  <SocialIcon platform="github" size={14} className="text-rm-ink-muted" />
+                  <span>GitHub</span>
+                </a>
+              </li>
+            </ul>
+
+            <p className="mt-7 text-xs text-rm-ink-muted">
+              Founded by{" "}
+              <Link href="/about" className="text-rm-ink-secondary transition-colors hover:text-rm-ink">
+                {FOUNDER.name}
+              </Link>
+              .
+            </p>
+          </nav>
         </div>
 
-        <nav aria-label="Site" className="text-sm">
-          <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-orbital-grey/60">Site</p>
-          <ul className="space-y-2">
-            <li><Link href="/" className="text-hud-silver/80 hover:text-white">Home</Link></li>
-            <li><Link href="/products" className="text-hud-silver/80 hover:text-white">Products</Link></li>
-            <li><Link href="/products/yomimaru" className="text-hud-silver/80 hover:text-white">Yomimaru</Link></li>
-            <li><Link href="/products/yomitabi" className="text-hud-silver/80 hover:text-white">Yomitabi</Link></li>
-            <li><Link href="/products/tangence" className="text-hud-silver/80 hover:text-white">Tangence</Link></li>
-            <li><Link href="/about" className="text-hud-silver/80 hover:text-white">About and contact</Link></li>
-            <li><a href="/?view=3d" className="text-hud-silver/80 hover:text-white">3D experience</a></li>
-          </ul>
-          <p className="mb-3 mt-6 font-mono text-[10px] uppercase tracking-[0.2em] text-orbital-grey/60">Legal</p>
-          <ul className="space-y-2">
-            {LEGAL_SLUGS.map((slug) => (
-              <li key={slug}>
-                <Link href={`/legal/${slug}`} className="text-hud-silver/80 hover:text-white">
-                  {LEGAL_TITLES[slug]}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <nav aria-label="Contact and profiles" className="text-sm">
-          <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-orbital-grey/60">Contact</p>
-          <ul className="space-y-2">
-            <li><a href={`mailto:${ORG.email}`} className="text-hud-silver/80 hover:text-white">{ORG.email}</a></li>
-            <li><a href={`mailto:${ORG.supportEmail}`} className="text-hud-silver/80 hover:text-white">{ORG.supportEmail}</a></li>
-          </ul>
-          <p className="mb-3 mt-6 font-mono text-[10px] uppercase tracking-[0.2em] text-orbital-grey/60">Redmoon elsewhere</p>
-          <ul className="space-y-2">
-            <li><a href="https://x.com/redmoonsystems" rel="me noopener" className="text-hud-silver/80 hover:text-white">X (Twitter)</a></li>
-            <li><a href="https://www.linkedin.com/company/redmoon-systems/" rel="me noopener" className="text-hud-silver/80 hover:text-white">LinkedIn</a></li>
-            <li><a href="https://www.crunchbase.com/organization/redmoon" rel="noopener" className="text-hud-silver/80 hover:text-white">Crunchbase</a></li>
-            <li><a href={ORG.sourceRepo} rel="noopener" className="text-hud-silver/80 hover:text-white">This site on GitHub</a></li>
-          </ul>
-          <p className="mt-6 text-xs text-orbital-grey/70">
-            Founded by <Link href="/about" className="text-hud-silver/80 hover:text-white">{FOUNDER.name}</Link>.
-          </p>
-        </nav>
-      </div>
-      <div className="border-t border-white/5 py-4 text-center font-mono text-[10px] tracking-wider text-orbital-grey/50">
-        © {new Date().getFullYear()} {ORG.legalName}
+        <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-rm-border-subtle pt-6 text-xs text-rm-ink-muted">
+          <span className="tabular-nums">
+            © {new Date().getFullYear()} {ORG.legalName}
+          </span>
+          <Link href="/design-system" className="transition-colors hover:text-rm-ink">
+            Design system
+          </Link>
+        </div>
       </div>
     </footer>
   );

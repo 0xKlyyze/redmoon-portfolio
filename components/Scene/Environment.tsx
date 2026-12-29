@@ -3,8 +3,8 @@
 import { Environment, Lightformer } from "@react-three/drei";
 import Starfield from "./Starfield";
 
-/** Background and fog color, before tone mapping. */
-export const SCENE_BLACK = "#1a191a";
+/** Background and fog color, before tone mapping (ACES maps #171719 -> #08080A). */
+export const SCENE_BLACK = "#171719";
 
 /**
  * Sky and ambient light. The two lights that shape the asteroids live

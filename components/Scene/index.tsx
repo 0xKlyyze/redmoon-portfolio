@@ -15,7 +15,7 @@ export default function Scene() {
     const cameraFov = isMobile ? 55 : 50; // Slightly wider FOV on mobile to see more
 
     return (
-        <div className="canvas-container bg-deep-void">
+        <div className="canvas-container bg-rm-canvas">
             <Canvas
                 camera={{
                     position: cameraPosition,
@@ -38,7 +38,7 @@ export default function Scene() {
                 className="h-full w-full"
                 frameloop="always"      // Use "always" instead of "demand" for consistent rendering
             >
-                {/* Tone maps to the page's #0A0A0A, so the canvas and the UI over it share one black */}
+                {/* Tone maps to the page's #08080A, so the canvas and the UI over it share one obsidian ground */}
                 <color attach="background" args={[SCENE_BLACK]} />
                 <Suspense fallback={null}>
                     <SceneContent />
