@@ -1,557 +1,409 @@
 "use client";
 
-import React, { useCallback, useState, useRef, useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo } from "react";
 import { useAppStore } from "@/store/useAppStore";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
-import * as Icons from 'lucide-react';
-import useEmblaCarousel from 'embla-carousel-react';
-import Autoplay from 'embla-carousel-autoplay';
+import * as Icons from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import {
+    ActionLink,
+    FolioPlate,
+    LunarStatus,
+    PricingTier,
+    SectionHeading,
+    SocialGlyph,
+    SpecTag,
+} from "@/components/ds";
 
-// Pricing formatter. Two fraction digits, not zero: plans are priced at .99 and
-// rounding rendered $19.99 as "$20".
-const formatPrice = (price: number, currency: string) => {
-    return new Intl.NumberFormat('en-US', {
-        style: 'currency',
-        currency: currency,
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-    }).format(price);
-};
-
-const getBillingLabel = (cycle: string) => {
-    switch (cycle) {
-        case 'monthly': return '/mo';
-        case 'yearly': return '/yr';
-        case 'one-time': return ' once';
-        case 'free': return '';
-        default: return '';
+/**
+ * Resolves a Lucide icon name from Firestore safely without ever rendering Sparkles.
+ * Bare monochrome rendering only (zero tinted square tiles).
+ */
+function resolveFeatureIcon(iconName?: string): LucideIcon {
+    if (!iconName || iconName.toLowerCase() === "sparkles") {
+        return Icons.Compass;
     }
-};
-
-// Animation variants
-const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-        opacity: 1,
-        transition: { staggerChildren: 0.05, delayChildren: 0.1 }
+    const candidate = (Icons as unknown as Record<string, unknown>)[iconName];
+    if (typeof candidate === "function" || (typeof candidate === "object" && candidate !== null)) {
+        return candidate as LucideIcon;
     }
-};
-
-const itemVariants = {
-    hidden: { opacity: 0, y: 10 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: [0.16, 1, 0.3, 1] } }
-};
-
-// Mobile animation variants (slide up from bottom)
-const mobileVariants = {
-    hidden: { y: "100%", opacity: 0 },
-    visible: { y: 0, opacity: 1 },
-    exit: { y: "100%", opacity: 0 }
-};
-
-// Feature card component with smart truncation detection
-function FeatureCard({ feature, color }: { feature: any; color: string }) {
-    const [isExpanded, setIsExpanded] = useState(false);
-    const [isTruncated, setIsTruncated] = useState(false);
-    const textRef = useRef<HTMLParagraphElement>(null);
-
-    // @ts-ignore
-    const IconComponent = Icons[feature.icon] || Icons.Star;
-
-    // Detect if text is actually truncated by comparing scrollHeight to clientHeight
-    useEffect(() => {
-        const checkTruncation = () => {
-            if (textRef.current) {
-                const element = textRef.current;
-                setIsTruncated(element.scrollHeight > element.clientHeight);
-            }
-        };
-
-        checkTruncation();
-        window.addEventListener('resize', checkTruncation);
-        return () => window.removeEventListener('resize', checkTruncation);
-    }, [feature.description]);
-
-    return (
-        <div
-            className="h-full p-3 md:p-4 rounded-xl md:rounded-2xl bg-white/[0.02] border border-white/[0.04] hover:bg-white/[0.04] transition-all duration-300 group flex flex-col gap-2"
-            style={{
-                boxShadow: '0 4px 20px -5px rgba(0,0,0,0.2)'
-            }}
-        >
-            <div
-                className="w-7 h-7 md:w-9 md:h-9 rounded-lg flex items-center justify-center shrink-0 transition-all duration-300"
-                style={{
-                    backgroundColor: `${color}15`,
-                    color: color
-                }}
-            >
-                <IconComponent className="w-3.5 h-3.5 md:w-4 md:h-4 drop-shadow-[0_0_8px_rgba(255,255,255,0.2)]" />
-            </div>
-            <div className="flex-1 flex flex-col">
-                <h5 className="text-white font-bold text-[11px] md:text-xs mb-0.5 line-clamp-1 group-hover:text-white/90">{feature.name}</h5>
-                <p
-                    ref={textRef}
-                    className={`text-white/50 text-[10px] md:text-[11px] leading-relaxed flex-1 ${!isExpanded ? 'line-clamp-3' : ''}`}
-                >
-                    {feature.description}
-                </p>
-                {isTruncated && (
-                    <button
-                        onClick={() => setIsExpanded(!isExpanded)}
-                        className="mt-1 text-[9px] text-tech-blue hover:text-tech-blue/80 transition-colors flex items-center gap-0.5 self-start"
-                    >
-                        {isExpanded ? 'Less' : 'More'}
-                        {isExpanded ? <Icons.ChevronUp className="w-2.5 h-2.5" /> : <Icons.ChevronDown className="w-2.5 h-2.5" />}
-                    </button>
-                )}
-            </div>
-        </div>
-    );
+    return Icons.Layers;
 }
 
+/**
+ * Horizon Specimen Folio — our architectural alternative to a generic full-height
+ * right-side sidebar. Composes cleanly along the lower horizon beneath the focused
+ * 3D asteroid (`desktop: { u: 0.5, v: 0.27 }`, `mobile: { u: 0.5, v: 0.21 }`) so
+ * the orbital sculpture and product specification read as one cohesive plate.
+ */
 export default function HUD() {
     const activeAsteroid = useAppStore((state) => state.activeAsteroid);
     const asteroids = useAppStore((state) => state.asteroids);
     const setActiveAsteroid = useAppStore((state) => state.setActiveAsteroid);
 
-    // State for expanded tagline
-    const [isTaglineExpanded, setIsTaglineExpanded] = useState(false);
-    const taglineRef = useRef<HTMLParagraphElement>(null);
-    const [isTaglineTruncated, setIsTaglineTruncated] = useState(false);
+    const activeIndex = useMemo(
+        () => asteroids.findIndex((a) => a.id === activeAsteroid),
+        [asteroids, activeAsteroid],
+    );
+    const data = activeIndex >= 0 ? asteroids[activeIndex] : undefined;
 
-    // Embla Carousel hook
-    const [emblaRef, emblaApi] = useEmblaCarousel({ align: 'start', loop: true, dragFree: true }, [Autoplay({ delay: 5000, stopOnInteraction: false })]);
+    const handleStep = useCallback(
+        (delta: -1 | 1) => {
+            if (asteroids.length < 2 || activeIndex < 0) return;
+            const nextIndex = (activeIndex + delta + asteroids.length) % asteroids.length;
+            setActiveAsteroid(asteroids[nextIndex].id);
+        },
+        [asteroids, activeIndex, setActiveAsteroid],
+    );
 
-    const scrollPrev = useCallback(() => {
-        if (emblaApi) emblaApi.scrollPrev();
-    }, [emblaApi]);
-
-    const scrollNext = useCallback(() => {
-        if (emblaApi) emblaApi.scrollNext();
-    }, [emblaApi]);
-
-    const data = asteroids.find((a) => a.id === activeAsteroid);
-
-    // Detect if we're on mobile (for animation variant selection)
-    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-
-    // Detect if tagline is truncated
+    // Keyboard navigation while a product folio is open: Esc closes, Left/Right steps orbits
     useEffect(() => {
-        const checkTruncation = () => {
-            if (taglineRef.current) {
-                const element = taglineRef.current;
-                setIsTaglineTruncated(element.scrollHeight > element.clientHeight);
+        if (!data) return;
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === "Escape") {
+                setActiveAsteroid(null);
+            } else if (e.key === "ArrowRight") {
+                handleStep(1);
+            } else if (e.key === "ArrowLeft") {
+                handleStep(-1);
             }
         };
+        window.addEventListener("keydown", onKeyDown);
+        return () => window.removeEventListener("keydown", onKeyDown);
+    }, [data, handleStep, setActiveAsteroid]);
 
-        checkTruncation();
-        window.addEventListener('resize', checkTruncation);
-        return () => window.removeEventListener('resize', checkTruncation);
-    }, [data?.tagline]);
+    const features = data?.metadata.features ?? [];
+    const pricingPlans = data?.pricingPlans ?? [];
+    const links = data?.metadata.links;
+
+    const socialEntries = useMemo(() => {
+        if (!links) return [];
+        const entries: { key: string; label: string; href: string; platform: string; external?: boolean }[] = [];
+        if (links.twitter) entries.push({ key: "x", label: "X", href: links.twitter, platform: "x", external: true });
+        if (links.githubUrl) entries.push({ key: "github", label: "GitHub", href: links.githubUrl, platform: "github", external: true });
+        if (links.discord) entries.push({ key: "discord", label: "Discord", href: links.discord, platform: "discord", external: true });
+        if (links.docsUrl) entries.push({ key: "docs", label: "Docs", href: links.docsUrl, platform: "docs", external: true });
+        if (links.supportEmail) {
+            entries.push({
+                key: "email",
+                label: "Support",
+                href: `mailto:${links.supportEmail}`,
+                platform: "email",
+                external: false,
+            });
+        }
+        return entries;
+    }, [links]);
+
+    const hasRightColumnExtras = Boolean(
+        links?.forgeDashboardUrl || pricingPlans.length > 0 || socialEntries.length > 0 || links?.liveUrl,
+    );
 
     return (
         <AnimatePresence>
             {data && (
-                <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="fixed inset-0 md:inset-auto md:right-0 md:top-0 md:h-full md:w-[480px] lg:w-[580px] z-50 flex items-end md:items-center justify-center md:justify-end pointer-events-none"
-                >
-                    {/* Mobile Backdrop */}
+                <div className="fixed inset-x-0 bottom-0 md:bottom-5 z-50 flex justify-center md:px-6 pointer-events-none">
+                    {/* Mobile scrim only — desktop keeps upper 3D canvas fully interactive */}
                     <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="absolute inset-0 bg-black/60 backdrop-blur-sm md:hidden pointer-events-auto"
+                        transition={{ duration: 0.25 }}
                         onClick={() => setActiveAsteroid(null)}
+                        className="fixed inset-0 bg-obsidian/55 md:hidden pointer-events-auto"
+                        aria-hidden="true"
                     />
 
-                    {/* Main Panel Container */}
-                    <motion.div
-                        initial={isMobile ? "hidden" : { x: "100%", opacity: 0 }}
-                        animate={isMobile ? "visible" : { x: 0, opacity: 1 }}
-                        exit={isMobile ? "exit" : { x: "100%", opacity: 0 }}
-                        variants={isMobile ? mobileVariants : undefined}
-                        transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                        className="pointer-events-auto w-full md:w-full h-[92vh] md:h-full max-h-full glass-panel-premium rounded-t-3xl md:rounded-l-3xl md:rounded-tr-none overflow-hidden flex flex-col relative"
-                        style={{
-                            borderColor: `${data.visualAsset.color}20`,
-                            boxShadow: `0 -20px 100px -20px ${data.visualAsset.color}15, -20px 0 100px -20px ${data.visualAsset.color}15`
-                        }}
+                    <motion.section
+                        aria-label={`${data.name} product folio`}
+                        initial={{ opacity: 0, y: 28 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: 24 }}
+                        transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
+                        className="relative z-10 w-full md:max-w-[1040px] pointer-events-auto"
                     >
-                        {/* Mobile Drag Indicator */}
-                        <div className="md:hidden flex justify-center pt-3 pb-1">
-                            <div className="drag-indicator" />
-                        </div>
-
-                        {/* Dynamic Background Gradient */}
-                        <div
-                            className="absolute inset-0 pointer-events-none z-0 opacity-20"
-                            style={{
-                                background: `radial-gradient(circle at top right, ${data.visualAsset.color}, transparent 60%)`
-                            }}
-                        />
-
-                        {/* Top Gradient Border - Hidden on mobile (we have drag indicator instead) */}
-                        <div
-                            className="hidden md:block h-1 w-full relative z-10"
-                            style={{ background: `linear-gradient(90deg, ${data.visualAsset.color}, transparent)` }}
-                        />
-
-                        {/* Header Section */}
-                        <motion.div
-                            className="relative p-4 md:p-6 lg:p-8 border-b border-white/[0.06] z-10"
-                            variants={containerVariants}
-                            initial="hidden"
-                            animate="visible"
+                        <FolioPlate
+                            chamfer="lg"
+                            surface="scrim"
+                            className="shadow-folio"
+                            innerClassName="flex flex-col max-h-[64vh] md:max-h-[48vh]"
                         >
-                            <div className="flex justify-between items-start gap-3 md:gap-4">
-                                <div className="flex items-center gap-3 md:gap-4 lg:gap-5 min-w-0 flex-1">
-                                    {/* Logo with Glow */}
-                                    <div
-                                        className="relative w-12 h-12 md:w-16 md:h-16 rounded-xl md:rounded-2xl flex items-center justify-center p-2 md:p-3 overflow-hidden shadow-[0_0_30px_-5px_rgba(0,0,0,0.5)] shrink-0"
-                                        style={{
-                                            background: `linear-gradient(135deg, ${data.visualAsset.color}20, ${data.visualAsset.color}05)`,
-                                            border: `1px solid ${data.visualAsset.color}40`
-                                        }}
-                                    >
-                                        <Image
-                                            src={data.visualAsset.logo}
-                                            alt={data.name}
-                                            width={48}
-                                            height={48}
-                                            className="w-full h-full object-contain drop-shadow-[0_0_10px_rgba(255,255,255,0.3)]"
-                                        />
-                                    </div>
-
-                                    {/* Title & Status */}
-                                    <div className="min-w-0 flex-1">
-                                        <div className="flex items-center gap-2 md:gap-3 mb-1 flex-wrap">
-                                            <h1 className="font-orbitron text-xl md:text-2xl lg:text-3xl font-bold text-white tracking-wide drop-shadow-lg truncate">
-                                                {data.name}
-                                            </h1>
-                                            <span
-                                                className="px-2 py-0.5 rounded text-[9px] md:text-[10px] uppercase font-bold tracking-widest border shrink-0"
-                                                style={{
-                                                    borderColor: `${data.visualAsset.color}50`,
-                                                    color: data.visualAsset.color,
-                                                    backgroundColor: `${data.visualAsset.color}10`,
-                                                    boxShadow: `0 0 10px ${data.visualAsset.color}10`
-                                                }}
-                                            >
-                                                {data.status}
-                                            </span>
-                                        </div>
-                                        {/* Tagline with smart truncation */}
-                                        <div>
-                                            <p
-                                                ref={taglineRef}
-                                                className={`text-sm md:text-base text-white/70 font-light leading-relaxed ${!isTaglineExpanded ? 'line-clamp-2' : ''}`}
-                                            >
-                                                {data.tagline}
-                                            </p>
-                                            {isTaglineTruncated && (
-                                                <button
-                                                    onClick={() => setIsTaglineExpanded(!isTaglineExpanded)}
-                                                    className="mt-1 text-[10px] md:text-xs text-tech-blue hover:text-tech-blue/80 transition-colors flex items-center gap-0.5"
-                                                >
-                                                    {isTaglineExpanded ? 'Less' : 'More'}
-                                                    {isTaglineExpanded ? <Icons.ChevronUp className="w-3 h-3" /> : <Icons.ChevronDown className="w-3 h-3" />}
-                                                </button>
-                                            )}
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Close button - Larger on mobile for better touch target */}
-                                <button
-                                    onClick={() => setActiveAsteroid(null)}
-                                    className="p-2 md:p-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-white/40 hover:text-white transition-all duration-200 border border-transparent hover:border-white/10 touch-target shrink-0"
-                                >
-                                    <Icons.X className="w-5 h-5 md:w-5 md:h-5" />
-                                </button>
-                            </div>
-                        </motion.div>
-
-                        {/* Scrollable Content */}
-                        <motion.div
-                            className="flex-1 overflow-y-auto custom-scrollbar hide-scrollbar-mobile p-4 md:p-6 lg:p-8 space-y-5 md:space-y-8 relative z-10"
-                            variants={containerVariants}
-                            initial="hidden"
-                            animate="visible"
-                        >
-                            {/* Tangence public roadmap CTA (field keeps its Forge-era name: Firestore data) */}
-                            {data.metadata.links.forgeDashboardUrl && (
-                                <motion.a
-                                    variants={itemVariants}
-                                    href={data.metadata.links.forgeDashboardUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="group block relative rounded-xl md:rounded-2xl overflow-hidden hover-lift touch-active shadow-[0_10px_40px_-10px_rgba(0,0,0,0.5)]"
-                                    style={{
-                                        border: `1px solid ${data.visualAsset.color}30`
-                                    }}
-                                >
-                                    <div className="absolute inset-0 bg-[#0B0C15]" />
-                                    <div
-                                        className="absolute inset-0 opacity-20"
-                                        style={{ background: `linear-gradient(45deg, ${data.visualAsset.color}, transparent)` }}
+                            {/* Top Specimen Rail: Identity + Inline Orbital Product Switcher + Close */}
+                            <div className="flex flex-wrap items-center justify-between gap-3 px-5 md:px-7 py-4 border-b border-[var(--rm-rule)]">
+                                <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                                    {/* Bare product emblem — zero square tile */}
+                                    <Image
+                                        src={data.visualAsset.logo}
+                                        alt=""
+                                        width={28}
+                                        height={28}
+                                        className="w-7 h-7 object-contain shrink-0"
                                     />
 
-                                    <div className="relative z-10 p-4 md:p-5 flex items-center justify-between">
-                                        <div className="flex items-center gap-3 md:gap-4">
-                                            <div className="w-10 h-10 md:w-12 md:h-12 rounded-lg md:rounded-xl bg-white/5 flex items-center justify-center border border-white/10 group-hover:bg-white/10 transition-colors">
-                                                <Image src="/logos/tangence-mark.svg" alt="Tangence" width={28} height={28} className="w-6 h-6 md:w-7 md:h-7" />
-                                            </div>
-                                            <div>
-                                                <h3 className="text-white font-bold font-orbitron text-base md:text-lg group-hover:text-tech-blue transition-colors">Tangence Roadmap</h3>
-                                                <p className="text-white/50 text-[10px] md:text-xs mt-0.5 font-mono">View the public roadmap</p>
-                                            </div>
+                                    <div className="min-w-0">
+                                        <div className="flex items-center gap-3 flex-wrap">
+                                            {/* Uses <h2> so "/" maintains exact 1 <h1> in SemanticLanding */}
+                                            <h2 className="font-display text-lg md:text-xl font-semibold tracking-[-0.02em] text-chalk truncate">
+                                                {data.name}
+                                            </h2>
+                                            <LunarStatus status={data.status} />
                                         </div>
-                                        <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-white/10 transition-all border border-white/5 group-hover:border-white/20">
-                                            <Icons.ArrowRight className="w-4 h-4 md:w-5 md:h-5 text-white/70 group-hover:text-white" />
-                                        </div>
+                                        <p className="text-xs md:text-sm text-chalk-muted truncate mt-0.5">
+                                            {data.tagline}
+                                        </p>
                                     </div>
-                                </motion.a>
-                            )}
-
-                            {/* Description & Tech - Full description, no truncation */}
-                            <motion.div variants={itemVariants} className="space-y-2 md:space-y-3">
-                                <h4 className="text-[10px] md:text-[11px] font-mono text-white/30 uppercase tracking-[0.2em] flex items-center gap-2">
-                                    <span className="w-6 md:w-8 h-[1px] bg-white/10"></span>
-                                    About Project
-                                </h4>
-                                <p className="text-sm md:text-base text-white/70 leading-relaxed font-light">
-                                    {data.metadata.description}
-                                </p>
-
-                                <div className="flex flex-wrap gap-1.5 md:gap-2 pt-1">
-                                    {data.metadata.techStack.map((tech) => (
-                                        <span
-                                            key={tech}
-                                            className="px-2 md:px-3 py-0.5 md:py-1 bg-white/5 border border-white/10 rounded-full text-[10px] md:text-[11px] text-white/60 font-mono hover:bg-white/10 hover:text-white transition-colors"
-                                        >
-                                            {tech}
-                                        </span>
-                                    ))}
                                 </div>
-                            </motion.div>
 
-                            {/* Horizontal Feature Carousel */}
-                            {data.metadata.features && data.metadata.features.length > 0 && (
-                                <motion.div variants={itemVariants} className="space-y-2 md:space-y-3">
-                                    <div className="flex items-center justify-between">
-                                        <h4 className="text-[10px] md:text-[11px] font-mono text-white/30 uppercase tracking-[0.2em] flex items-center gap-2">
-                                            <span className="w-6 md:w-8 h-[1px] bg-white/10"></span>
-                                            Key Features
-                                        </h4>
-                                        <div className="flex gap-1.5 md:gap-2">
+                                {/* Expressive Orbital Switcher + Close */}
+                                <div className="flex items-center gap-2 shrink-0">
+                                    {asteroids.length > 1 && (
+                                        <div className="hidden lg:flex items-center gap-1 p-1 rounded-[4px] bg-obsidian border border-[var(--rm-rule)]">
+                                            {asteroids.map((item) => {
+                                                const selected = item.id === data.id;
+                                                return (
+                                                    <button
+                                                        key={item.id}
+                                                        type="button"
+                                                        onClick={() => setActiveAsteroid(item.id)}
+                                                        aria-current={selected ? "true" : undefined}
+                                                        className={`relative px-2.5 py-1 rounded-[3px] text-xs font-medium transition-colors duration-200 ${
+                                                            selected
+                                                                ? "text-obsidian"
+                                                                : "text-chalk-muted hover:text-chalk"
+                                                        }`}
+                                                    >
+                                                        {selected && (
+                                                            <motion.span
+                                                                layoutId="hud-orbit-switcher"
+                                                                className="absolute inset-0 rounded-[3px] bg-chalk"
+                                                                transition={{ type: "spring", stiffness: 460, damping: 36 }}
+                                                                aria-hidden="true"
+                                                            />
+                                                        )}
+                                                        <span className="relative z-10">{item.name}</span>
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+
+                                    {asteroids.length > 1 && (
+                                        <div className="flex lg:hidden items-center gap-1">
                                             <button
-                                                onClick={scrollPrev}
-                                                className="p-1.5 md:p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white/50 hover:text-white transition-all border border-transparent hover:border-white/10 touch-target"
+                                                type="button"
+                                                onClick={() => handleStep(-1)}
+                                                aria-label="Previous orbiting product"
+                                                className="inline-flex items-center justify-center w-9 h-9 rounded-[3px] bg-penumbra border border-[var(--rm-rule)] text-chalk-muted hover:text-chalk hover:border-[var(--rm-rule-strong)] transition-colors"
                                             >
-                                                <Icons.ChevronLeft className="w-4 h-4" />
+                                                <Icons.ArrowLeft className="w-4 h-4" />
                                             </button>
                                             <button
-                                                onClick={scrollNext}
-                                                className="p-1.5 md:p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white/50 hover:text-white transition-all border border-transparent hover:border-white/10 touch-target"
+                                                type="button"
+                                                onClick={() => handleStep(1)}
+                                                aria-label="Next orbiting product"
+                                                className="inline-flex items-center justify-center w-9 h-9 rounded-[3px] bg-penumbra border border-[var(--rm-rule)] text-chalk-muted hover:text-chalk hover:border-[var(--rm-rule-strong)] transition-colors"
                                             >
-                                                <Icons.ChevronRight className="w-4 h-4" />
+                                                <Icons.ArrowRight className="w-4 h-4" />
                                             </button>
                                         </div>
-                                    </div>
+                                    )}
 
-                                    <div className="overflow-hidden -mx-2 px-2 pb-2" ref={emblaRef}>
-                                        <div className="flex gap-2.5 md:gap-3">
-                                            {data.metadata.features.map((feature: any, i: number) => (
-                                                <div key={i} className="flex-[0_0_180px] md:flex-[0_0_220px] min-w-0">
-                                                    <FeatureCard feature={feature} color={data.visualAsset.color} />
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                </motion.div>
-                            )}
-
-                            {/* Pricing Plans */}
-                            {data.pricingPlans && data.pricingPlans.length > 0 && (
-                                <motion.div variants={itemVariants} className="space-y-2 md:space-y-3">
-                                    <h4 className="text-[10px] md:text-[11px] font-mono text-white/30 uppercase tracking-[0.2em] flex items-center gap-2">
-                                        <span className="w-6 md:w-8 h-[1px] bg-white/10"></span>
-                                        Access Plans
-                                    </h4>
-
-                                    <div className="space-y-2 md:space-y-3">
-                                        {data.pricingPlans.map((plan, i) => (
-                                            <PricingCard key={i} plan={plan} color={data.visualAsset.color} />
-                                        ))}
-                                    </div>
-                                </motion.div>
-                            )}
-
-                            {/* Social Links */}
-                            <motion.div variants={itemVariants} className="pt-1 pb-4 md:pb-6">
-                                <h4 className="text-[10px] md:text-[11px] font-mono text-white/30 uppercase tracking-[0.2em] flex items-center gap-2 mb-3">
-                                    <span className="w-6 md:w-8 h-[1px] bg-white/10"></span>
-                                    Connect
-                                </h4>
-                                <div className="flex flex-wrap gap-2">
-                                    {data.metadata.links.twitter && (
-                                        <a href={data.metadata.links.twitter} target="_blank" rel="noopener noreferrer"
-                                            className="p-2.5 md:p-3 bg-white/[0.03] border border-white/[0.06] rounded-xl hover:bg-[#1DA1F2]/10 hover:border-[#1DA1F2]/40 hover:text-[#1DA1F2] transition-all text-white/40 group touch-target touch-active">
-                                            <Icons.Twitter className="w-4 h-4 md:w-5 md:h-5 group-hover:scale-110 transition-transform" />
-                                        </a>
-                                    )}
-                                    {data.metadata.links.githubUrl && (
-                                        <a href={data.metadata.links.githubUrl} target="_blank" rel="noopener noreferrer"
-                                            className="p-2.5 md:p-3 bg-white/[0.03] border border-white/[0.06] rounded-xl hover:bg-white/10 hover:border-white/30 hover:text-white transition-all text-white/40 group touch-target touch-active">
-                                            <Icons.Github className="w-4 h-4 md:w-5 md:h-5 group-hover:scale-110 transition-transform" />
-                                        </a>
-                                    )}
-                                    {data.metadata.links.discord && (
-                                        <a href={data.metadata.links.discord} target="_blank" rel="noopener noreferrer"
-                                            className="p-2.5 md:p-3 bg-white/[0.03] border border-white/[0.06] rounded-xl hover:bg-[#5865F2]/10 hover:border-[#5865F2]/40 hover:text-[#5865F2] transition-all text-white/40 group touch-target touch-active">
-                                            <Icons.MessageCircle className="w-4 h-4 md:w-5 md:h-5 group-hover:scale-110 transition-transform" />
-                                        </a>
-                                    )}
-                                    {data.metadata.links.supportEmail && (
-                                        <a href={`mailto:${data.metadata.links.supportEmail}`}
-                                            className="p-2.5 md:p-3 bg-white/[0.03] border border-white/[0.06] rounded-xl hover:bg-white/10 hover:border-white/30 hover:text-white transition-all text-white/40 group touch-target touch-active">
-                                            <Icons.Mail className="w-4 h-4 md:w-5 md:h-5 group-hover:scale-110 transition-transform" />
-                                        </a>
-                                    )}
-                                    {data.metadata.links.docsUrl && (
-                                        <a href={data.metadata.links.docsUrl} target="_blank" rel="noopener noreferrer"
-                                            className="flex items-center gap-2 px-3 md:px-4 py-2.5 md:py-3 bg-white/[0.03] border border-white/[0.06] rounded-xl hover:bg-white/10 hover:border-white/30 text-white/40 hover:text-white transition-all text-[10px] md:text-xs font-medium group touch-active">
-                                            <Icons.BookOpen className="w-3.5 h-3.5 md:w-4 md:h-4 group-hover:scale-110 transition-transform" />
-                                            <span>Documentation</span>
-                                        </a>
-                                    )}
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveAsteroid(null)}
+                                        aria-label="Close product folio"
+                                        className="inline-flex items-center justify-center w-9 h-9 rounded-[3px] bg-penumbra border border-[var(--rm-rule)] text-chalk-muted hover:text-chalk hover:border-[var(--rm-rule-strong)] transition-colors"
+                                    >
+                                        <Icons.X className="w-4 h-4" />
+                                    </button>
                                 </div>
-                            </motion.div>
-                        </motion.div>
+                            </div>
 
-                        {/* Sticky Action Footer */}
-                        {data.metadata.links.liveUrl && (
-                            <motion.div
-                                className="p-4 md:p-6 border-t border-white/[0.06] bg-black/40 backdrop-blur-xl relative z-20 safe-area-bottom"
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 0.3, duration: 0.4 }}
-                            >
-
-                                <a
-                                    href={data.metadata.links.liveUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="w-full py-3.5 md:py-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all hover:scale-[1.02] active:scale-[0.98] shadow-lg relative overflow-hidden group touch-active"
-                                    style={{
-                                        backgroundColor: data.visualAsset.color,
-                                        color: '#000',
-                                        boxShadow: `0 0 30px -5px ${data.visualAsset.color}40`
-                                    }}
+                            {/* Two-Zone Horizontal Folio Body */}
+                            <AnimatePresence mode="wait">
+                                <motion.div
+                                    key={data.id}
+                                    initial={{ opacity: 0, y: 6 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0, y: -4 }}
+                                    transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                                    className="flex-1 overflow-y-auto custom-scrollbar px-5 md:px-7 py-5 md:py-6"
                                 >
-                                    <span className="relative z-10 flex items-center gap-2">
-                                        {data.metadata.links.liveLabel || "Launch Application"}
-                                        <Icons.ExternalLink className="w-4 h-4" />
-                                    </span>
-                                    <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
-                                </a>
-                            </motion.div>
-                        )}
-                    </motion.div>
-                </motion.div>
+                                    <div
+                                        className={`grid grid-cols-1 ${
+                                            hasRightColumnExtras ? "lg:grid-cols-[1.22fr_0.78fr]" : ""
+                                        } gap-6 lg:gap-8 items-start`}
+                                    >
+                                        {/* Left Zone: Overview, Tech Stack, Capabilities */}
+                                        <div className="space-y-6 min-w-0">
+                                            <div>
+                                                <p className="text-sm md:text-[15px] leading-[1.65] text-chalk-muted max-w-[65ch]">
+                                                    {data.metadata.description}
+                                                </p>
+
+                                                {(data.metadata.techStack ?? []).length > 0 && (
+                                                    <div className="mt-4 flex flex-wrap gap-2">
+                                                        {(data.metadata.techStack ?? []).map((tech) => (
+                                                            <SpecTag key={tech} name={tech} />
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {features.length > 0 && (
+                                                <div className="space-y-3.5">
+                                                    <SectionHeading
+                                                        size="compact"
+                                                        title="Capabilities"
+                                                        note={`${features.length} highlights`}
+                                                    />
+                                                    <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+                                                        {features.map((feature, idx) => {
+                                                            const FeatureIcon = resolveFeatureIcon(feature.icon);
+                                                            return (
+                                                                <li key={idx} className="min-w-0">
+                                                                    <div className="flex items-center gap-2 text-chalk">
+                                                                        <FeatureIcon
+                                                                            className="w-3.5 h-3.5 text-chalk-quiet shrink-0"
+                                                                            aria-hidden="true"
+                                                                        />
+                                                                        <h4 className="font-display text-xs font-semibold tracking-[-0.01em] truncate">
+                                                                            {feature.name}
+                                                                        </h4>
+                                                                    </div>
+                                                                    <p className="mt-1 text-xs leading-relaxed text-chalk-muted">
+                                                                        {feature.description}
+                                                                    </p>
+                                                                </li>
+                                                            );
+                                                        })}
+                                                    </ul>
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        {/* Right Zone: Roadmap, Pricing, Connect, Solid Primary CTA */}
+                                        {hasRightColumnExtras && (
+                                            <div className="space-y-5 min-w-0 lg:border-l lg:border-[var(--rm-rule-subtle)] lg:pl-7">
+                                                {/* Tangence public roadmap strip (preserves Firestore field name) */}
+                                                {links?.forgeDashboardUrl && (
+                                                    <a
+                                                        href={links.forgeDashboardUrl}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="group flex items-center justify-between gap-3 py-3 px-3.5 rounded-[3px] bg-penumbra border border-[var(--rm-rule)] hover:border-[var(--rm-rule-strong)] transition-colors"
+                                                    >
+                                                        <div className="flex items-center gap-3 min-w-0">
+                                                            <Image
+                                                                src="/logos/tangence-mark.svg"
+                                                                alt=""
+                                                                width={20}
+                                                                height={20}
+                                                                className="w-5 h-5 shrink-0"
+                                                            />
+                                                            <div className="min-w-0">
+                                                                <p className="font-display text-xs font-semibold text-chalk truncate">
+                                                                    Tangence Roadmap
+                                                                </p>
+                                                                <p className="text-xs text-chalk-quiet truncate">
+                                                                    View the public roadmap
+                                                                </p>
+                                                            </div>
+                                                        </div>
+                                                        <Icons.ArrowUpRight className="w-4 h-4 text-chalk-quiet group-hover:text-chalk transition-colors shrink-0" />
+                                                    </a>
+                                                )}
+
+                                                {pricingPlans.length > 0 && (
+                                                    <div className="space-y-2.5">
+                                                        <SectionHeading
+                                                            size="compact"
+                                                            title="Plans"
+                                                            note={`${pricingPlans.length} ${pricingPlans.length === 1 ? "tier" : "tiers"}`}
+                                                        />
+                                                        <div className="space-y-2.5">
+                                                            {pricingPlans.map((plan, idx) => (
+                                                                <PricingTier
+                                                                    key={idx}
+                                                                    plan={plan}
+                                                                    accentColor={data.visualAsset.color}
+                                                                    compact
+                                                                />
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                {socialEntries.length > 0 && (
+                                                    <div className="space-y-2">
+                                                        <SectionHeading size="compact" title="Links" />
+                                                        <div className="flex flex-wrap gap-x-5 gap-y-2">
+                                                            {socialEntries.map((entry) => (
+                                                                <a
+                                                                    key={entry.key}
+                                                                    href={entry.href}
+                                                                    target={entry.external ? "_blank" : undefined}
+                                                                    rel={entry.external ? "noopener noreferrer" : undefined}
+                                                                    className="inline-flex items-center gap-1.5 text-xs font-medium text-chalk-muted hover:text-chalk transition-colors py-1"
+                                                                >
+                                                                    <SocialGlyph
+                                                                        platform={entry.platform}
+                                                                        className="w-3.5 h-3.5 text-chalk-quiet"
+                                                                    />
+                                                                    <span>{entry.label}</span>
+                                                                </a>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                {/* Primary CTA (desktop inline inside right column) */}
+                                                {links?.liveUrl && (
+                                                    <div className="hidden md:block pt-1">
+                                                        <ActionLink
+                                                            href={links.liveUrl}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            variant="product"
+                                                            productColor={data.visualAsset.color}
+                                                            size="md"
+                                                            external
+                                                            trailingArrow
+                                                            className="w-full"
+                                                        >
+                                                            {links.liveLabel || "Launch application"}
+                                                        </ActionLink>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+                                </motion.div>
+                            </AnimatePresence>
+
+                            {/* Mobile Sticky Action Footer */}
+                            {links?.liveUrl && (
+                                <div className="md:hidden px-5 py-3.5 border-t border-[var(--rm-rule)] bg-obsidian safe-area-bottom">
+                                    <ActionLink
+                                        href={links.liveUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        variant="product"
+                                        productColor={data.visualAsset.color}
+                                        size="md"
+                                        external
+                                        trailingArrow
+                                        className="w-full"
+                                    >
+                                        {links.liveLabel || "Launch application"}
+                                    </ActionLink>
+                                </div>
+                            )}
+                        </FolioPlate>
+                    </motion.section>
+                </div>
             )}
         </AnimatePresence>
-    );
-}
-
-// Pricing Card Component with smart truncation
-function PricingCard({ plan, color }: { plan: any; color: string }) {
-    const [isExpanded, setIsExpanded] = useState(false);
-    const [isTruncated, setIsTruncated] = useState(false);
-    const descRef = useRef<HTMLParagraphElement>(null);
-
-    useEffect(() => {
-        const checkTruncation = () => {
-            if (descRef.current) {
-                setIsTruncated(descRef.current.scrollHeight > descRef.current.clientHeight);
-            }
-        };
-
-        checkTruncation();
-        window.addEventListener('resize', checkTruncation);
-        return () => window.removeEventListener('resize', checkTruncation);
-    }, [plan.description]);
-
-    return (
-        <div
-            className={`relative p-4 md:p-5 rounded-xl border transition-all duration-300 group ${plan.highlighted
-                ? 'bg-gradient-to-r from-white/[0.04] to-transparent'
-                : 'bg-white/[0.02]'
-                }`}
-            style={{
-                borderColor: plan.highlighted ? `${color}40` : 'rgba(255,255,255,0.05)',
-                boxShadow: plan.highlighted ? `0 0 30px -10px ${color}20` : 'none'
-            }}
-        >
-            {plan.highlighted && (
-                <div
-                    className="absolute -top-2.5 left-4 px-2.5 py-0.5 text-[8px] md:text-[9px] font-bold uppercase tracking-wider rounded-full shadow-lg"
-                    style={{
-                        backgroundColor: color,
-                        color: '#000'
-                    }}
-                >
-                    Most Popular
-                </div>
-            )}
-
-            <div className="flex items-start justify-between gap-3 md:gap-4">
-                <div className="min-w-0 flex-1">
-                    <h5 className="text-sm font-bold text-white mb-0.5">{plan.name}</h5>
-                    <p
-                        ref={descRef}
-                        className={`text-[10px] md:text-xs text-white/40 ${!isExpanded ? 'line-clamp-1' : ''}`}
-                    >
-                        {plan.description}
-                    </p>
-                    {isTruncated && (
-                        <button
-                            onClick={() => setIsExpanded(!isExpanded)}
-                            className="mt-0.5 text-[9px] text-tech-blue hover:text-tech-blue/80 transition-colors flex items-center gap-0.5"
-                        >
-                            {isExpanded ? 'Less' : 'More'}
-                            {isExpanded ? <Icons.ChevronUp className="w-2.5 h-2.5" /> : <Icons.ChevronDown className="w-2.5 h-2.5" />}
-                        </button>
-                    )}
-                </div>
-                <div className="text-right shrink-0">
-                    <div className="flex items-baseline justify-end gap-1">
-                        <span className="text-xl md:text-2xl font-bold text-white font-mono tracking-tight" style={{ textShadow: `0 0 20px ${color}40` }}>
-                            {plan.price === 0 ? 'Free' : formatPrice(plan.price, plan.currency)}
-                        </span>
-                    </div>
-                    <span className="text-[9px] md:text-[10px] text-white/30 font-mono uppercase tracking-wider">{getBillingLabel(plan.billingCycle)}</span>
-                </div>
-            </div>
-
-            <div className="flex flex-wrap gap-x-3 md:gap-x-4 gap-y-1.5 md:gap-y-2 mt-3 md:mt-4 pt-3 md:pt-4 border-t border-white/[0.04]">
-                {plan.features.slice(0, 3).map((feature: string, j: number) => (
-                    <div key={j} className="flex items-center gap-1.5 md:gap-2 text-[10px] md:text-[11px] text-white/60">
-                        <div
-                            className="w-3.5 h-3.5 md:w-4 md:h-4 rounded-full flex items-center justify-center shrink-0"
-                            style={{ backgroundColor: `${color}20` }}
-                        >
-                            <Icons.Check className="w-2 h-2 md:w-2.5 md:h-2.5" style={{ color: color }} />
-                        </div>
-                        <span>{feature}</span>
-                    </div>
-                ))}
-            </div>
-        </div>
     );
 }

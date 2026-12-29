@@ -1,24 +1,26 @@
 import type { Metadata } from "next";
-import { Orbitron, Inter, JetBrains_Mono } from "next/font/google";
+import { Syne, Schibsted_Grotesk, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import { ORG, FOUNDER, SITE_ORIGIN } from "@/lib/seo/entities";
 
-// Section 3.1: Typography Setup
-const orbitron = Orbitron({
+// Expressive Parisian-modernist display voice paired with Nordic editorial grotesk
+// and technical monospace reserved strictly for measurements, dates, and telemetry.
+const syne = Syne({
   subsets: ["latin"],
-  variable: "--font-orbitron",
+  variable: "--font-display",
   display: "swap",
 });
 
-const inter = Inter({
+const schibsted = Schibsted_Grotesk({
   subsets: ["latin"],
-  variable: "--font-inter",
+  variable: "--font-sans",
   display: "swap",
 });
 
-const jetbrains = JetBrains_Mono({
+const ibmPlexMono = IBM_Plex_Mono({
   subsets: ["latin"],
-  variable: "--font-jetbrains",
+  weight: ["400", "500"],
+  variable: "--font-mono",
   display: "swap",
 });
 
@@ -78,7 +80,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${orbitron.variable} ${inter.variable} ${jetbrains.variable} font-inter bg-deep-void antialiased`}>
+      <body
+        className={`${syne.variable} ${schibsted.variable} ${ibmPlexMono.variable} font-sans bg-obsidian text-chalk antialiased`}
+      >
         {children}
       </body>
     </html>

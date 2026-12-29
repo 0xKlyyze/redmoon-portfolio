@@ -7,6 +7,7 @@ import StatusBadge from "@/components/Site/StatusBadge";
 import { yomimaruProductGraph } from "@/lib/seo/jsonld";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { ORG, FOUNDER, YOMIMARU } from "@/lib/seo/entities";
+import { ActionLink, FolioPlate, SectionHeading, SocialGlyph } from "@/components/ds";
 
 export const metadata: Metadata = pageMetadata("/products/yomimaru");
 
@@ -31,65 +32,88 @@ export default function YomimaruPage() {
         ]}
       />
 
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="font-orbitron text-3xl font-bold tracking-[0.1em] text-white md:text-4xl">Yomimaru</h1>
-        <StatusBadge status="Live" />
-      </div>
-      <p className="mt-2 font-orbitron text-sm text-hud-silver/70">{YOMIMARU.tagline}</p>
+      <header className="text-center">
+        <div className="flex flex-wrap items-center justify-center gap-3.5">
+          <h1 className="font-display text-4xl md:text-5xl font-bold tracking-[-0.03em] text-chalk">
+            Yomimaru
+          </h1>
+          <StatusBadge status="Live" />
+        </div>
+        <p className="mt-3 text-lg md:text-xl font-medium text-chalk-muted">{YOMIMARU.tagline}</p>
 
-      <p className="mt-6 max-w-2xl text-base leading-relaxed text-hud-silver/90 md:text-lg">{YOMIMARU.description}</p>
-      <p className="mt-4 max-w-2xl text-sm leading-relaxed text-orbital-grey md:text-base">
-        Yomimaru is made and operated by {ORG.legalName}, the company behind Redmoon, and was created by{" "}
-        <Link href="/about" className="text-hud-silver hover:text-white">{FOUNDER.name}</Link>. It lives at{" "}
-        <a href={YOMIMARU.url} rel="noopener" className="text-hud-silver hover:text-white">yomimaru.app</a> with its
-        own account, pricing, terms and privacy policy.
-      </p>
+        <div className="mt-8 max-w-2xl mx-auto space-y-4 text-left text-base leading-[1.72] text-chalk-muted">
+          <p className="text-chalk/95">{YOMIMARU.description}</p>
+          <p>
+            Yomimaru is made and operated by {ORG.legalName}, the company behind Redmoon, and was created by{" "}
+            <Link href="/about" className="rm-link">{FOUNDER.name}</Link>. It lives at{" "}
+            <a href={YOMIMARU.url} rel="noopener" className="rm-link">yomimaru.app</a> with its own account,
+            pricing, terms and privacy policy.
+          </p>
+        </div>
 
-      <p className="mt-6">
-        <a
-          href={YOMIMARU.url}
-          rel="noopener"
-          className="btn-primary inline-block rounded-xl px-6 py-3 text-xs"
-        >
-          Open Yomimaru
-        </a>
-      </p>
+        <div className="mt-9 flex justify-center">
+          <ActionLink href={YOMIMARU.url} rel="noopener" variant="primary" size="lg" external trailingArrow>
+            Open Yomimaru
+          </ActionLink>
+        </div>
+      </header>
 
-      <section aria-labelledby="inside" className="mt-12">
-        <h2 id="inside" className="font-orbitron text-lg font-bold tracking-[0.2em] text-white">INSIDE YOMIMARU</h2>
-        <p className="mt-4 max-w-2xl text-sm leading-relaxed text-orbital-grey md:text-base">
-          Yomibunko, Yominews and Yomikana are sections inside Yomimaru, not separate products or companies. They
-          share one account and one team.
-        </p>
-        <ul className="mt-4 space-y-2 text-sm text-orbital-grey">
-          {YOMIMARU.sections.map((s) => (
-            <li key={s.url}>
-              <a href={s.url} rel="noopener" className="text-hud-silver hover:text-white">{s.name}</a>: {s.what}.
-            </li>
-          ))}
-        </ul>
+      <section aria-labelledby="inside" className="mt-20">
+        <SectionHeading
+          id="inside"
+          title="Inside Yomimaru"
+          note="Yomibunko, Yominews and Yomikana are sections inside Yomimaru, not separate products or companies. They share one account and one team."
+        />
+
+        <FolioPlate chamfer="md" surface="umbra" className="mt-8" innerClassName="p-6 md:p-8">
+          <ul className="grid gap-6 sm:grid-cols-3">
+            {YOMIMARU.sections.map((s) => (
+              <li key={s.url}>
+                <a href={s.url} rel="noopener" className="font-display text-base font-semibold rm-link">
+                  {s.name}
+                </a>
+                <p className="mt-1.5 text-sm leading-relaxed text-chalk-muted capitalize">{s.what}.</p>
+              </li>
+            ))}
+          </ul>
+        </FolioPlate>
       </section>
 
-      <section aria-labelledby="links" className="mt-12">
-        <h2 id="links" className="font-orbitron text-lg font-bold tracking-[0.2em] text-white">KEY PAGES</h2>
-        <ul className="mt-4 space-y-2 text-sm text-orbital-grey">
+      <section aria-labelledby="links" className="mt-20">
+        <SectionHeading id="links" title="Key pages" />
+
+        <ul className="mt-8 max-w-xl mx-auto divide-y divide-[var(--rm-rule-subtle)] text-sm">
           {YOMIMARU.keyPages.map((p) => (
-            <li key={p.url}>
-              <a href={p.url} rel="noopener" className="text-hud-silver hover:text-white">{p.name}</a>
+            <li key={p.url} className="py-3.5 flex items-center justify-between gap-4">
+              <a href={p.url} rel="noopener" className="rm-link font-medium">
+                {p.name}
+              </a>
+              <span className="font-mono text-xs text-chalk-quiet truncate">
+                {p.url.replace("https://", "")}
+              </span>
             </li>
           ))}
         </ul>
       </section>
 
-      <section aria-labelledby="profiles" className="mt-12">
-        <h2 id="profiles" className="font-orbitron text-lg font-bold tracking-[0.2em] text-white">OFFICIAL YOMIMARU PROFILES</h2>
-        <p className="mt-4 max-w-2xl text-sm leading-relaxed text-orbital-grey">
-          These are the only accounts that belong to Yomimaru. Any other account using the name is not Yomimaru.
-        </p>
-        <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 font-mono text-xs uppercase tracking-wider">
+      <section aria-labelledby="profiles" className="mt-20">
+        <SectionHeading
+          id="profiles"
+          title="Official Yomimaru profiles"
+          note="These are the only accounts that belong to Yomimaru. Any other account using the name is not Yomimaru."
+        />
+
+        <ul className="mt-8 flex flex-wrap items-center justify-center gap-x-7 gap-y-3.5 text-sm">
           {YOMIMARU.sameAs.map((url) => (
             <li key={url}>
-              <a href={url} rel="noopener" className="text-redmoon-crimson hover:text-white">{PROFILE_LABELS[url] ?? url}</a>
+              <a
+                href={url}
+                rel="noopener"
+                className="inline-flex items-center gap-2 text-chalk-muted hover:text-chalk transition-colors"
+              >
+                <SocialGlyph platform={url} className="w-4 h-4 text-chalk-quiet" />
+                <span className="rm-link">{PROFILE_LABELS[url] ?? url}</span>
+              </a>
             </li>
           ))}
         </ul>

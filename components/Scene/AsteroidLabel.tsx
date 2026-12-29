@@ -37,7 +37,7 @@ export default function AsteroidLabel({
 }: AsteroidLabelProps) {
     const anchorOffset = size * RING_CLEARANCE_RATIO + FLOAT_CLEARANCE_OFFSET;
 
-    // Offset along camera-up in world space so the pill stays tightly attached just outside
+    // Offset along camera-up in world space so the tag stays tightly attached just outside
     // the ring edge at every orbital angle, pitch, and distance without overlapping the rock.
     const calculatePosition = useCallback(
         (el: THREE.Object3D, camera: THREE.Camera, viewport: { width: number; height: number }) => {
@@ -84,65 +84,72 @@ export default function AsteroidLabel({
                 style={{
                     cursor: isSelected ? "default" : "pointer",
                     pointerEvents: isSelected ? "none" : "auto",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "8px",
-                    padding: "6px 12px",
-                    background: `linear-gradient(135deg, 
-                        rgba(10, 10, 15, 0.85) 0%, 
-                        rgba(20, 20, 30, 0.75) 100%)`,
-                    borderRadius: "8px",
-                    border: `1px solid ${color}40`,
-                    boxShadow: `
-                        0 0 20px ${color}30,
-                        0 4px 12px rgba(0, 0, 0, 0.4),
-                        inset 0 1px 0 rgba(255, 255, 255, 0.05)
-                    `,
-                    backdropFilter: "blur(8px)",
+                    padding: "1px",
+                    backgroundColor: isHovered ? color : "rgba(245, 242, 236, 0.2)",
+                    clipPath: "polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%)",
                     transformOrigin: "bottom center",
-                    transform: isSelected ? "scale(0.92)" : isHovered ? "scale(1.1)" : "scale(1)",
-                    opacity: isSelected ? 0 : isHovered ? 0.95 : 0.8,
-                    transition: "all 0.3s ease-out",
+                    transform: isSelected
+                        ? "translate3d(0, 4px, 0) scale(0.94)"
+                        : isHovered
+                            ? "translate3d(0, -2px, 0)"
+                            : "translate3d(0, 0, 0)",
+                    opacity: isSelected ? 0 : isHovered ? 1 : 0.88,
+                    transition:
+                        "opacity 240ms cubic-bezier(0.16, 1, 0.3, 1), transform 240ms cubic-bezier(0.16, 1, 0.3, 1), background-color 220ms cubic-bezier(0.16, 1, 0.3, 1)",
                     whiteSpace: "nowrap",
                 }}
             >
-                {/* Logo */}
                 <div
                     style={{
-                        width: "24px",
-                        height: "24px",
-                        borderRadius: "4px",
-                        background: `${color}20`,
                         display: "flex",
                         alignItems: "center",
-                        justifyContent: "center",
-                        boxShadow: `0 0 8px ${color}40`,
+                        gap: "8px",
+                        padding: "5px 11px 5px 9px",
+                        backgroundColor: isHovered ? "rgba(18, 16, 16, 0.96)" : "rgba(11, 10, 10, 0.9)",
+                        clipPath: "polygon(0 0, calc(100% - 7.5px) 0, 100% 7.5px, 100% 100%, 0 100%)",
                     }}
                 >
+                    {/* Bare product emblem — no tinted square tile or glow */}
                     <img
                         src={logo}
-                        alt={name}
+                        alt=""
                         style={{
-                            width: "18px",
-                            height: "18px",
-                            filter: `drop-shadow(0 0 4px ${color})`,
+                            width: "15px",
+                            height: "15px",
+                            objectFit: "contain",
+                            display: "block",
+                            flexShrink: 0,
                         }}
                     />
-                </div>
 
-                {/* App Name */}
-                <span
-                    style={{
-                        fontFamily: "'Inter', 'Segoe UI', system-ui, sans-serif",
-                        fontSize: "13px",
-                        fontWeight: 600,
-                        letterSpacing: "0.5px",
-                        color: "#ffffff",
-                        textShadow: `0 0 10px ${color}80`,
-                    }}
-                >
-                    {name}
-                </span>
+                    <span
+                        style={{
+                            fontFamily: "var(--font-sans), system-ui, sans-serif",
+                            fontSize: "12.5px",
+                            fontWeight: 500,
+                            letterSpacing: "0.01em",
+                            color: "#F5F2EC",
+                            lineHeight: 1,
+                        }}
+                    >
+                        {name}
+                    </span>
+
+                    {/* Micro lunar crescent phase index in the product's own mineral hue */}
+                    <svg
+                        viewBox="0 0 14 14"
+                        width="9"
+                        height="9"
+                        fill="none"
+                        aria-hidden="true"
+                        style={{ flexShrink: 0, opacity: isHovered ? 1 : 0.72, transition: "opacity 200ms ease" }}
+                    >
+                        <path
+                            d="M11.6 4.45A5.4 5.4 0 1 0 6.5 12.15A5.15 5.15 0 0 1 11.6 4.45Z"
+                            fill={color}
+                        />
+                    </svg>
+                </div>
             </div>
         </Html>
     );

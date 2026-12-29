@@ -1,60 +1,47 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 import { useAppStore } from "@/store/useAppStore";
 import { motion, AnimatePresence } from "framer-motion";
 import { CompanyInfo } from "@/types";
 import { LEGAL_SLUGS, LEGAL_TITLES, type LegalSlug } from "@/lib/seo/pages";
-import * as Icons from 'lucide-react';
-import Image from "next/image";
+import { ORG } from "@/lib/seo/entities";
+import {
+    Building2,
+    Mail,
+    Scale,
+    X,
+    ArrowUpRight,
+    Lock,
+    FileText,
+    Cookie,
+    Receipt,
+    LifeBuoy,
+} from "lucide-react";
+import { FolioPlate, RedmoonWordmark, SocialGlyph } from "@/components/ds";
+import { SegmentedSwitch } from "@/components/ds/SegmentedSwitch";
 
-// Social media icons mapping
-const SocialIcon = ({ name, className }: { name: string, className?: string }) => {
-    switch (name.toLowerCase()) {
-        case 'twitter': return <Icons.Twitter className={className} />;
-        case 'github': return <Icons.Github className={className} />;
-        case 'discord': return <Icons.MessageCircle className={className} />;
-        case 'linkedin': return <Icons.Linkedin className={className} />;
-        case 'youtube': return <Icons.Youtube className={className} />;
-        case 'instagram': return <Icons.Instagram className={className} />;
-        default: return <Icons.Globe className={className} />;
+type TabId = "overview" | "connect" | "legal";
+
+const LEGAL_DOC_META: Record<
+    LegalSlug,
+    {
+        companyKey: keyof NonNullable<CompanyInfo["legal"]>;
+        Icon: React.ComponentType<{ className?: string }>;
     }
+> = {
+    "privacy-policy": { companyKey: "privacyPolicy", Icon: Lock },
+    "terms-of-service": { companyKey: "termsOfService", Icon: FileText },
+    "cookie-policy": { companyKey: "cookiePolicy", Icon: Cookie },
+    "refund-policy": { companyKey: "refundPolicy", Icon: Receipt },
 };
 
-/**
- * Presentation for each legal document, keyed by the slug registry in
- * lib/seo/pages.ts -- the same source the footer, the /legal/[slug] routes and
- * the sitemap read from, so the four surfaces cannot drift apart.
- *
- * Tailwind classes are written out in full rather than interpolated: the JIT
- * compiler scans source text, so a template literal like `bg-${color}/10` never
- * makes it into the stylesheet.
- */
-const LEGAL_DOC_META: Record<LegalSlug, {
-    companyKey: keyof NonNullable<CompanyInfo['legal']>;
-    Icon: React.ComponentType<{ className?: string }>;
-    tileClass: string;
-    iconClass: string;
-}> = {
-    'privacy-policy': { companyKey: 'privacyPolicy', Icon: Icons.Lock, tileClass: 'bg-redmoon-crimson/10', iconClass: 'text-redmoon-crimson/70' },
-    'terms-of-service': { companyKey: 'termsOfService', Icon: Icons.FileText, tileClass: 'bg-tech-blue/10', iconClass: 'text-tech-blue/70' },
-    'cookie-policy': { companyKey: 'cookiePolicy', Icon: Icons.Cookie, tileClass: 'bg-solar-yellow/10', iconClass: 'text-solar-yellow/70' },
-    'refund-policy': { companyKey: 'refundPolicy', Icon: Icons.Receipt, tileClass: 'bg-neon-green/10', iconClass: 'text-neon-green/70' },
-};
-
-// Modern stagger animation for list items
-const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-        opacity: 1,
-        transition: { staggerChildren: 0.08, delayChildren: 0.1 }
-    }
-};
-
-const itemVariants = {
-    hidden: { opacity: 0, y: 20, scale: 0.95 },
-    visible: { opacity: 1, y: 0, scale: 1 }
-};
+const TABS = [
+    { id: "overview" as const, label: "Studio", icon: <Building2 className="w-3.5 h-3.5" aria-hidden="true" /> },
+    { id: "connect" as const, label: "Contact", icon: <Mail className="w-3.5 h-3.5" aria-hidden="true" /> },
+    { id: "legal" as const, label: "Legal", icon: <Scale className="w-3.5 h-3.5" aria-hidden="true" /> },
+];
 
 export default function CompanyModal() {
     const isOpen = useAppStore((state) => state.isCompanyModalOpen);
@@ -62,419 +49,329 @@ export default function CompanyModal() {
 
     const [companyInfo, setCompanyInfo] = useState<CompanyInfo | null>(null);
     const [isLoading, setIsLoading] = useState(true);
-    const [activeTab, setActiveTab] = useState<'overview' | 'connect' | 'legal'>('overview');
+    const [activeTab, setActiveTab] = useState<TabId>("overview");
 
-    // Fetch company info when modal opens
-    useEffect(() => {
-        if (isOpen && !companyInfo) {
-            fetchCompanyInfo();
-        }
-    }, [isOpen]);
-
-    const fetchCompanyInfo = async () => {
+    const fetchCompanyInfo = useCallback(async () => {
         try {
             setIsLoading(true);
-            const response = await fetch('/api/settings/company');
+            const response = await fetch("/api/settings/company");
             const data = await response.json();
             if (data.company) {
                 setCompanyInfo(data.company);
             }
         } catch (error) {
-            console.error('Failed to fetch company info:', error);
+            console.error("Failed to fetch company info:", error);
         } finally {
             setIsLoading(false);
         }
-    };
+    }, []);
 
-    const socialLinks = companyInfo?.social ? Object.entries(companyInfo.social).filter(([_, url]) => url) : [];
+    useEffect(() => {
+        if (isOpen && !companyInfo) {
+            fetchCompanyInfo();
+        }
+    }, [isOpen, companyInfo, fetchCompanyInfo]);
 
-    const formatAddress = () => {
+    useEffect(() => {
+        if (!isOpen) return;
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === "Escape") setOpen(false);
+        };
+        window.addEventListener("keydown", onKeyDown);
+        return () => window.removeEventListener("keydown", onKeyDown);
+    }, [isOpen, setOpen]);
+
+    const socialLinks = companyInfo?.social
+        ? Object.entries(companyInfo.social).filter(([, url]) => Boolean(url))
+        : [];
+
+    const formattedAddress = (() => {
         if (!companyInfo?.address) return null;
         const { street, city, state, postalCode, country } = companyInfo.address;
         const parts = [street, city, state, postalCode, country].filter(Boolean);
-        return parts.length > 0 ? parts.join(', ') : null;
-    };
+        return parts.length > 0 ? parts.join(", ") : null;
+    })();
+
+    const descriptionText = companyInfo?.seo?.description || ORG.description;
 
     return (
         <AnimatePresence>
             {isOpen && (
                 <>
-                    {/* Backdrop with premium blur */}
+                    {/* Clean obsidian backdrop — no floating dots or blur haze */}
                     <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        transition={{ duration: 0.3 }}
+                        transition={{ duration: 0.24 }}
                         onClick={() => setOpen(false)}
-                        className="fixed inset-0 bg-black/80 backdrop-blur-xl z-[60]"
+                        className="fixed inset-0 bg-obsidian/80 backdrop-blur-sm z-[60]"
                     />
 
-                    {/* Floating particles effect in backdrop */}
+                    {/* Centered Studio Dossier */}
                     <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 0.5 }}
-                        exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-[61] pointer-events-none overflow-hidden"
-                    >
-                        {[...Array(20)].map((_, i) => (
-                            <motion.div
-                                key={i}
-                                className="absolute w-1 h-1 bg-redmoon-crimson/30 rounded-full"
-                                style={{
-                                    left: `${Math.random() * 100}%`,
-                                    top: `${Math.random() * 100}%`,
-                                }}
-                                animate={{
-                                    y: [0, -30, 0],
-                                    opacity: [0.2, 0.6, 0.2],
-                                }}
-                                transition={{
-                                    duration: 3 + Math.random() * 2,
-                                    repeat: Infinity,
-                                    delay: Math.random() * 2,
-                                }}
-                            />
-                        ))}
-                    </motion.div>
-
-                    {/* Modal Container */}
-                    <motion.div
-                        initial={{ opacity: 0, scale: 0.9, y: 40 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                        transition={{ type: 'spring', damping: 30, stiffness: 400 }}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="company-dossier-title"
+                        initial={{ opacity: 0, y: 18, scale: 0.985 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 12, scale: 0.985 }}
+                        transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
                         className="fixed inset-0 z-[70] flex items-center justify-center p-4 md:p-8 pointer-events-none"
                     >
-                        {/* Modal Panel - Modern glassmorphism */}
-                        <div className="pointer-events-auto w-full max-w-lg relative">
-                            {/* Outer glow ring */}
-                            <div className="absolute -inset-px bg-gradient-to-br from-redmoon-crimson/30 via-transparent to-redmoon-glow/20 rounded-3xl blur-sm" />
-
-                            {/* Main panel */}
-                            <div className="relative bg-gradient-to-br from-[#0a0a0f]/95 via-[#12121a]/95 to-[#0a0a0f]/95 backdrop-blur-2xl rounded-3xl border border-white/[0.08] shadow-[0_32px_64px_-12px_rgba(0,0,0,0.8)] overflow-hidden">
-
-                                {/* Animated gradient border */}
-                                <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none">
-                                    <motion.div
-                                        className="absolute inset-0 bg-gradient-to-r from-redmoon-crimson/20 via-transparent to-redmoon-glow/20"
-                                        animate={{ rotate: 360 }}
-                                        transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-                                        style={{ transformOrigin: "center" }}
-                                    />
-                                </div>
-
-                                {/* Close Button - Floating style */}
-                                <motion.button
+                        <div className="pointer-events-auto w-full max-w-lg">
+                            <FolioPlate
+                                chamfer="lg"
+                                surface="umbra"
+                                className="shadow-folio"
+                                innerClassName="relative flex flex-col"
+                            >
+                                {/* Close control */}
+                                <button
+                                    type="button"
                                     onClick={() => setOpen(false)}
-                                    className="absolute top-4 right-4 z-20 w-10 h-10 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 flex items-center justify-center text-white/40 hover:text-white transition-all duration-300 group"
-                                    whileHover={{ scale: 1.1 }}
-                                    whileTap={{ scale: 0.9 }}
+                                    aria-label="Close studio dossier"
+                                    className="absolute top-4 right-5 z-20 inline-flex items-center justify-center w-9 h-9 rounded-[3px] bg-penumbra border border-[var(--rm-rule)] text-chalk-muted hover:text-chalk hover:border-[var(--rm-rule-strong)] transition-colors"
                                 >
-                                    <Icons.X className="w-4 h-4 group-hover:rotate-90 transition-transform duration-300" />
-                                </motion.button>
+                                    <X className="w-4 h-4" />
+                                </button>
 
                                 {isLoading ? (
-                                    <div className="flex flex-col items-center justify-center h-80 gap-6">
-                                        <motion.div
-                                            className="relative w-16 h-16"
-                                            animate={{ rotate: 360 }}
-                                            transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
-                                        >
-                                            <div className="absolute inset-0 rounded-full border-2 border-white/5" />
-                                            <div className="absolute inset-0 rounded-full border-2 border-transparent border-t-redmoon-crimson" />
-                                            <div className="absolute inset-2 rounded-full border border-transparent border-b-redmoon-glow/50" />
-                                        </motion.div>
-                                        <span className="text-xs font-mono text-white/30 tracking-[0.3em]">LOADING</span>
+                                    <div className="flex flex-col items-center justify-center h-72 gap-4 px-6">
+                                        <div className="h-px w-28 overflow-hidden bg-[var(--rm-rule)]">
+                                            <motion.div
+                                                className="h-full w-1/2 bg-vermilion"
+                                                animate={{ x: ["-100%", "200%"] }}
+                                                transition={{ duration: 1.3, repeat: Infinity, ease: [0.16, 1, 0.3, 1] }}
+                                            />
+                                        </div>
+                                        <span className="text-xs text-chalk-quiet">Loading studio profile</span>
                                     </div>
                                 ) : (
-                                    <div className="relative">
-                                        {/* Header - Hero style with logo */}
-                                        <div className="relative px-8 pt-10 pb-6 text-center">
-                                            {/* Background orb glow */}
-                                            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-64 bg-redmoon-crimson/10 rounded-full blur-[80px] pointer-events-none" />
-
-                                            {/* Logo */}
-                                            <motion.div
-                                                className="relative mx-auto mb-6"
-                                                initial={{ scale: 0.8, opacity: 0 }}
-                                                animate={{ scale: 1, opacity: 1 }}
-                                                transition={{ delay: 0.1 }}
-                                            >
-                                                <div className="relative h-16 md:h-20 w-auto flex justify-center">
-                                                    <Image
-                                                        src="/redmoon-logo.png"
-                                                        alt="Redmoon"
-                                                        width={240}
-                                                        height={80}
-                                                        className="h-full w-auto object-contain drop-shadow-[0_0_30px_rgba(255,42,42,0.4)]"
-                                                        priority
-                                                    />
-                                                </div>
-                                            </motion.div>
-
-                                            {/* Tagline with animated underline */}
-                                            {companyInfo?.tagline && (
-                                                <motion.p
-                                                    initial={{ opacity: 0, y: 10 }}
-                                                    animate={{ opacity: 1, y: 0 }}
-                                                    transition={{ delay: 0.2 }}
-                                                    className="text-sm text-white/50 font-light tracking-wide"
-                                                >
-                                                    {companyInfo.tagline}
-                                                </motion.p>
-                                            )}
-
-                                            {/* Track-record badge. Deliberately not "EST.": the
-                                                legal entity (Redmoon Systems OU, registry code
-                                                17506382) was registered 2026-05-13, which is what
-                                                ORG.foundingDate asserts in JSON-LD. foundedYear is
-                                                the year the brand started shipping, so the label
-                                                claims a track record rather than an incorporation
-                                                date and the two stop contradicting each other. */}
-                                            {companyInfo?.foundedYear && (
-                                                <motion.div
-                                                    initial={{ opacity: 0, scale: 0.8 }}
-                                                    animate={{ opacity: 1, scale: 1 }}
-                                                    transition={{ delay: 0.3 }}
-                                                    className="inline-flex items-center gap-2 mt-4 px-4 py-1.5 rounded-full bg-white/[0.03] border border-white/[0.06]"
-                                                >
-                                                    <span className="w-1.5 h-1.5 rounded-full bg-redmoon-crimson animate-pulse" />
-                                                    <span className="text-[10px] font-mono text-white/40 tracking-widest">
-                                                        BUILDING SINCE {companyInfo.foundedYear}
-                                                    </span>
-                                                </motion.div>
-                                            )}
-                                        </div>
-
-                                        {/* Tab Navigation - Pill style */}
-                                        <div className="px-6 pb-4">
-                                            <div className="flex bg-white/[0.02] rounded-2xl p-1.5 border border-white/[0.04]">
-                                                {[
-                                                    { id: 'overview', label: 'Overview', icon: Icons.Sparkles },
-                                                    { id: 'connect', label: 'Connect', icon: Icons.Link2 },
-                                                    { id: 'legal', label: 'Legal', icon: Icons.Shield },
-                                                ].map((tab) => (
-                                                    <button
-                                                        key={tab.id}
-                                                        onClick={() => setActiveTab(tab.id as typeof activeTab)}
-                                                        className={`relative flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-medium transition-all duration-300 ${activeTab === tab.id
-                                                                ? 'text-white'
-                                                                : 'text-white/40 hover:text-white/60'
-                                                            }`}
-                                                    >
-                                                        {activeTab === tab.id && (
-                                                            <motion.div
-                                                                layoutId="activeTabBg"
-                                                                className="absolute inset-0 bg-gradient-to-r from-redmoon-crimson/20 to-redmoon-glow/10 rounded-xl border border-redmoon-crimson/30"
-                                                                transition={{ type: 'spring', damping: 25, stiffness: 400 }}
-                                                            />
-                                                        )}
-                                                        <tab.icon className="w-3.5 h-3.5 relative z-10" />
-                                                        <span className="relative z-10 hidden sm:inline">{tab.label}</span>
-                                                    </button>
-                                                ))}
+                                    <>
+                                        {/* Header */}
+                                        <div className="px-7 pt-9 pb-6 text-center">
+                                            <h2 id="company-dossier-title" className="sr-only">
+                                                {companyInfo?.companyName || ORG.name} Studio Dossier
+                                            </h2>
+                                            <div className="flex justify-center">
+                                                <RedmoonWordmark className="h-9 md:h-10 w-auto" />
                                             </div>
+
+                                            <p className="mt-3 text-sm text-chalk-muted">
+                                                {companyInfo?.tagline || ORG.tagline}
+                                            </p>
+
+                                            {companyInfo?.foundedYear && (
+                                                <p className="mt-2 font-mono text-xs tabular-data text-chalk-quiet">
+                                                    {ORG.legalName} · Building since {companyInfo.foundedYear}
+                                                </p>
+                                            )}
                                         </div>
 
-                                        {/* Content Area */}
-                                        <div className="px-6 pb-6 max-h-[40vh] overflow-y-auto custom-scrollbar">
+                                        {/* Expressive Segmented Switcher */}
+                                        <div className="px-7 pb-5">
+                                            <SegmentedSwitch
+                                                options={TABS}
+                                                value={activeTab}
+                                                onChange={setActiveTab}
+                                                layoutId="studio-dossier-tab"
+                                                ariaLabel="Studio sections"
+                                                fullWidth
+                                            />
+                                        </div>
+
+                                        {/* Tab Content */}
+                                        <div className="px-7 pb-7 max-h-[42vh] overflow-y-auto custom-scrollbar">
                                             <AnimatePresence mode="wait">
-                                                {activeTab === 'overview' && (
+                                                {activeTab === "overview" && (
                                                     <motion.div
                                                         key="overview"
-                                                        variants={containerVariants}
-                                                        initial="hidden"
-                                                        animate="visible"
-                                                        exit={{ opacity: 0, y: -10 }}
-                                                        className="space-y-4"
+                                                        initial={{ opacity: 0, y: 6 }}
+                                                        animate={{ opacity: 1, y: 0 }}
+                                                        exit={{ opacity: 0, y: -4 }}
+                                                        transition={{ duration: 0.2 }}
+                                                        className="space-y-6"
                                                     >
-                                                        {/* Description Card */}
-                                                        {companyInfo?.seo?.description && (
-                                                            <motion.div
-                                                                variants={itemVariants}
-                                                                className="p-5 rounded-2xl bg-gradient-to-br from-white/[0.04] to-transparent border border-white/[0.06] hover:border-white/[0.1] transition-colors"
-                                                            >
-                                                                <div className="flex items-center gap-2 mb-3">
-                                                                    <Icons.Info className="w-4 h-4 text-redmoon-crimson/70" />
-                                                                    <span className="text-[10px] font-mono text-white/30 tracking-widest uppercase">About</span>
-                                                                </div>
-                                                                <p className="text-sm text-white/70 leading-relaxed font-light">
-                                                                    {companyInfo.seo.description}
-                                                                </p>
-                                                            </motion.div>
-                                                        )}
+                                                        <p className="text-sm leading-[1.68] text-chalk-muted">
+                                                            {descriptionText}
+                                                        </p>
 
-                                                        {/* Brand Colors */}
-                                                        {(companyInfo?.branding?.primaryColor || companyInfo?.branding?.secondaryColor) && (
-                                                            <motion.div
-                                                                variants={itemVariants}
-                                                                className="p-5 rounded-2xl bg-gradient-to-br from-white/[0.02] to-transparent border border-white/[0.04]"
-                                                            >
-                                                                <div className="flex items-center gap-2 mb-4">
-                                                                    <Icons.Palette className="w-4 h-4 text-redmoon-glow/70" />
-                                                                    <span className="text-[10px] font-mono text-white/30 tracking-widest uppercase">Brand</span>
-                                                                </div>
-                                                                <div className="flex gap-3">
+                                                        {/* Brand Palette — clean inline row, no nested cards */}
+                                                        {(companyInfo?.branding?.primaryColor ||
+                                                            companyInfo?.branding?.secondaryColor) && (
+                                                            <div className="pt-4 border-t border-[var(--rm-rule-subtle)]">
+                                                                <p className="text-xs font-medium text-chalk-quiet mb-3">
+                                                                    Studio palette
+                                                                </p>
+                                                                <div className="flex flex-wrap items-center gap-5">
                                                                     {companyInfo.branding?.primaryColor && (
-                                                                        <div className="flex items-center gap-3 px-3 py-2 rounded-xl bg-black/20 border border-white/[0.04]">
-                                                                            <div
-                                                                                className="w-6 h-6 rounded-lg shadow-lg ring-2 ring-white/10"
-                                                                                style={{ backgroundColor: companyInfo.branding.primaryColor }}
+                                                                        <div className="inline-flex items-center gap-2.5">
+                                                                            <span
+                                                                                className="w-4 h-4 rounded-[2px] border border-[var(--rm-rule-strong)]"
+                                                                                style={{
+                                                                                    backgroundColor:
+                                                                                        companyInfo.branding.primaryColor,
+                                                                                }}
                                                                             />
-                                                                            <span className="text-xs font-mono text-white/50">
+                                                                            <span className="font-mono text-xs text-chalk-muted">
                                                                                 {companyInfo.branding.primaryColor}
                                                                             </span>
                                                                         </div>
                                                                     )}
                                                                     {companyInfo.branding?.secondaryColor && (
-                                                                        <div className="flex items-center gap-3 px-3 py-2 rounded-xl bg-black/20 border border-white/[0.04]">
-                                                                            <div
-                                                                                className="w-6 h-6 rounded-lg shadow-lg ring-2 ring-white/10"
-                                                                                style={{ backgroundColor: companyInfo.branding.secondaryColor }}
+                                                                        <div className="inline-flex items-center gap-2.5">
+                                                                            <span
+                                                                                className="w-4 h-4 rounded-[2px] border border-[var(--rm-rule-strong)]"
+                                                                                style={{
+                                                                                    backgroundColor:
+                                                                                        companyInfo.branding.secondaryColor,
+                                                                                }}
                                                                             />
-                                                                            <span className="text-xs font-mono text-white/50">
+                                                                            <span className="font-mono text-xs text-chalk-muted">
                                                                                 {companyInfo.branding.secondaryColor}
                                                                             </span>
                                                                         </div>
                                                                     )}
                                                                 </div>
-                                                            </motion.div>
+                                                            </div>
                                                         )}
+
+                                                        <div className="pt-4 border-t border-[var(--rm-rule-subtle)] flex flex-wrap items-center gap-x-6 gap-y-2 text-xs">
+                                                            <Link href="/about" className="rm-link">
+                                                                Full studio profile
+                                                                <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                                                            </Link>
+                                                            <Link href="/products" className="rm-link">
+                                                                All products
+                                                                <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                                                            </Link>
+                                                        </div>
                                                     </motion.div>
                                                 )}
 
-                                                {activeTab === 'connect' && (
+                                                {activeTab === "connect" && (
                                                     <motion.div
                                                         key="connect"
-                                                        variants={containerVariants}
-                                                        initial="hidden"
-                                                        animate="visible"
-                                                        exit={{ opacity: 0, y: -10 }}
-                                                        className="space-y-3"
+                                                        initial={{ opacity: 0, y: 6 }}
+                                                        animate={{ opacity: 1, y: 0 }}
+                                                        exit={{ opacity: 0, y: -4 }}
+                                                        transition={{ duration: 0.2 }}
+                                                        className="space-y-5"
                                                     >
-                                                        {/* Contact Cards */}
-                                                        {companyInfo?.contact?.email && (
-                                                            <motion.a
-                                                                variants={itemVariants}
-                                                                href={`mailto:${companyInfo.contact.email}`}
-                                                                className="group flex items-center gap-4 p-4 rounded-2xl bg-gradient-to-r from-tech-blue/5 to-transparent border border-white/[0.04] hover:border-tech-blue/30 transition-all duration-300"
-                                                            >
-                                                                <div className="w-12 h-12 rounded-xl bg-tech-blue/10 flex items-center justify-center group-hover:bg-tech-blue/20 transition-colors">
-                                                                    <Icons.Mail className="w-5 h-5 text-tech-blue" />
-                                                                </div>
-                                                                <div className="flex-1 min-w-0">
-                                                                    <p className="text-[10px] font-mono text-white/30 uppercase tracking-wider mb-0.5">Email</p>
-                                                                    <p className="text-sm text-white group-hover:text-tech-blue transition-colors truncate">
-                                                                        {companyInfo.contact.email}
-                                                                    </p>
-                                                                </div>
-                                                                <Icons.ArrowUpRight className="w-4 h-4 text-white/20 group-hover:text-tech-blue transition-colors" />
-                                                            </motion.a>
-                                                        )}
+                                                        <div className="divide-y divide-[var(--rm-rule-subtle)]">
+                                                            {companyInfo?.contact?.email && (
+                                                                <a
+                                                                    href={`mailto:${companyInfo.contact.email}`}
+                                                                    className="group flex items-center justify-between gap-3 py-3 first:pt-0 text-sm"
+                                                                >
+                                                                    <div className="flex items-center gap-3 min-w-0">
+                                                                        <SocialGlyph
+                                                                            platform="email"
+                                                                            className="w-4 h-4 text-chalk-quiet group-hover:text-chalk transition-colors"
+                                                                        />
+                                                                        <div className="min-w-0">
+                                                                            <p className="text-xs text-chalk-quiet">General</p>
+                                                                            <p className="text-chalk group-hover:text-white truncate">
+                                                                                {companyInfo.contact.email}
+                                                                            </p>
+                                                                        </div>
+                                                                    </div>
+                                                                    <ArrowUpRight className="w-4 h-4 text-chalk-quiet group-hover:text-chalk shrink-0" />
+                                                                </a>
+                                                            )}
 
-                                                        {companyInfo?.contact?.supportEmail && (
-                                                            <motion.a
-                                                                variants={itemVariants}
-                                                                href={`mailto:${companyInfo.contact.supportEmail}`}
-                                                                className="group flex items-center gap-4 p-4 rounded-2xl bg-gradient-to-r from-neon-green/5 to-transparent border border-white/[0.04] hover:border-neon-green/30 transition-all duration-300"
-                                                            >
-                                                                <div className="w-12 h-12 rounded-xl bg-neon-green/10 flex items-center justify-center group-hover:bg-neon-green/20 transition-colors">
-                                                                    <Icons.LifeBuoy className="w-5 h-5 text-neon-green" />
-                                                                </div>
-                                                                <div className="flex-1 min-w-0">
-                                                                    <p className="text-[10px] font-mono text-white/30 uppercase tracking-wider mb-0.5">Support</p>
-                                                                    <p className="text-sm text-white group-hover:text-neon-green transition-colors truncate">
-                                                                        {companyInfo.contact.supportEmail}
-                                                                    </p>
-                                                                </div>
-                                                                <Icons.ArrowUpRight className="w-4 h-4 text-white/20 group-hover:text-neon-green transition-colors" />
-                                                            </motion.a>
-                                                        )}
+                                                            {companyInfo?.contact?.supportEmail && (
+                                                                <a
+                                                                    href={`mailto:${companyInfo.contact.supportEmail}`}
+                                                                    className="group flex items-center justify-between gap-3 py-3 text-sm"
+                                                                >
+                                                                    <div className="flex items-center gap-3 min-w-0">
+                                                                        <LifeBuoy className="w-4 h-4 text-chalk-quiet group-hover:text-chalk transition-colors shrink-0" />
+                                                                        <div className="min-w-0">
+                                                                            <p className="text-xs text-chalk-quiet">Support</p>
+                                                                            <p className="text-chalk group-hover:text-white truncate">
+                                                                                {companyInfo.contact.supportEmail}
+                                                                            </p>
+                                                                        </div>
+                                                                    </div>
+                                                                    <ArrowUpRight className="w-4 h-4 text-chalk-quiet group-hover:text-chalk shrink-0" />
+                                                                </a>
+                                                            )}
 
-                                                        {/* Social Links */}
+                                                            {formattedAddress && (
+                                                                <div className="flex items-start gap-3 py-3 text-sm">
+                                                                    <SocialGlyph
+                                                                        platform="location"
+                                                                        className="w-4 h-4 text-chalk-quiet mt-0.5 shrink-0"
+                                                                    />
+                                                                    <div>
+                                                                        <p className="text-xs text-chalk-quiet">Registered address</p>
+                                                                        <p className="text-chalk-muted leading-relaxed">
+                                                                            {formattedAddress}
+                                                                        </p>
+                                                                    </div>
+                                                                </div>
+                                                            )}
+                                                        </div>
+
                                                         {socialLinks.length > 0 && (
-                                                            <motion.div variants={itemVariants} className="pt-2">
-                                                                <p className="text-[10px] font-mono text-white/20 uppercase tracking-widest mb-3 px-1">Social</p>
-                                                                <div className="flex flex-wrap gap-2">
+                                                            <div className="pt-4 border-t border-[var(--rm-rule-subtle)]">
+                                                                <p className="text-xs font-medium text-chalk-quiet mb-3">
+                                                                    Profiles
+                                                                </p>
+                                                                <div className="flex flex-wrap gap-x-5 gap-y-2.5">
                                                                     {socialLinks.map(([platform, url]) => (
-                                                                        <motion.a
+                                                                        <a
                                                                             key={platform}
                                                                             href={url as string}
                                                                             target="_blank"
                                                                             rel="noopener noreferrer"
-                                                                            className="w-11 h-11 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.06] hover:border-white/20 flex items-center justify-center transition-all group"
-                                                                            whileHover={{ scale: 1.05, y: -2 }}
-                                                                            whileTap={{ scale: 0.95 }}
-                                                                            title={platform}
+                                                                            className="inline-flex items-center gap-2 text-xs font-medium text-chalk-muted hover:text-chalk transition-colors capitalize"
                                                                         >
-                                                                            <SocialIcon name={platform} className="w-4 h-4 text-white/40 group-hover:text-white transition-colors" />
-                                                                        </motion.a>
+                                                                            <SocialGlyph
+                                                                                platform={platform}
+                                                                                className="w-4 h-4 text-chalk-quiet"
+                                                                            />
+                                                                            <span>{platform === "twitter" ? "X" : platform}</span>
+                                                                        </a>
                                                                     ))}
                                                                 </div>
-                                                            </motion.div>
-                                                        )}
-
-                                                        {/* Address */}
-                                                        {formatAddress() && (
-                                                            <motion.div
-                                                                variants={itemVariants}
-                                                                className="p-4 rounded-2xl bg-white/[0.02] border border-white/[0.04] mt-3"
-                                                            >
-                                                                <div className="flex items-start gap-3">
-                                                                    <div className="w-10 h-10 rounded-lg bg-white/5 flex items-center justify-center shrink-0">
-                                                                        <Icons.MapPin className="w-4 h-4 text-white/40" />
-                                                                    </div>
-                                                                    <div>
-                                                                        <p className="text-[10px] font-mono text-white/30 uppercase tracking-wider mb-1">Headquarters</p>
-                                                                        <p className="text-sm text-white/60 leading-relaxed">{formatAddress()}</p>
-                                                                    </div>
-                                                                </div>
-                                                            </motion.div>
+                                                            </div>
                                                         )}
                                                     </motion.div>
                                                 )}
 
-                                                {activeTab === 'legal' && (
+                                                {activeTab === "legal" && (
                                                     <motion.div
                                                         key="legal"
-                                                        variants={containerVariants}
-                                                        initial="hidden"
-                                                        animate="visible"
-                                                        exit={{ opacity: 0, y: -10 }}
-                                                        className="space-y-2"
+                                                        initial={{ opacity: 0, y: 6 }}
+                                                        animate={{ opacity: 1, y: 0 }}
+                                                        exit={{ opacity: 0, y: -4 }}
+                                                        transition={{ duration: 0.2 }}
+                                                        className="divide-y divide-[var(--rm-rule-subtle)]"
                                                     >
                                                         {LEGAL_SLUGS.map((slug) => {
-                                                            const { companyKey, Icon, tileClass, iconClass } = LEGAL_DOC_META[slug];
-
-                                                            // Firestore may override with an absolute URL. When it has
-                                                            // nothing (or Markdown rather than a link) fall back to the
-                                                            // page this site already publishes, so the links cannot
-                                                            // silently disappear the way an empty `legal` map used to
-                                                            // make them.
+                                                            const { companyKey, Icon } = LEGAL_DOC_META[slug];
                                                             const override = companyInfo?.legal?.[companyKey];
-                                                            const href = override?.startsWith('http') ? override : `/legal/${slug}`;
+                                                            const href = override?.startsWith("http")
+                                                                ? override
+                                                                : `/legal/${slug}`;
 
                                                             return (
-                                                                <motion.a
+                                                                <a
                                                                     key={slug}
-                                                                    variants={itemVariants}
                                                                     href={href}
                                                                     target="_blank"
                                                                     rel="noopener noreferrer"
-                                                                    className="group p-4 rounded-xl bg-white/[0.02] border border-white/[0.04] hover:bg-white/[0.04] hover:border-white/[0.08] transition-all flex items-center justify-between"
+                                                                    className="group flex items-center justify-between gap-3 py-3.5 first:pt-0 last:pb-0 text-sm text-chalk-muted hover:text-chalk transition-colors"
                                                                 >
-                                                                    <div className="flex items-center gap-3">
-                                                                        <div className={`w-9 h-9 rounded-lg ${tileClass} flex items-center justify-center`}>
-                                                                            <Icon className={`w-4 h-4 ${iconClass}`} />
-                                                                        </div>
-                                                                        <span className="text-sm text-white/70 group-hover:text-white transition-colors">{LEGAL_TITLES[slug]}</span>
-                                                                    </div>
-
-                                                                    <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 group-hover:bg-white/10 text-xs text-white/50 group-hover:text-white transition-all">
-                                                                        View
-                                                                        <Icons.ExternalLink className="w-3 h-3" />
+                                                                    <span className="inline-flex items-center gap-3">
+                                                                        <Icon className="w-4 h-4 text-chalk-quiet group-hover:text-chalk transition-colors shrink-0" />
+                                                                        <span>{LEGAL_TITLES[slug]}</span>
                                                                     </span>
-                                                                </motion.a>
+                                                                    <ArrowUpRight className="w-4 h-4 text-chalk-quiet group-hover:text-chalk shrink-0" />
+                                                                </a>
                                                             );
                                                         })}
                                                     </motion.div>
@@ -483,14 +380,15 @@ export default function CompanyModal() {
                                         </div>
 
                                         {/* Footer */}
-                                        <div className="px-6 py-4 border-t border-white/[0.04] bg-black/20">
-                                            <p className="text-[9px] font-mono text-white/20 tracking-[0.2em] text-center">
-                                                © {new Date().getFullYear()} {companyInfo?.companyName?.toUpperCase() || 'REDMOON'} • ALL RIGHTS RESERVED
-                                            </p>
+                                        <div className="px-7 py-3.5 border-t border-[var(--rm-rule-subtle)] flex items-center justify-between text-xs text-chalk-quiet">
+                                            <span className="font-mono tabular-data">
+                                                © {new Date().getFullYear()} {companyInfo?.companyName || ORG.legalName}
+                                            </span>
+                                            <span className="font-mono tabular-data">Tallinn, EE</span>
                                         </div>
-                                    </div>
+                                    </>
                                 )}
-                            </div>
+                            </FolioPlate>
                         </div>
                     </motion.div>
                 </>

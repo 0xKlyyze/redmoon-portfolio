@@ -3,19 +3,75 @@
 @tailwind utilities;
 
 :root {
-  --foreground-rgb: 224, 224, 224;
-  --background-start-rgb: 10, 10, 10;
-  --background-end-rgb: 10, 10, 10;
+  /* ============================================================
+     Umbra & Syzygy — Core Semantic Custom Properties
+     ============================================================ */
+  --rm-obsidian: #0B0A0A;
+  --rm-umbra: #121010;
+  --rm-penumbra: #1A1717;
+  --rm-basalt: #24201F;
+  --rm-scrim: rgba(11, 10, 10, 0.88);
 
-  /* Premium accent colors */
-  --accent-crimson: 255, 42, 42;
-  --accent-purple: 139, 92, 246;
-  --accent-cyan: 6, 182, 212;
+  --rm-chalk: #F5F2EC;
+  --rm-chalk-muted: #B7B0A8;
+  --rm-chalk-quiet: #9A9289;
+
+  --rm-vermilion: #E4191C;
+  --rm-vermilion-cta: #D9181B;
+  --rm-vermilion-ink: #F24D47;
+  --rm-vermilion-deep: #B31215;
+
+  --rm-rule: rgba(245, 242, 236, 0.11);
+  --rm-rule-strong: rgba(245, 242, 236, 0.24);
+  --rm-rule-subtle: rgba(245, 242, 236, 0.06);
+
+  --rm-live: #5EC492;
+  --rm-beta: #E5A94C;
+  --rm-sunset: #D4846A;
+
+  --rm-ease-eclipse: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Legacy RGB tokens preserved for compatibility */
+  --foreground-rgb: 245, 242, 236;
+  --background-start-rgb: 11, 10, 10;
+  --background-end-rgb: 11, 10, 10;
 }
 
-body {
-  color: rgb(var(--foreground-rgb));
-  background: rgb(var(--background-start-rgb));
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: var(--rm-obsidian);
+    color: var(--rm-chalk);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    color: var(--rm-chalk);
+    background-color: var(--rm-obsidian);
+    font-feature-settings: "cv01" 1, "ss01" 1;
+    caret-color: var(--rm-vermilion-ink);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background-color: rgba(228, 25, 28, 0.88);
+    color: #FFFFFF;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--rm-vermilion-ink);
+    outline-offset: 3px;
+  }
 }
 
 /* The 3D experience is a fixed layer over the server-rendered page.
@@ -32,187 +88,243 @@ body.experience-active {
   position: fixed;
   inset: 0;
   z-index: 39;
-  background: rgb(var(--background-start-rgb));
+  background: var(--rm-obsidian);
 }
 
 html[data-experience="3d"] #experience-cover {
   display: block;
 }
 
-/* ============================================
-   PREMIUM GLASS PANELS
-   ============================================ */
+/* ============================================================
+   BESPOKE GEOMETRY: ARCHITECTURAL CHAMFERED FOLIO PLATES
+   Double-layer 1px border technique: outer shell supplies an exact
+   1px perimeter (including along the 45-degree optical corner cut)
+   with zero SVG misalignment and zero nested card chrome.
+   ============================================================ */
 @layer components {
-
-  /* Standard glass panel */
-  .glass-panel {
-    @apply bg-black/60 backdrop-blur-glass border border-white/10;
+  .rm-chamfer-sm {
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
   }
 
-  /* Premium glass with subtle gradient edge */
-  .glass-panel-premium {
-    @apply relative bg-surface/80 backdrop-blur-glass-heavy border border-white/[0.08] overflow-hidden;
-    box-shadow:
-      0 8px 32px rgba(0, 0, 0, 0.5),
-      inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  .rm-chamfer-sm-inner {
+    clip-path: polygon(0 0, calc(100% - 9.5px) 0, 100% 9.5px, 100% 100%, 0 100%);
   }
 
-  .glass-panel-premium::before {
-    content: '';
+  .rm-chamfer-md {
+    clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
+  }
+
+  .rm-chamfer-md-inner {
+    clip-path: polygon(0 0, calc(100% - 15.5px) 0, 100% 15.5px, 100% 100%, 0 100%);
+  }
+
+  .rm-chamfer-lg {
+    clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%);
+  }
+
+  .rm-chamfer-lg-inner {
+    clip-path: polygon(0 0, calc(100% - 21.5px) 0, 100% 21.5px, 100% 100%, 0 100%);
+  }
+
+  /* ============================================================
+     TACTILE CTA SYSTEM — "ECLIPSE WIPE" CHOREOGRAPHY
+     Stationary outer hitbox prevents edge-flicker; curved lunar
+     curtain sweeps from the lower-right eclipse shadow across the
+     plate on hover, inverting ink crisply with zero glow or wash.
+     ============================================================ */
+  .rm-cta {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    overflow: hidden;
+    border-radius: 3px;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    line-height: 1;
+    cursor: pointer;
+    user-select: none;
+    transition:
+      border-color 280ms var(--rm-ease-eclipse),
+      color 280ms var(--rm-ease-eclipse);
+  }
+
+  .rm-cta-curtain {
     position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 1px;
-    background: linear-gradient(90deg,
-        transparent,
-        rgba(255, 255, 255, 0.1) 20%,
-        rgba(255, 255, 255, 0.2) 50%,
-        rgba(255, 255, 255, 0.1) 80%,
-        transparent);
+    inset: -1px;
+    border-radius: 50%;
+    transform: translate3d(55%, 65%, 0) scale(0.08);
+    transition:
+      transform 380ms var(--rm-ease-eclipse),
+      border-radius 380ms var(--rm-ease-eclipse);
+    pointer-events: none;
+    z-index: 0;
   }
 
-  /* Elevated surface for cards */
-  .surface-elevated {
-    @apply bg-surface-elevated/90 border border-white/[0.06] rounded-2xl;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  .rm-cta:hover .rm-cta-curtain,
+  .rm-cta:focus-visible .rm-cta-curtain {
+    border-radius: 0;
+    transform: translate3d(0, 0, 0) scale(1.06);
   }
-}
 
-/* ============================================
-   PREMIUM BUTTON STYLES
-   ============================================ */
-@layer components {
+  .rm-cta-content {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    transition: transform 140ms var(--rm-ease-eclipse);
+  }
 
-  /* Primary CTA with glow */
+  .rm-cta:active .rm-cta-content {
+    transform: scale(0.975);
+  }
+
+  .rm-cta-arrow {
+    transition: transform 280ms var(--rm-ease-eclipse);
+  }
+
+  .rm-cta:hover .rm-cta-arrow,
+  .rm-cta:focus-visible .rm-cta-arrow {
+    transform: translate3d(3px, 0, 0);
+  }
+
+  /* Primary: Solid Lacquer Vermilion -> Lunar Chalk eclipse inversion */
+  .rm-cta-primary {
+    background-color: var(--rm-vermilion-cta);
+    color: #FFFFFF;
+    border: 1px solid var(--rm-vermilion-cta);
+  }
+
+  .rm-cta-primary .rm-cta-curtain {
+    background-color: var(--rm-chalk);
+  }
+
+  .rm-cta-primary:hover,
+  .rm-cta-primary:focus-visible {
+    color: var(--rm-obsidian);
+    border-color: var(--rm-chalk);
+  }
+
+  /* Secondary: Solid matte Penumbra -> Lunar Chalk eclipse inversion */
+  .rm-cta-secondary {
+    background-color: var(--rm-penumbra);
+    color: var(--rm-chalk);
+    border: 1px solid var(--rm-rule-strong);
+  }
+
+  .rm-cta-secondary .rm-cta-curtain {
+    background-color: var(--rm-chalk);
+  }
+
+  .rm-cta-secondary:hover,
+  .rm-cta-secondary:focus-visible {
+    color: var(--rm-obsidian);
+    border-color: var(--rm-chalk);
+  }
+
+  /* Dynamic product-colored CTA (color set via --cta-bg / --cta-fg) */
+  .rm-cta-product {
+    background-color: var(--cta-bg, var(--rm-vermilion-cta));
+    color: var(--cta-fg, #FFFFFF);
+    border: 1px solid var(--cta-bg, var(--rm-vermilion-cta));
+  }
+
+  .rm-cta-product .rm-cta-curtain {
+    background-color: var(--rm-chalk);
+  }
+
+  .rm-cta-product:hover,
+  .rm-cta-product:focus-visible {
+    color: var(--rm-obsidian);
+    border-color: var(--rm-chalk);
+  }
+
+  /* Editorial text link with measured underline sweep */
+  .rm-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--rm-chalk);
+    text-decoration: underline;
+    text-decoration-color: rgba(245, 242, 236, 0.28);
+    text-underline-offset: 4px;
+    text-decoration-thickness: 1px;
+    transition:
+      color 200ms var(--rm-ease-eclipse),
+      text-decoration-color 200ms var(--rm-ease-eclipse);
+  }
+
+  .rm-link:hover {
+    color: #FFFFFF;
+    text-decoration-color: var(--rm-vermilion-ink);
+  }
+
+  .rm-link-accent {
+    color: var(--rm-vermilion-ink);
+    text-decoration-color: rgba(242, 77, 71, 0.35);
+  }
+
+  .rm-link-accent:hover {
+    color: var(--rm-chalk);
+    text-decoration-color: var(--rm-chalk);
+  }
+
+  /* ============================================================
+     LEGACY ALIASES (preserved strictly for components/Admin/*)
+     ============================================================ */
+  .glass-panel {
+    background-color: rgba(18, 16, 16, 0.92);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--rm-rule);
+  }
+
   .btn-primary {
-    @apply relative bg-redmoon-crimson/90 hover:bg-redmoon-crimson text-white font-orbitron font-bold uppercase tracking-widest transition-all duration-300;
-    box-shadow: 0 0 20px rgba(255, 42, 42, 0.2);
+    @apply rm-cta rm-cta-primary px-5 py-2.5 text-sm;
   }
 
-  .btn-primary:hover {
-    box-shadow: 0 0 30px rgba(255, 42, 42, 0.4), 0 4px 16px rgba(255, 42, 42, 0.3);
-    transform: translateY(-1px);
-  }
-
-  /* Ghost/Secondary Button */
   .btn-ghost {
-    @apply bg-transparent border border-white/20 text-hud-silver hover:bg-white/10 hover:border-white/30 font-orbitron transition-all duration-300;
+    @apply rm-cta rm-cta-secondary px-5 py-2.5 text-sm;
   }
 
-  /* Premium white button */
   .btn-white {
-    @apply bg-white text-black font-bold uppercase tracking-widest transition-all duration-300;
-    box-shadow: 0 0 20px rgba(255, 255, 255, 0.15);
-  }
-
-  .btn-white:hover {
-    @apply bg-white/90;
-    box-shadow: 0 0 30px rgba(255, 255, 255, 0.25);
-    transform: translateY(-2px);
-  }
-
-  /* Forge Dashboard CTA */
-  .forge-cta {
-    @apply relative overflow-hidden;
-    box-shadow: 0 0 20px rgba(74, 71, 163, 0.15);
-  }
-
-  .forge-cta:hover {
-    box-shadow: 0 0 30px rgba(74, 71, 163, 0.3), inset 0 0 20px rgba(74, 71, 163, 0.1);
-  }
-
-  /* Pricing Plan Card */
-  .pricing-card {
-    @apply relative p-4 rounded-xl border transition-all duration-300;
+    @apply bg-chalk text-obsidian font-semibold px-5 py-2.5 text-sm transition-colors duration-200 hover:bg-white;
   }
 }
 
-/* ============================================
-   PREMIUM TEXT EFFECTS
-   ============================================ */
-@layer components {
-
-  /* Gradient text */
-  .text-gradient-crimson {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-redmoon-crimson via-redmoon-glow to-redmoon-crimson;
-  }
-
-  .text-gradient-premium {
-    @apply bg-clip-text text-transparent;
-    background-image: linear-gradient(135deg, #fff 0%, #e0e0e0 50%, #fff 100%);
-  }
-
-  /* Subtle glow text */
-  .text-glow {
-    text-shadow: 0 0 20px rgba(255, 42, 42, 0.5);
-  }
+/* ============================================================
+   CUSTOM SCROLLBAR (themed from Obsidian/Chalk palette)
+   ============================================================ */
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(245, 242, 236, 0.16) transparent;
 }
 
-/* ============================================
-   SECTION DIVIDERS & ACCENTS
-   ============================================ */
-@layer components {
-
-  /* Gradient divider line */
-  .divider-gradient {
-    @apply h-px w-full;
-    background: linear-gradient(90deg,
-        transparent,
-        rgba(255, 255, 255, 0.1) 20%,
-        rgba(255, 255, 255, 0.15) 50%,
-        rgba(255, 255, 255, 0.1) 80%,
-        transparent);
-  }
-
-  /* Accent bar */
-  .accent-bar {
-    @apply h-1 rounded-full;
-    background: linear-gradient(90deg, #FF2A2A, #8B5CF6, #06B6D4);
-  }
-}
-
-/* ============================================
-   TAGS & BADGES
-   ============================================ */
-@layer components {
-  .tag {
-    @apply px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs text-white/60 font-mono transition-all duration-200;
-  }
-
-  .tag:hover {
-    @apply bg-white/10 border-white/20 text-white/80;
-  }
-
-  .badge-status {
-    @apply px-2.5 py-1 rounded-md text-[10px] font-mono uppercase tracking-wider font-bold border;
-  }
-}
-
-/* ============================================
-   CUSTOM SCROLLBAR
-   ============================================ */
 .custom-scrollbar::-webkit-scrollbar {
   width: 6px;
+  height: 6px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.02);
-  border-radius: 3px;
+  background: transparent;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(245, 242, 236, 0.14);
   border-radius: 3px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(245, 242, 236, 0.28);
 }
 
-/* ============================================
-   LAYOUT UTILITIES
-   ============================================ */
+/* ============================================================
+   3D SCENE LAYER UTILITIES
+   ============================================================ */
 .canvas-container {
   position: absolute;
   top: 0;
@@ -228,54 +340,9 @@ html[data-experience="3d"] #experience-cover {
   pointer-events: none;
 }
 
-.ui-layer>* {
+.ui-layer > * {
   pointer-events: auto;
 }
-
-/* ============================================
-   ANIMATION UTILITIES
-   ============================================ */
-@layer utilities {
-  .animate-shimmer {
-    background-size: 200% 100%;
-    animation: shimmer 2s linear infinite;
-  }
-
-  @keyframes shimmer {
-    0% {
-      background-position: -200% 0;
-    }
-
-    100% {
-      background-position: 200% 0;
-    }
-  }
-}
-
-/* ============================================
-   PREMIUM HOVER STATES
-   ============================================ */
-@layer utilities {
-  .hover-lift {
-    @apply transition-transform duration-300;
-  }
-
-  .hover-lift:hover {
-    transform: translateY(-2px);
-  }
-
-  .hover-glow {
-    @apply transition-shadow duration-300;
-  }
-
-  .hover-glow:hover {
-    box-shadow: 0 0 20px rgba(255, 42, 42, 0.3);
-  }
-}
-
-/* ============================================
-   MOBILE RESPONSIVE UTILITIES
-   ============================================ */
 
 /* Safe area insets for notched phones */
 .safe-area-bottom {
@@ -286,91 +353,23 @@ html[data-experience="3d"] #experience-cover {
   padding-top: env(safe-area-inset-top, 0);
 }
 
-.safe-area-inset {
-  padding-top: env(safe-area-inset-top, 0);
-  padding-right: env(safe-area-inset-right, 0);
-  padding-bottom: env(safe-area-inset-bottom, 0);
-  padding-left: env(safe-area-inset-left, 0);
-}
-
-/* Mobile-optimized touch targets */
 @layer utilities {
   .touch-target {
     min-height: 44px;
     min-width: 44px;
   }
 
-  .touch-target-lg {
-    min-height: 48px;
-    min-width: 48px;
+  .tabular-data {
+    font-variant-numeric: tabular-nums;
   }
 }
 
-/* Mobile scrollbar (thinner on touch devices) */
-@media (pointer: coarse) {
-  .custom-scrollbar::-webkit-scrollbar {
-    width: 4px;
-  }
-
-  .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.15);
-  }
-}
-
-/* Prevent text selection on interactive elements */
 .no-select {
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
 }
 
-/* Mobile glass panel variants */
-@layer components {
-  .glass-panel-mobile {
-    @apply bg-surface/95 backdrop-blur-glass-heavy border-0;
-  }
-
-  /* Full-screen mobile panel */
-  .mobile-fullscreen {
-    @apply fixed inset-0 z-50 flex flex-col;
-  }
-
-  /* Mobile sheet (slides up from bottom) */
-  .mobile-sheet {
-    @apply fixed inset-x-0 bottom-0 z-50 rounded-t-3xl;
-    max-height: 90vh;
-  }
-}
-
-/* Mobile drag indicator (for sheet-style modals) */
-.drag-indicator {
-  width: 36px;
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.2);
-  margin: 8px auto 0;
-}
-
-/* Touch-friendly hover states (disable hover effects on touch) */
-@media (hover: none) {
-  .hover-lift:hover {
-    transform: none;
-  }
-
-  .hover-glow:hover {
-    box-shadow: none;
-  }
-}
-
-/* Active states for touch devices */
-@media (pointer: coarse) {
-  .touch-active:active {
-    transform: scale(0.98);
-    opacity: 0.9;
-  }
-}
-
-/* Hide scrollbar on mobile for cleaner look */
 @media (max-width: 767px) {
   .hide-scrollbar-mobile {
     -ms-overflow-style: none;
@@ -379,5 +378,31 @@ html[data-experience="3d"] #experience-cover {
 
   .hide-scrollbar-mobile::-webkit-scrollbar {
     display: none;
+  }
+}
+
+/* Reduced motion: preserve crisp color inversion feedback without curtain travel */
+@media (prefers-reduced-motion: reduce) {
+  .rm-cta-curtain {
+    display: none;
+  }
+
+  .rm-cta-primary:hover,
+  .rm-cta-primary:focus-visible,
+  .rm-cta-secondary:hover,
+  .rm-cta-secondary:focus-visible,
+  .rm-cta-product:hover,
+  .rm-cta-product:focus-visible {
+    background-color: var(--rm-chalk);
+    color: var(--rm-obsidian);
+  }
+
+  .rm-cta-arrow {
+    transition: none;
+  }
+
+  .rm-cta:hover .rm-cta-arrow,
+  .rm-cta:focus-visible .rm-cta-arrow {
+    transform: none;
   }
 }

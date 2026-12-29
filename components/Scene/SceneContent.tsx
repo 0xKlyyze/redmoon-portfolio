@@ -4,11 +4,21 @@ import SpaceEnvironment from "./Environment";
 import Redmoon from "./Redmoon";
 import OrbitalSystem from "./OrbitalSystem";
 import DebrisBelt from "./DebrisBelt";
-import CameraController from "./CameraController";
+import CameraController, { type CameraFramingConfig } from "./CameraController";
 import Controls from "./Controls";
 import Effects from "./Effects";
 import ShockwaveRing from "./ShockwaveRing";
 import CometBurst from "./CometBurst";
+
+/**
+ * Horizon stage framing: lifts the focused asteroid cleanly into the upper
+ * celestial band so the 3D specimen and lower Horizon Folio compose as one
+ * widescreen architectural plate without overlapping.
+ */
+const HORIZON_CAMERA_FRAMING: CameraFramingConfig = {
+    desktop: { u: 0.5, v: 0.27 },
+    mobile: { u: 0.5, v: 0.21 },
+};
 
 export default function SceneContent() {
     return (
@@ -27,7 +37,7 @@ export default function SceneContent() {
 
             {/* Logic & Controls */}
             <Controls />
-            <CameraController />
+            <CameraController framing={HORIZON_CAMERA_FRAMING} />
 
             {/* Post-Processing Layer (The "Lens") */}
             <Effects />

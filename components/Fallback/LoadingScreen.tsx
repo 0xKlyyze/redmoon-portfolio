@@ -1,94 +1,46 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { RedmoonMonogram, RedmoonWordmark } from "@/components/ds";
 
 export default function LoadingScreen() {
     return (
-        <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-deep-void">
-            {/* Orbital rings animation */}
-            <div className="relative w-32 h-32 mb-8">
-                {/* Outer ring */}
-                <motion.div
-                    className="absolute inset-0 rounded-full border border-white/5"
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 8, repeat: Infinity, ease: "linear" }}
-                />
-
-                {/* Middle ring */}
-                <motion.div
-                    className="absolute inset-3 rounded-full border border-white/10"
-                    animate={{ rotate: -360 }}
-                    transition={{ duration: 6, repeat: Infinity, ease: "linear" }}
-                />
-
-                {/* Inner ring */}
-                <motion.div
-                    className="absolute inset-6 rounded-full border border-redmoon-crimson/30"
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 4, repeat: Infinity, ease: "linear" }}
-                />
-
-                {/* Core glow */}
-                <motion.div
-                    className="absolute inset-10 rounded-full bg-redmoon-crimson/20"
-                    animate={{
-                        scale: [1, 1.2, 1],
-                        opacity: [0.3, 0.6, 0.3]
-                    }}
-                    transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-                />
-
-                {/* Orbiting dot */}
-                <motion.div
-                    className="absolute w-2 h-2 rounded-full bg-redmoon-crimson shadow-[0_0_10px_rgba(255,42,42,0.5)]"
-                    style={{ top: '50%', left: '50%', marginTop: -4, marginLeft: -4 }}
-                    animate={{
-                        x: [0, 40, 0, -40, 0],
-                        y: [-40, 0, 40, 0, -40]
-                    }}
-                    transition={{ duration: 4, repeat: Infinity, ease: "linear" }}
-                />
-            </div>
-
-            {/* Brand text */}
+        <div
+            className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-obsidian px-6"
+            role="status"
+            aria-live="polite"
+        >
             <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.5 }}
-                className="text-center"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+                className="flex flex-col items-center text-center"
             >
-                <h1 className="font-orbitron text-3xl md:text-4xl font-bold tracking-[0.2em] mb-3">
-                    <span className="bg-clip-text text-transparent bg-gradient-to-r from-redmoon-crimson via-redmoon-glow to-redmoon-crimson">
-                        REDMOON
-                    </span>
-                </h1>
+                <motion.div
+                    animate={{ opacity: [0.55, 1, 0.55] }}
+                    transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+                    className="mb-7"
+                >
+                    <RedmoonMonogram className="h-9 w-auto" />
+                </motion.div>
 
-                {/* Loading dots */}
-                <div className="flex items-center justify-center gap-1.5 mt-4">
-                    {[0, 1, 2].map((i) => (
-                        <motion.div
-                            key={i}
-                            className="h-1.5 w-1.5 bg-white/40 rounded-full"
-                            animate={{
-                                opacity: [0.3, 1, 0.3],
-                                scale: [0.8, 1, 0.8]
-                            }}
-                            transition={{
-                                duration: 1,
-                                repeat: Infinity,
-                                delay: i * 0.15
-                            }}
-                        />
-                    ))}
+                <RedmoonWordmark
+                    className="h-8 md:h-9 w-auto"
+                    label="Redmoon"
+                />
+
+                {/* Quiet linear eclipse progress track — no spinning circles or bouncing dots */}
+                <div className="mt-7 h-px w-36 overflow-hidden bg-[var(--rm-rule)]">
+                    <motion.div
+                        className="h-full w-1/2 bg-vermilion"
+                        animate={{ x: ["-100%", "200%"] }}
+                        transition={{ duration: 1.5, repeat: Infinity, ease: [0.16, 1, 0.3, 1] }}
+                    />
                 </div>
 
-                <motion.p
-                    className="mt-5 font-mono text-[10px] text-orbital-grey/60 tracking-[0.25em] uppercase"
-                    animate={{ opacity: [0.4, 0.8, 0.4] }}
-                    transition={{ duration: 2, repeat: Infinity }}
-                >
-                    Initializing System
-                </motion.p>
+                <p className="mt-4 text-xs text-chalk-quiet tracking-[0.04em]">
+                    Preparing the orbital view
+                </p>
             </motion.div>
         </div>
     );
