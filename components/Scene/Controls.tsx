@@ -23,7 +23,7 @@ export default function Controls() {
             enablePan={false}        // Panning breaks the "center of universe" feel
             enableZoom={true}
             enableRotate={true}
-            minDistance={5}          // Allow closer zoom for asteroid focus
+            minDistance={activeAsteroid || isTransitioning ? 3 : 5} // Closer inspection on asteroids; keep clear of Redmoon in overview
             maxDistance={50}         // Don't fly too far away
             // Remove polar angle constraints - allow full vertical rotation
             // so camera can reach asteroids at any position

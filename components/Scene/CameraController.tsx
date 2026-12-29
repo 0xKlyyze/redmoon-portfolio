@@ -1,239 +1,452 @@
 "use client";
 
+import { useCallback, useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { damp3 } from "maath/easing";
+import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { useAppStore } from "@/store/useAppStore";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { useState, useEffect, useRef } from "react";
+import {
+    CENTER_VIEWPORT_ANCHOR,
+    DEFAULT_CAMERA_FRAMING,
+    applyCameraViewAnchor,
+    clearCameraViewAnchor,
+    computeFocusCameraPosition,
+    easeCameraTransition,
+    getFocusViewportAnchor,
+    interpolateOrbitalPosition,
+    shortestAngleDelta,
+    type CameraFramingConfig,
+    type ViewportAnchor,
+} from "./lib/cameraFraming";
 
-type AnimationPhase = 'idle' | 'rotating' | 'zooming' | 'focused' | 'zooming-out';
+export { DEFAULT_CAMERA_FRAMING, type CameraFramingConfig, type ViewportAnchor };
 
-export default function CameraController() {
+type AnimationPhase = "idle" | "focusing" | "focused" | "zooming-out";
+
+interface CameraControllerProps {
+    /** Optional override for the focused asteroid's target screen coordinates. */
+    framing?: Partial<CameraFramingConfig>;
+}
+
+const ORIGIN = new THREE.Vector3(0, 0, 0);
+const MIN_POLAR_ANGLE = Math.PI * 0.1;
+const MAX_POLAR_ANGLE = Math.PI * 0.9;
+const REDMOON_SAFE_RADIUS = 6.5;
+
+// Cap per-frame transition advance only against long tab-background stalls so low-FPS or
+// software WebGL sessions still progress promptly at real wall-clock pace.
+const MAX_TRANSITION_STEP = 0.25;
+const MIN_FOCUS_DURATION = 0.65;
+const MAX_FOCUS_DURATION = 1.05;
+const MIN_RETURN_DURATION = 0.6;
+const MAX_RETURN_DURATION = 0.95;
+
+// Keep a subtle elevation above the asteroid plane (~14 deg desktop, ~11 deg mobile)
+// so Redmoon and orbital trails compose cleanly in the background.
+const DESKTOP_ELEVATION_ANGLE = 0.25;
+const MOBILE_ELEVATION_ANGLE = 0.19;
+
+const ANCHOR_DAMP_RATE = 9;
+const FOLLOW_DAMP_RATE = 12;
+
+interface ViewOffsetCache {
+    u: number;
+    v: number;
+    width: number;
+    height: number;
+    active: boolean;
+}
+
+/** Zeroes residual OrbitControls damping velocity without moving or clamping the camera. */
+function flushControlsInertia(
+    controls: OrbitControlsImpl,
+    camera: THREE.Camera,
+    savedPos: THREE.Vector3,
+    savedTarget: THREE.Vector3,
+) {
+    savedPos.copy(camera.position);
+    savedTarget.copy(controls.target);
+    const wasDamping = controls.enableDamping;
+    const prevMinDistance = controls.minDistance;
+    const prevMaxDistance = controls.maxDistance;
+    controls.enableDamping = false;
+    controls.minDistance = 0;
+    controls.maxDistance = Infinity;
+    controls.update();
+    camera.position.copy(savedPos);
+    controls.target.copy(savedTarget);
+    controls.update();
+    controls.minDistance = prevMinDistance;
+    controls.maxDistance = prevMaxDistance;
+    controls.enableDamping = wasDamping;
+}
+
+/** Synchronizes camera look orientation and OrbitControls internal spherical state during transitions. */
+function syncTransitionControls(
+    controls: OrbitControlsImpl | null,
+    camera: THREE.Camera,
+    fallbackTarget: THREE.Vector3,
+) {
+    if (controls) {
+        const prevMinDistance = controls.minDistance;
+        const prevMaxDistance = controls.maxDistance;
+        controls.minDistance = 0;
+        controls.maxDistance = Infinity;
+        controls.update();
+        controls.minDistance = prevMinDistance;
+        controls.maxDistance = prevMaxDistance;
+    } else {
+        camera.lookAt(fallbackTarget);
+    }
+    camera.updateMatrixWorld();
+}
+
+export default function CameraController({ framing }: CameraControllerProps = {}) {
     const activeAsteroid = useAppStore((state) => state.activeAsteroid);
     const setIsTransitioning = useAppStore((state) => state.setIsTransitioning);
     const scene = useThree((state) => state.scene);
-    const controls = useThree((state) => state.controls) as any;
+    const camera = useThree((state) => state.camera);
+    const size = useThree((state) => state.size);
+    const controls = useThree((state) => state.controls) as OrbitControlsImpl | null;
     const isMobile = useIsMobile();
 
-    // Animation state
-    const phaseRef = useRef<AnimationPhase>('idle');
-    const startPosRef = useRef(new THREE.Vector3());     // Start position for rotation
-    const targetAlignPosRef = useRef(new THREE.Vector3()); // Target position on orbit
-    const rotationProgressRef = useRef(0);
+    const phaseRef = useRef<AnimationPhase>("idle");
     const prevAsteroidRef = useRef<string | null>(null);
+    const needsCaptureRef = useRef(false);
+    const transitionElapsedRef = useRef(0);
+    const transitionDurationRef = useRef(MIN_FOCUS_DURATION);
+    const sweepSignRef = useRef<1 | -1 | 0>(0);
 
-    // Fixed orbital parameters - ADJUSTED FOR MOBILE
-    const ORBIT_DISTANCE = isMobile ? 28 : 20;     // Further out on mobile to see more
-    const DEFAULT_HEIGHT = isMobile ? 8 : 5;       // Higher vantage point on mobile
-    const ROTATION_DURATION = 0.8;                 // Seconds for alignment
-    const ZOOM_DISTANCE = isMobile ? 7 : 5;        // Stay further from asteroid on mobile
+    // Transition endpoints and scratch math objects (zero per-frame allocations)
+    const startCameraPosRef = useRef(new THREE.Vector3());
+    const startTargetPosRef = useRef(new THREE.Vector3());
+    const startSphericalRef = useRef(new THREE.Spherical());
+    const endSphericalRef = useRef(new THREE.Spherical());
+    const startAnchorRef = useRef<ViewportAnchor>({ ...CENTER_VIEWPORT_ANCHOR });
+    const currentAnchorRef = useRef<ViewportAnchor>({ ...CENTER_VIEWPORT_ANCHOR });
+    const lastViewRef = useRef<ViewOffsetCache>({
+        u: CENTER_VIEWPORT_ANCHOR.u,
+        v: CENTER_VIEWPORT_ANCHOR.v,
+        width: 0,
+        height: 0,
+        active: false,
+    });
 
-    // Reusable vectors
-    const [asteroidPos] = useState(() => new THREE.Vector3());
-    const [cameraTarget] = useState(() => new THREE.Vector3()); // Where camera moves to
-    const [lookTarget] = useState(() => new THREE.Vector3());   // Where camera looks at
+    const asteroidPosRef = useRef(new THREE.Vector3());
+    const desiredCameraPosRef = useRef(new THREE.Vector3());
+    const defaultPositionRef = useRef(new THREE.Vector3());
+    const currentTargetRef = useRef(new THREE.Vector3());
+    const followDeltaRef = useRef(new THREE.Vector3());
+    const scratchPosRef = useRef(new THREE.Vector3());
+    const scratchTargetRef = useRef(new THREE.Vector3());
 
-    // Default position updates with mobile state
-    const defaultPosition = new THREE.Vector3(0, DEFAULT_HEIGHT, ORBIT_DISTANCE);
+    const orbitDistance = isMobile ? 28 : 20;
+    const defaultHeight = isMobile ? 8 : 5;
+    const zoomDistance = isMobile ? 7 : 5;
+    const elevationAngle = isMobile ? MOBILE_ELEVATION_ANGLE : DESKTOP_ELEVATION_ANGLE;
+    defaultPositionRef.current.set(0, defaultHeight, orbitDistance);
 
-    // Handle asteroid selection changes
+    const syncViewOffset = useCallback(
+        (cam: THREE.Camera, width: number, height: number, force = false) => {
+            const anchor = currentAnchorRef.current;
+            const last = lastViewRef.current;
+            const needsUpdate =
+                force ||
+                last.width !== width ||
+                last.height !== height ||
+                Math.abs(last.u - anchor.u) > 1e-5 ||
+                Math.abs(last.v - anchor.v) > 1e-5;
+
+            if (!needsUpdate) return;
+
+            const active = applyCameraViewAnchor(cam, width, height, anchor);
+            last.u = anchor.u;
+            last.v = anchor.v;
+            last.width = width;
+            last.height = height;
+            last.active = active;
+        },
+        [],
+    );
+
+    const captureTransitionStart = useCallback(
+        (
+            cam: THREE.Camera,
+            ctrl: OrbitControlsImpl | null,
+            destinationPos: THREE.Vector3,
+            minDuration: number,
+            maxDuration: number,
+            includeRadialWeight: boolean,
+        ) => {
+            if (ctrl) {
+                ctrl.enabled = false;
+                flushControlsInertia(ctrl, cam, scratchPosRef.current, scratchTargetRef.current);
+            }
+
+            startCameraPosRef.current.copy(cam.position);
+            startTargetPosRef.current.copy(ctrl ? ctrl.target : ORIGIN);
+            startAnchorRef.current.u = currentAnchorRef.current.u;
+            startAnchorRef.current.v = currentAnchorRef.current.v;
+
+            const startSph = startSphericalRef.current.setFromVector3(startCameraPosRef.current);
+            const endSph = endSphericalRef.current.setFromVector3(destinationPos);
+
+            if (Math.hypot(startCameraPosRef.current.x, startCameraPosRef.current.z) < 1e-4) {
+                startSph.theta = endSph.theta;
+            }
+
+            const initialDeltaTheta = shortestAngleDelta(startSph.theta, endSph.theta);
+            sweepSignRef.current = initialDeltaTheta >= 0 ? 1 : -1;
+
+            const angularFraction = Math.min(Math.abs(initialDeltaTheta) / Math.PI, 1);
+            const radialFraction = includeRadialWeight
+                ? Math.min(Math.abs(endSph.radius - startSph.radius) / 20, 1) * 0.6
+                : 0;
+            transitionDurationRef.current = THREE.MathUtils.lerp(
+                minDuration,
+                maxDuration,
+                Math.max(angularFraction, radialFraction),
+            );
+            transitionElapsedRef.current = 0;
+            needsCaptureRef.current = false;
+        },
+        [],
+    );
+
+    // Trigger focusing or zooming-out when asteroid selection changes.
     useEffect(() => {
         if (activeAsteroid && activeAsteroid !== prevAsteroidRef.current) {
-            // NEW SELECTION: Start Rotation Phase
-            phaseRef.current = 'rotating';
-            rotationProgressRef.current = 0;
+            phaseRef.current = "focusing";
+            needsCaptureRef.current = true;
+            transitionElapsedRef.current = 0;
             setIsTransitioning(true);
         } else if (!activeAsteroid && prevAsteroidRef.current) {
-            // DESELECTION: Start Zoom Out
-            phaseRef.current = 'zooming-out';
+            phaseRef.current = "zooming-out";
+            needsCaptureRef.current = true;
+            transitionElapsedRef.current = 0;
             setIsTransitioning(true);
         }
         prevAsteroidRef.current = activeAsteroid;
     }, [activeAsteroid, setIsTransitioning]);
 
+    // Re-sync active frustum offset whenever the viewport resizes.
+    useEffect(() => {
+        if (lastViewRef.current.active) {
+            syncViewOffset(camera, size.width, size.height, true);
+        }
+    }, [camera, size.width, size.height, syncViewOffset]);
+
+    // Always clear frustum offset and transitioning flag on unmount.
+    useEffect(() => {
+        return () => {
+            clearCameraViewAnchor(camera);
+            setIsTransitioning(false);
+        };
+    }, [camera, setIsTransitioning]);
+
+    // Run after OrbitControls (-1) and before scene/Html (0) and Effects (1) so
+    // projected labels and post-processing see this frame's exact camera & frustum offset.
     useFrame((state, delta) => {
-        const smoothDelta = Math.min(delta, 0.05); // Cap delta for smoothness
+        const step = Math.min(Math.max(delta, 0), MAX_TRANSITION_STEP);
         const phase = phaseRef.current;
+        const { width, height } = state.size;
+        const focusAnchor = getFocusViewportAnchor(isMobile, framing);
 
         // ============================================
-        // PHASE: IDLE (Default overview)
+        // PHASE: IDLE (Free user OrbitControls)
         // ============================================
-        if (phase === 'idle' && !activeAsteroid) {
-            damp3(state.camera.position, defaultPosition, 0.25, smoothDelta);
-            if (controls) {
-                damp3(controls.target, [0, 0, 0], 0.25, smoothDelta);
+        if (phase === "idle") {
+            if (lastViewRef.current.active) {
+                currentAnchorRef.current.u = CENTER_VIEWPORT_ANCHOR.u;
+                currentAnchorRef.current.v = CENTER_VIEWPORT_ANCHOR.v;
+                syncViewOffset(state.camera, width, height, true);
             }
             return;
         }
 
         // ============================================
-        // PHASE: ZOOMING OUT (Returning to overview)
+        // PHASE: ZOOMING OUT (Return to overview)
         // ============================================
-        if (phase === 'zooming-out') {
-            // Return to default orbit position
-            damp3(state.camera.position, defaultPosition, 0.25, smoothDelta);
-            if (controls) {
-                damp3(controls.target, [0, 0, 0], 0.25, smoothDelta);
+        if (phase === "zooming-out") {
+            const defaultPos = defaultPositionRef.current;
+
+            if (needsCaptureRef.current) {
+                captureTransitionStart(
+                    state.camera,
+                    controls,
+                    defaultPos,
+                    MIN_RETURN_DURATION,
+                    MAX_RETURN_DURATION,
+                    false,
+                );
             }
 
-            // Check completion
-            if (state.camera.position.distanceTo(defaultPosition) < 0.5) {
-                phaseRef.current = 'idle';
+            transitionElapsedRef.current += step;
+            const rawT = Math.min(transitionElapsedRef.current / transitionDurationRef.current, 1);
+            const ease = easeCameraTransition(rawT);
+
+            if (rawT >= 1) {
+                state.camera.position.copy(defaultPos);
+                currentTargetRef.current.copy(ORIGIN);
+                currentAnchorRef.current.u = CENTER_VIEWPORT_ANCHOR.u;
+                currentAnchorRef.current.v = CENTER_VIEWPORT_ANCHOR.v;
+            } else {
+                const endSph = endSphericalRef.current.setFromVector3(defaultPos);
+                interpolateOrbitalPosition(
+                    startSphericalRef.current,
+                    endSph,
+                    sweepSignRef.current,
+                    ease,
+                    state.camera.position,
+                    MIN_POLAR_ANGLE,
+                    MAX_POLAR_ANGLE,
+                    REDMOON_SAFE_RADIUS,
+                );
+                currentTargetRef.current.lerpVectors(startTargetPosRef.current, ORIGIN, ease);
+                currentAnchorRef.current.u = THREE.MathUtils.lerp(
+                    startAnchorRef.current.u,
+                    CENTER_VIEWPORT_ANCHOR.u,
+                    ease,
+                );
+                currentAnchorRef.current.v = THREE.MathUtils.lerp(
+                    startAnchorRef.current.v,
+                    CENTER_VIEWPORT_ANCHOR.v,
+                    ease,
+                );
+            }
+
+            if (controls) {
+                controls.target.copy(currentTargetRef.current);
+            }
+            syncViewOffset(state.camera, width, height);
+            syncTransitionControls(controls, state.camera, currentTargetRef.current);
+
+            if (rawT >= 1) {
+                phaseRef.current = "idle";
+                if (controls) {
+                    controls.enabled = true;
+                }
                 setIsTransitioning(false);
             }
             return;
         }
 
         // ============================================
-        // ACTIVE PHASES (Rotating/Zooming/Focused)
+        // ACTIVE PHASES (Focusing & Focused)
         // ============================================
         if (!activeAsteroid) return;
 
         const targetObject = scene.getObjectByName(activeAsteroid);
         if (!targetObject) return;
 
-        // Update asteroid position constantly (it might be moving/rotating parent)
-        targetObject.getWorldPosition(asteroidPos);
-
-        // Calculate Alignment Position:
-        // The point on the sphere (at ORBIT_DISTANCE) that aligns with: Center -> Asteroid -> Camera
-        // We want the camera to be on the same vector as the asteroid, but further out at orbit distance.
-        const alignVector = asteroidPos.clone().normalize();
-        targetAlignPosRef.current.copy(alignVector).multiplyScalar(ORBIT_DISTANCE);
+        targetObject.updateWorldMatrix(true, false);
+        const asteroidPos = targetObject.getWorldPosition(asteroidPosRef.current);
 
         // ============================================
-        // PHASE: ROTATING (Aligning Camera)
+        // PHASE: FOCUSING (Simultaneous orbit align, approach, look-at & framing)
         // ============================================
-        if (phase === 'rotating') {
-            // Initialize start position once at beginning of phase
-            if (rotationProgressRef.current === 0) {
-                startPosRef.current.copy(state.camera.position);
-                // Ensure we start from a valid radius if we were zoomed in? 
-                // Actually slerp handles spherical interp best if magnitudes are similar,
-                // but here start magnitude might be different if we click from weird spot.
-                // We'll normalize start vector for slerp, then apply distance interpolation if needed.
-                // Simpler approach: Just slerp the direction, and damp the distance.
+        if (phase === "focusing") {
+            const desiredPos = computeFocusCameraPosition(
+                asteroidPos,
+                zoomDistance,
+                elevationAngle,
+                desiredCameraPosRef.current,
+            );
+
+            if (needsCaptureRef.current) {
+                captureTransitionStart(
+                    state.camera,
+                    controls,
+                    desiredPos,
+                    MIN_FOCUS_DURATION,
+                    MAX_FOCUS_DURATION,
+                    true,
+                );
             }
 
-            rotationProgressRef.current += smoothDelta / ROTATION_DURATION;
+            transitionElapsedRef.current += step;
+            const rawT = Math.min(transitionElapsedRef.current / transitionDurationRef.current, 1);
+            const ease = easeCameraTransition(rawT);
 
-            if (rotationProgressRef.current >= 1) {
-                // Done rotating
-                rotationProgressRef.current = 1;
-                state.camera.position.copy(targetAlignPosRef.current);
-                phaseRef.current = 'zooming';
+            if (rawT >= 1) {
+                state.camera.position.copy(desiredPos);
+                currentTargetRef.current.copy(asteroidPos);
+                currentAnchorRef.current.u = focusAnchor.u;
+                currentAnchorRef.current.v = focusAnchor.v;
             } else {
-                // Interpolate
-                const t = rotationProgressRef.current;
-                // Cubic ease out/in-out for smooth start/stop
-                const ease = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
-
-                // Spherical interpolation for position
-                // We want to orbit AROUND (0,0,0).
-                // Slerp requires start and end vectors.
-                const currentPos = new THREE.Vector3().copy(startPosRef.current);
-
-                // Slerp logic:
-                // 1. Project start and end to unit sphere
-                // 2. Slerp
-                // 3. Scale back to orbit distance (transitioning from start dist to orbit dist if needed)
-
-                // For simplicity, let's just use Three's Vector3.slerp
-                // Note: Vector3.slerp interpolates along the great arc.
-                // We need to ensure we interpolate to the correct height/position.
-
-                // Since startPos might not be at ORBIT_DISTANCE (e.g. if we were zoomed in somewhere else),
-                // we should probably interpolate distance separately?
-                // Actually, let's just 'move' the camera to the orbit sphere first/during rotation.
-
-                const startDir = startPosRef.current.clone().normalize();
-                const endDir = targetAlignPosRef.current.clone().normalize();
-
-                // Slerp logic using Quaternions
-
-                // Create quaternion representing the full rotation from start to end
-                const fullRotation = new THREE.Quaternion().setFromUnitVectors(startDir, endDir);
-
-                // Interpolate from Identity (no rotation) to Full Rotation
-                const identity = new THREE.Quaternion();
-                const currentRotation = identity.slerp(fullRotation, ease);
-
-                // Apply interpolated rotation to the original start direction
-                const currentDir = startDir.clone().applyQuaternion(currentRotation);
-
-                // Interpolate distance (so we don't snap if we were closer/further)
-                const startDist = startPosRef.current.length();
-                const endDist = ORBIT_DISTANCE;
-                const currentDist = startDist + (endDist - startDist) * ease;
-
-                state.camera.position.copy(currentDir.multiplyScalar(currentDist));
+                const endSph = endSphericalRef.current.setFromVector3(desiredPos);
+                interpolateOrbitalPosition(
+                    startSphericalRef.current,
+                    endSph,
+                    sweepSignRef.current,
+                    ease,
+                    state.camera.position,
+                    MIN_POLAR_ANGLE,
+                    MAX_POLAR_ANGLE,
+                    REDMOON_SAFE_RADIUS,
+                );
+                currentTargetRef.current.lerpVectors(startTargetPosRef.current, asteroidPos, ease);
+                currentAnchorRef.current.u = THREE.MathUtils.lerp(
+                    startAnchorRef.current.u,
+                    focusAnchor.u,
+                    ease,
+                );
+                currentAnchorRef.current.v = THREE.MathUtils.lerp(
+                    startAnchorRef.current.v,
+                    focusAnchor.v,
+                    ease,
+                );
             }
 
-            // LOOK AT CENTER during rotation (keeps context of Redmoon)
             if (controls) {
-                controls.target.lerp(new THREE.Vector3(0, 0, 0), 0.1);
+                controls.target.copy(currentTargetRef.current);
             }
-            return;
-        }
+            syncViewOffset(state.camera, width, height);
+            syncTransitionControls(controls, state.camera, currentTargetRef.current);
 
-        // ============================================
-        // PHASE: ZOOMING (Moving in)
-        // ============================================
-        if (phase === 'zooming') {
-            // Target: Position closer to asteroid along the same vector
-            // Dist = AsteroidDist + ZOOM_DISTANCE
-            const finalDist = asteroidPos.length() + ZOOM_DISTANCE;
-            cameraTarget.copy(targetAlignPosRef.current).normalize().multiplyScalar(finalDist);
-
-            // Move camera
-            damp3(state.camera.position, cameraTarget, 0.15, smoothDelta);
-
-            // Turn look-at from Center to Asteroid with Offset for HUD
-            if (controls) {
-                // Calculate Offset (Shift target right => Asteroid moves left)
-                const direction = new THREE.Vector3().subVectors(asteroidPos, state.camera.position).normalize();
-                const right = new THREE.Vector3().crossVectors(direction, new THREE.Vector3(0, 1, 0)).normalize();
-                // More offset on mobile since HUD takes full screen
-                const OFFSET_AMOUNT = isMobile ? 0 : 1.5; // No offset on mobile (HUD covers asteroid anyway)
-
-                const targetWithOffset = asteroidPos.clone().add(right.multiplyScalar(OFFSET_AMOUNT));
-
-                // Smoothly switch attention to asteroid + offset
-                damp3(controls.target, targetWithOffset, 0.15, smoothDelta);
-            }
-
-            // Check arrival
-            if (state.camera.position.distanceTo(cameraTarget) < 0.2) {
-                phaseRef.current = 'focused';
+            if (rawT >= 1) {
+                phaseRef.current = "focused";
+                if (controls) {
+                    controls.enabled = true;
+                }
                 setIsTransitioning(false);
             }
             return;
         }
 
         // ============================================
-        // PHASE: FOCUSED (Tracking)
+        // PHASE: FOCUSED (Track orbital motion while preserving user OrbitControls)
         // ============================================
-        if (phase === 'focused') {
-            // Maintain relative position
-            const finalDist = asteroidPos.length() + ZOOM_DISTANCE;
-            cameraTarget.copy(asteroidPos).normalize().multiplyScalar(finalDist);
-
-            damp3(state.camera.position, cameraTarget, 0.1, smoothDelta);
-
+        if (phase === "focused") {
             if (controls) {
-                // Calculate Offset (Shift target right => Asteroid moves left)
-                const direction = new THREE.Vector3().subVectors(asteroidPos, state.camera.position).normalize();
-                const right = new THREE.Vector3().crossVectors(direction, new THREE.Vector3(0, 1, 0)).normalize();
-                const OFFSET_AMOUNT = isMobile ? 0 : 1.5; // No offset on mobile
-
-                const targetWithOffset = asteroidPos.clone().add(right.multiplyScalar(OFFSET_AMOUNT));
-
-                damp3(controls.target, targetWithOffset, 0.1, smoothDelta);
+                const followAlpha = 1 - Math.exp(-FOLLOW_DAMP_RATE * step);
+                followDeltaRef.current
+                    .subVectors(asteroidPos, controls.target)
+                    .multiplyScalar(followAlpha);
+                controls.target.add(followDeltaRef.current);
+                state.camera.position.add(followDeltaRef.current);
+                state.camera.updateMatrixWorld();
+            } else {
+                state.camera.lookAt(asteroidPos);
+                state.camera.updateMatrixWorld();
             }
-            return;
+
+            // Smoothly adapt framing if viewport/device class or framing override changes while focused.
+            const anchorAlpha = 1 - Math.exp(-ANCHOR_DAMP_RATE * step);
+            currentAnchorRef.current.u = THREE.MathUtils.lerp(
+                currentAnchorRef.current.u,
+                focusAnchor.u,
+                anchorAlpha,
+            );
+            currentAnchorRef.current.v = THREE.MathUtils.lerp(
+                currentAnchorRef.current.v,
+                focusAnchor.v,
+                anchorAlpha,
+            );
+            syncViewOffset(state.camera, width, height);
         }
-    });
+    }, -0.5);
 
     return null;
 }
