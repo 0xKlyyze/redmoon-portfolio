@@ -2,160 +2,105 @@
 
 import { useAppStore } from "@/store/useAppStore";
 import { motion, AnimatePresence } from "framer-motion";
-import Image from "next/image";
+import { RedmoonWordmark, RedmoonSyzygyMark } from "@/components/ds/BrandMark";
+import { OrbitalProductSwitcher } from "@/components/ds/SegmentedTabs";
+
+const EASE_SYZYGY: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export default function Navigation() {
-    const setActiveAsteroid = useAppStore((state) => state.setActiveAsteroid);
-    const setCompanyModalOpen = useAppStore((state) => state.setCompanyModalOpen);
-    const triggerPulse = useAppStore((state) => state.triggerPulse);
-    const isOnboardingComplete = useAppStore((state) => state.isOnboardingComplete);
+  const activeAsteroid = useAppStore((state) => state.activeAsteroid);
+  const asteroids = useAppStore((state) => state.asteroids);
+  const setActiveAsteroid = useAppStore((state) => state.setActiveAsteroid);
+  const setCompanyModalOpen = useAppStore((state) => state.setCompanyModalOpen);
+  const triggerPulse = useAppStore((state) => state.triggerPulse);
+  const isOnboardingComplete = useAppStore((state) => state.isOnboardingComplete);
 
-    return (
-        <AnimatePresence>
-            {isOnboardingComplete && (
-                <>
-                    {/* Premium Header Bar */}
-                    <motion.header
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-                        className="fixed top-0 left-0 right-0 z-50 safe-area-top"
-                    >
-                        {/* Gradient accent line at top */}
-                        <motion.div
-                            className="h-[2px] w-full bg-gradient-to-r from-transparent via-redmoon-crimson/50 to-transparent"
-                            initial={{ scaleX: 0, opacity: 0 }}
-                            animate={{ scaleX: 1, opacity: 1 }}
-                            transition={{ duration: 0.8, delay: 0.6, ease: [0.16, 1, 0.3, 1] }}
-                        />
+  const switcherItems = asteroids.map((a) => ({
+    id: a.id,
+    name: a.name,
+    color: a.visualAsset.color,
+  }));
 
-                        {/* Header content */}
-                        <div className="px-4 md:px-10 py-3 md:py-5 flex items-center justify-between">
-                            {/* Left: Brand - Logo with shared layoutId for seamless transition */}
-                            <motion.button
-                                onClick={() => {
-                                    setActiveAsteroid(null);
-                                    triggerPulse();
-                                }}
-                                className="group relative touch-active"
-                                layoutId="redmoon-logo"
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                transition={{
-                                    duration: 1,
-                                    ease: [0.16, 1, 0.3, 1],
-                                    layout: { duration: 1, ease: [0.16, 1, 0.3, 1] }
-                                }}
-                                whileHover={{ scale: 1.03 }}
-                                whileTap={{ scale: 0.97 }}
-                            >
-                                {/* Ambient glow on hover */}
-                                <motion.div
-                                    className="absolute -inset-4 bg-redmoon-crimson/20 blur-3xl rounded-full"
-                                    initial={{ opacity: 0 }}
-                                    whileHover={{ opacity: 1 }}
-                                    transition={{ duration: 0.7 }}
-                                />
+  return (
+    <AnimatePresence>
+      {isOnboardingComplete && (
+        <>
+          {/* Minimal Floating Top Anchors — zero opaque curtain blocking the cosmos */}
+          <motion.header
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.5, ease: EASE_SYZYGY }}
+            className="pointer-events-none fixed inset-x-0 top-0 z-50 safe-area-top"
+          >
+            <div className="flex items-center justify-between px-5 py-4 md:px-10 md:py-6">
+              {/* Left: Shared-element flat vector wordmark (resets orbit + pulses Redmoon) */}
+              <motion.button
+                type="button"
+                onClick={() => {
+                  setActiveAsteroid(null);
+                  triggerPulse();
+                }}
+                aria-label="Reset observatory view"
+                layoutId="redmoon-logo"
+                transition={{
+                  duration: 0.7,
+                  ease: EASE_SYZYGY,
+                  layout: { duration: 0.75, ease: EASE_SYZYGY },
+                }}
+                className="pointer-events-auto group flex items-center py-1 transition-opacity duration-200 hover:opacity-85 active:scale-[0.98]"
+              >
+                <RedmoonWordmark className="h-6 w-auto sm:h-7 md:h-8" />
+              </motion.button>
 
-                                {/* Logo */}
-                                <motion.div
-                                    className="relative h-10 sm:h-12 md:h-14 lg:h-16 w-auto"
-                                    layout
-                                >
-                                    <Image
-                                        src="/redmoon-logo.png"
-                                        alt="Redmoon"
-                                        width={280}
-                                        height={64}
-                                        className="h-full w-auto object-contain drop-shadow-[0_0_20px_rgba(255,42,42,0.6)] group-hover:drop-shadow-[0_0_40px_rgba(255,42,42,0.9)] transition-all duration-500"
-                                        priority
-                                    />
-                                </motion.div>
-                            </motion.button>
+              {/* Right: Clean editorial links + solid architectural Studio trigger */}
+              <div className="pointer-events-auto flex items-center gap-3 md:gap-5">
+                <a
+                  href="/?view=text"
+                  className="hidden sm:inline-flex items-center font-mono text-[11px] uppercase tracking-[0.16em] text-rm-ink-secondary transition-colors duration-200 hover:text-rm-ink"
+                >
+                  Text edition
+                </a>
 
-                            {/* Right: Navigation Actions */}
-                            <motion.div
-                                className="flex items-center gap-2 md:gap-4"
-                                initial={{ opacity: 0, x: 20 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                transition={{ duration: 0.6, delay: 0.8, ease: [0.16, 1, 0.3, 1] }}
-                            >
-                                {/* Scroll hint - hidden on mobile and tablet for cleanliness */}
-                                <motion.div
-                                    className="hidden lg:flex items-center gap-2 text-orbital-grey/60"
-                                    initial={{ opacity: 0 }}
-                                    animate={{ opacity: 1 }}
-                                    transition={{ delay: 1.2, duration: 0.5 }}
-                                >
-                                    <span className="text-[10px] font-mono tracking-wider">EXPLORE</span>
-                                    <motion.div
-                                        animate={{ y: [0, 4, 0] }}
-                                        transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
-                                    >
-                                        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" className="opacity-60">
-                                            <path d="M6 2V10M6 10L10 6M6 10L2 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                                        </svg>
-                                    </motion.div>
-                                </motion.div>
+                <button
+                  type="button"
+                  onClick={() => setCompanyModalOpen(true)}
+                  className="rm-cta rm-cta-secondary px-4 py-2 text-xs tracking-[0.02em] touch-target"
+                >
+                  <RedmoonSyzygyMark color="currentColor" className="hidden h-2.5 w-auto sm:block" />
+                  <span>Studio</span>
+                </button>
+              </div>
+            </div>
+          </motion.header>
 
-                                {/* Divider - hidden on mobile */}
-                                <motion.div
-                                    className="hidden lg:block w-px h-6 bg-white/10"
-                                    initial={{ scaleY: 0 }}
-                                    animate={{ scaleY: 1 }}
-                                    transition={{ delay: 1.1, duration: 0.4 }}
-                                />
-
-                                {/* Text version of the site */}
-                                <motion.a
-                                    href="/?view=text"
-                                    className="hidden sm:inline-flex items-center px-3 py-2 rounded-lg text-[10px] font-mono tracking-wider text-orbital-grey/70 hover:text-white border border-transparent hover:border-white/10 transition-colors touch-target"
-                                    initial={{ opacity: 0 }}
-                                    animate={{ opacity: 1 }}
-                                    transition={{ delay: 1, duration: 0.4 }}
-                                >
-                                    READ AS TEXT
-                                </motion.a>
-
-                                {/* Company Intel Button */}
-                                <motion.button
-                                    onClick={() => setCompanyModalOpen(true)}
-                                    className="group relative flex items-center gap-2 px-3 md:px-5 py-2 md:py-3 rounded-lg md:rounded-xl overflow-hidden touch-target touch-active"
-                                    initial={{ opacity: 0, scale: 0.9 }}
-                                    animate={{ opacity: 1, scale: 1 }}
-                                    transition={{ delay: 1, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                                    whileHover={{ scale: 1.02 }}
-                                    whileTap={{ scale: 0.98 }}
-                                >
-                                    {/* Background */}
-                                    <div className="absolute inset-0 bg-white/[0.03] border border-white/10 rounded-lg md:rounded-xl group-hover:bg-white/[0.06] group-hover:border-white/20 transition-all duration-300" />
-
-                                    {/* Shimmer effect on hover */}
-                                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
-
-                                    {/* Content */}
-                                    <span className="relative w-2 h-2 rounded-full bg-neon-green shadow-[0_0_8px_rgba(0,255,148,0.5)]">
-                                        <span className="absolute inset-0 rounded-full bg-neon-green animate-ping opacity-40" />
-                                    </span>
-                                    {/* Show abbreviated text on mobile */}
-                                    <span className="relative text-[10px] md:text-xs font-orbitron font-medium tracking-wider text-hud-silver group-hover:text-white transition-colors">
-                                        <span className="hidden sm:inline">COMPANY_INTEL</span>
-                                        <span className="sm:hidden">INFO</span>
-                                    </span>
-                                </motion.button>
-                            </motion.div>
-                        </div>
-
-                        {/* Bottom fade gradient */}
-                        <motion.div
-                            className="h-12 md:h-16 bg-gradient-to-b from-deep-void/80 to-transparent pointer-events-none"
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            transition={{ delay: 0.7, duration: 0.6 }}
-                        />
-                    </motion.header>
-                </>
+          {/* Bottom Orbital Horizon Dock — appears when orbiting freely (no asteroid focused) */}
+          <AnimatePresence>
+            {!activeAsteroid && switcherItems.length > 0 && (
+              <motion.nav
+                aria-label="Orbital product index"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 16 }}
+                transition={{ duration: 0.4, ease: EASE_SYZYGY }}
+                className="pointer-events-none fixed inset-x-0 bottom-5 z-40 flex flex-col items-center px-4 md:bottom-7 safe-area-bottom"
+              >
+                <p className="mb-2.5 hidden font-mono text-[10px] uppercase tracking-[0.22em] text-rm-ink-muted md:block">
+                  Orbital Index · Select a body to inspect
+                </p>
+                <div className="pointer-events-auto max-w-full rounded-[2px] border border-[var(--rm-rule-strong)] bg-rm-surface/92 px-2 py-1.5 shadow-plate backdrop-blur-md">
+                  <OrbitalProductSwitcher
+                    items={switcherItems}
+                    activeId={null}
+                    onSelect={(id) => setActiveAsteroid(id)}
+                    layoutId="idle-orbital-dock"
+                  />
+                </div>
+              </motion.nav>
             )}
-        </AnimatePresence>
-    );
+          </AnimatePresence>
+        </>
+      )}
+    </AnimatePresence>
+  );
 }

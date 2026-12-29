@@ -23,7 +23,7 @@ const FLOAT_CLEARANCE_OFFSET = 0.05;
 const _worldPos = new THREE.Vector3();
 const _cameraUp = new THREE.Vector3();
 
-/** Clickable logo and name anchored snugly just above the asteroid's ring. */
+/** Clickable specimen plate anchored snugly just above the asteroid's ring. */
 export default function AsteroidLabel({
     name,
     logo,
@@ -37,7 +37,7 @@ export default function AsteroidLabel({
 }: AsteroidLabelProps) {
     const anchorOffset = size * RING_CLEARANCE_RATIO + FLOAT_CLEARANCE_OFFSET;
 
-    // Offset along camera-up in world space so the pill stays tightly attached just outside
+    // Offset along camera-up in world space so the tag stays tightly attached just outside
     // the ring edge at every orbital angle, pitch, and distance without overlapping the rock.
     const calculatePosition = useCallback(
         (el: THREE.Object3D, camera: THREE.Camera, viewport: { width: number; height: number }) => {
@@ -84,65 +84,93 @@ export default function AsteroidLabel({
                 style={{
                     cursor: isSelected ? "default" : "pointer",
                     pointerEvents: isSelected ? "none" : "auto",
-                    display: "flex",
+                    position: "relative",
+                    display: "inline-flex",
                     alignItems: "center",
                     gap: "8px",
-                    padding: "6px 12px",
-                    background: `linear-gradient(135deg, 
-                        rgba(10, 10, 15, 0.85) 0%, 
-                        rgba(20, 20, 30, 0.75) 100%)`,
-                    borderRadius: "8px",
-                    border: `1px solid ${color}40`,
-                    boxShadow: `
-                        0 0 20px ${color}30,
-                        0 4px 12px rgba(0, 0, 0, 0.4),
-                        inset 0 1px 0 rgba(255, 255, 255, 0.05)
-                    `,
-                    backdropFilter: "blur(8px)",
+                    padding: "6px 11px 6px 10px",
+                    backgroundColor: isHovered ? "rgba(20, 20, 24, 0.96)" : "rgba(11, 11, 14, 0.90)",
+                    borderRadius: "2px",
+                    border: isHovered
+                        ? "1px solid rgba(245, 242, 235, 0.36)"
+                        : "1px solid rgba(245, 242, 235, 0.14)",
+                    borderLeft: `2px solid ${color}`,
+                    boxShadow: "0 10px 26px -10px rgba(0, 0, 0, 0.85)",
                     transformOrigin: "bottom center",
-                    transform: isSelected ? "scale(0.92)" : isHovered ? "scale(1.1)" : "scale(1)",
-                    opacity: isSelected ? 0 : isHovered ? 0.95 : 0.8,
-                    transition: "all 0.3s ease-out",
+                    transform: isSelected
+                        ? "translateY(4px) scale(0.94)"
+                        : isHovered
+                            ? "translateY(-2px) scale(1.03)"
+                            : "translateY(0) scale(1)",
+                    opacity: isSelected ? 0 : isHovered ? 1 : 0.88,
+                    transition:
+                        "opacity 240ms cubic-bezier(0.22, 1, 0.36, 1), transform 240ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease, background-color 220ms ease",
                     whiteSpace: "nowrap",
                 }}
             >
-                {/* Logo */}
-                <div
+                {/* Bare product mark — zero tinted tile, zero drop shadow */}
+                <img
+                    src={logo}
+                    alt={name}
                     style={{
-                        width: "24px",
-                        height: "24px",
-                        borderRadius: "4px",
-                        background: `${color}20`,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        boxShadow: `0 0 8px ${color}40`,
+                        width: "16px",
+                        height: "16px",
+                        objectFit: "contain",
+                        flexShrink: 0,
+                        display: "block",
                     }}
-                >
-                    <img
-                        src={logo}
-                        alt={name}
-                        style={{
-                            width: "18px",
-                            height: "18px",
-                            filter: `drop-shadow(0 0 4px ${color})`,
-                        }}
-                    />
-                </div>
+                />
 
-                {/* App Name */}
+                {/* Specimen name */}
                 <span
                     style={{
-                        fontFamily: "'Inter', 'Segoe UI', system-ui, sans-serif",
-                        fontSize: "13px",
+                        fontFamily: "var(--font-display), system-ui, sans-serif",
+                        fontSize: "12.5px",
                         fontWeight: 600,
-                        letterSpacing: "0.5px",
-                        color: "#ffffff",
-                        textShadow: `0 0 10px ${color}80`,
+                        letterSpacing: "-0.01em",
+                        color: "#F5F2EB",
+                        lineHeight: 1,
                     }}
                 >
                     {name}
                 </span>
+
+                {/* Subtle directional register arrow */}
+                <svg
+                    width="10"
+                    height="10"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    aria-hidden="true"
+                    style={{
+                        color: isHovered ? "#F5F2EB" : "rgba(245, 242, 235, 0.42)",
+                        transform: isHovered ? "translate(1px, -1px)" : "translate(0, 0)",
+                        transition: "transform 220ms cubic-bezier(0.22, 1, 0.36, 1), color 220ms ease",
+                        flexShrink: 0,
+                    }}
+                >
+                    <path
+                        d="M4.25 11.75 11.75 4.25M5.5 4.25h6.25v6.25"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="square"
+                    />
+                </svg>
+
+                {/* Crisp plumb stem anchoring down toward the orbital ring */}
+                <span
+                    aria-hidden="true"
+                    style={{
+                        position: "absolute",
+                        left: "50%",
+                        bottom: "-5px",
+                        width: "1px",
+                        height: "4px",
+                        marginLeft: "-0.5px",
+                        backgroundColor: isHovered ? color : "rgba(245, 242, 235, 0.28)",
+                        transition: "background-color 220ms ease",
+                    }}
+                />
             </div>
         </Html>
     );

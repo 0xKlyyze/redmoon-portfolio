@@ -1,95 +1,90 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { RedmoonWordmark } from "@/components/ds/BrandMark";
+
+const EASE_SYZYGY: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export default function LoadingScreen() {
-    return (
-        <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-deep-void">
-            {/* Orbital rings animation */}
-            <div className="relative w-32 h-32 mb-8">
-                {/* Outer ring */}
-                <motion.div
-                    className="absolute inset-0 rounded-full border border-white/5"
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 8, repeat: Infinity, ease: "linear" }}
-                />
+  return (
+    <div
+      className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-rm-void px-6"
+      role="status"
+      aria-live="polite"
+      aria-label="Initializing Redmoon Observatory"
+    >
+      {/* Animated Syzygy Eclipse — twin vermilion discs carved into the logo's twin crescents */}
+      <div className="mb-10 flex items-center justify-center">
+        <svg
+          width="116"
+          height="56"
+          viewBox="0 0 116 56"
+          fill="none"
+          aria-hidden="true"
+          className="overflow-visible"
+        >
+          {/* Twin solid vermilion lunar bodies */}
+          <circle cx="30" cy="28" r="22" fill="#DB1A1C" />
+          <circle cx="78" cy="28" r="22" fill="#DB1A1C" />
 
-                {/* Middle ring */}
-                <motion.div
-                    className="absolute inset-3 rounded-full border border-white/10"
-                    animate={{ rotate: -360 }}
-                    transition={{ duration: 6, repeat: Infinity, ease: "linear" }}
-                />
+          {/* Obsidian eclipse shadows gliding into exact syzygy alignment */}
+          <motion.circle
+            cy="39.5"
+            r="21.6"
+            fill="#08080A"
+            initial={{ cx: 68 }}
+            animate={{ cx: [68, 47.9, 47.9, 68] }}
+            transition={{
+              duration: 2.6,
+              times: [0, 0.42, 0.72, 1],
+              repeat: Infinity,
+              ease: EASE_SYZYGY,
+            }}
+          />
+          <motion.circle
+            cy="39.5"
+            r="21.6"
+            fill="#08080A"
+            initial={{ cx: 116 }}
+            animate={{ cx: [116, 95.9, 95.9, 116] }}
+            transition={{
+              duration: 2.6,
+              times: [0, 0.42, 0.72, 1],
+              repeat: Infinity,
+              ease: EASE_SYZYGY,
+              delay: 0.08,
+            }}
+          />
+        </svg>
+      </div>
 
-                {/* Inner ring */}
-                <motion.div
-                    className="absolute inset-6 rounded-full border border-redmoon-crimson/30"
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 4, repeat: Infinity, ease: "linear" }}
-                />
+      {/* Crisp flat vector wordmark */}
+      <motion.div
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.55, ease: EASE_SYZYGY }}
+        className="flex flex-col items-center"
+      >
+        <RedmoonWordmark className="h-7 w-auto sm:h-8" />
 
-                {/* Core glow */}
-                <motion.div
-                    className="absolute inset-10 rounded-full bg-redmoon-crimson/20"
-                    animate={{
-                        scale: [1, 1.2, 1],
-                        opacity: [0.3, 0.6, 0.3]
-                    }}
-                    transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-                />
-
-                {/* Orbiting dot */}
-                <motion.div
-                    className="absolute w-2 h-2 rounded-full bg-redmoon-crimson shadow-[0_0_10px_rgba(255,42,42,0.5)]"
-                    style={{ top: '50%', left: '50%', marginTop: -4, marginLeft: -4 }}
-                    animate={{
-                        x: [0, 40, 0, -40, 0],
-                        y: [-40, 0, 40, 0, -40]
-                    }}
-                    transition={{ duration: 4, repeat: Infinity, ease: "linear" }}
-                />
-            </div>
-
-            {/* Brand text */}
-            <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.5 }}
-                className="text-center"
-            >
-                <h1 className="font-orbitron text-3xl md:text-4xl font-bold tracking-[0.2em] mb-3">
-                    <span className="bg-clip-text text-transparent bg-gradient-to-r from-redmoon-crimson via-redmoon-glow to-redmoon-crimson">
-                        REDMOON
-                    </span>
-                </h1>
-
-                {/* Loading dots */}
-                <div className="flex items-center justify-center gap-1.5 mt-4">
-                    {[0, 1, 2].map((i) => (
-                        <motion.div
-                            key={i}
-                            className="h-1.5 w-1.5 bg-white/40 rounded-full"
-                            animate={{
-                                opacity: [0.3, 1, 0.3],
-                                scale: [0.8, 1, 0.8]
-                            }}
-                            transition={{
-                                duration: 1,
-                                repeat: Infinity,
-                                delay: i * 0.15
-                            }}
-                        />
-                    ))}
-                </div>
-
-                <motion.p
-                    className="mt-5 font-mono text-[10px] text-orbital-grey/60 tracking-[0.25em] uppercase"
-                    animate={{ opacity: [0.4, 0.8, 0.4] }}
-                    transition={{ duration: 2, repeat: Infinity }}
-                >
-                    Initializing System
-                </motion.p>
-            </motion.div>
+        {/* Architectural vernier progress rail */}
+        <div className="relative mt-8 h-px w-44 overflow-hidden bg-[var(--rm-rule)]">
+          <motion.div
+            className="absolute inset-y-0 left-0 w-16 bg-rm-vermilion"
+            initial={{ x: "-100%" }}
+            animate={{ x: "320%" }}
+            transition={{
+              duration: 1.55,
+              repeat: Infinity,
+              ease: EASE_SYZYGY,
+            }}
+          />
         </div>
-    );
+
+        <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.22em] text-rm-ink-muted">
+          Observatory · Initializing
+        </p>
+      </motion.div>
+    </div>
+  );
 }

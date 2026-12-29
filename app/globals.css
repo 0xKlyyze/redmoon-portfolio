@@ -3,19 +3,48 @@
 @tailwind utilities;
 
 :root {
-  --foreground-rgb: 224, 224, 224;
-  --background-start-rgb: 10, 10, 10;
-  --background-end-rgb: 10, 10, 10;
+  /* Syzygy Design System Tokens */
+  --rm-void: #08080A;
+  --rm-surface: #101013;
+  --rm-surface-raised: #17171B;
+  --rm-surface-inset: #0C0C0F;
 
-  /* Premium accent colors */
-  --accent-crimson: 255, 42, 42;
-  --accent-purple: 139, 92, 246;
-  --accent-cyan: 6, 182, 212;
+  --rm-ink: #F5F2EB;
+  --rm-ink-secondary: #B3AEA5;
+  --rm-ink-muted: #78746C;
+  --rm-ink-faint: #45423D;
+
+  --rm-vermilion: #DB1A1C;
+  --rm-vermilion-bright: #EF2B2D;
+  --rm-vermilion-deep: #8F1012;
+
+  --rm-rule: rgba(245, 242, 235, 0.11);
+  --rm-rule-strong: rgba(245, 242, 235, 0.22);
+  --rm-rule-subtle: rgba(245, 242, 235, 0.06);
+
+  --rm-live: #76C893;
+  --rm-beta: #E0A458;
+  --rm-sunset: #C86D51;
+
+  --rm-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Legacy root tokens */
+  --foreground-rgb: 245, 242, 235;
+  --background-start-rgb: 8, 8, 10;
+  --background-end-rgb: 8, 8, 10;
+  --accent-crimson: 219, 26, 28;
+}
+
+html {
+  background-color: var(--rm-void);
+  color: var(--rm-ink);
+  color-scheme: dark;
 }
 
 body {
-  color: rgb(var(--foreground-rgb));
-  background: rgb(var(--background-start-rgb));
+  color: var(--rm-ink);
+  background: var(--rm-void);
+  text-rendering: optimizeLegibility;
 }
 
 /* The 3D experience is a fixed layer over the server-rendered page.
@@ -32,7 +61,7 @@ body.experience-active {
   position: fixed;
   inset: 0;
   z-index: 39;
-  background: rgb(var(--background-start-rgb));
+  background: var(--rm-void);
 }
 
 html[data-experience="3d"] #experience-cover {
@@ -40,174 +69,275 @@ html[data-experience="3d"] #experience-cover {
 }
 
 /* ============================================
-   PREMIUM GLASS PANELS
+   SYZYGY ARCHITECTURAL SURFACES
    ============================================ */
 @layer components {
-
-  /* Standard glass panel */
-  .glass-panel {
-    @apply bg-black/60 backdrop-blur-glass border border-white/10;
+  .rm-plate {
+    position: relative;
+    background-color: var(--rm-surface);
+    border: 1px solid var(--rm-rule);
+    border-radius: 2px;
   }
 
-  /* Premium glass with subtle gradient edge */
-  .glass-panel-premium {
-    @apply relative bg-surface/80 backdrop-blur-glass-heavy border border-white/[0.08] overflow-hidden;
-    box-shadow:
-      0 8px 32px rgba(0, 0, 0, 0.5),
-      inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  .rm-plate-raised {
+    position: relative;
+    background-color: var(--rm-surface-raised);
+    border: 1px solid var(--rm-rule-strong);
+    border-radius: 2px;
   }
 
-  .glass-panel-premium::before {
-    content: '';
+  .rm-plate-inset {
+    position: relative;
+    background-color: var(--rm-surface-inset);
+    border: 1px solid var(--rm-rule-subtle);
+    border-radius: 2px;
+  }
+
+  /* Upper-right architectural corner notch (optional decorative register) */
+  .rm-chamfer {
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+  }
+
+  /* ============================================
+     SYZYGY KINETIC CTAS — THE ECLIPSE WIPE
+     High-contrast solid fills, zero translucency,
+     unified curtain wipe + twin-glyph arrow shift.
+     ============================================ */
+  .rm-cta {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    overflow: hidden;
+    border-radius: 2px;
+    font-family: var(--font-display), system-ui, sans-serif;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    transition:
+      color 300ms var(--rm-ease),
+      border-color 300ms var(--rm-ease),
+      transform 160ms var(--rm-ease);
+    isolation: isolate;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .rm-cta:active {
+    transform: scale(0.985);
+  }
+
+  .rm-cta:focus-visible {
+    outline: 2px solid var(--rm-vermilion);
+    outline-offset: 2px;
+  }
+
+  /* Solid curtain element that sweeps up on hover */
+  .rm-cta::before {
+    content: "";
     position: absolute;
-    top: 0;
+    inset: 0;
+    z-index: -1;
+    transform: translateY(102%);
+    transition: transform 340ms var(--rm-ease);
+  }
+
+  .rm-cta:hover::before,
+  .rm-cta:focus-visible::before {
+    transform: translateY(0%);
+  }
+
+  /* Primary: Solid Paper Bone -> Solid Lacquer Vermilion */
+  .rm-cta-primary {
+    background-color: var(--rm-ink);
+    color: var(--rm-void);
+    border: 1px solid var(--rm-ink);
+  }
+
+  .rm-cta-primary::before {
+    background-color: var(--rm-vermilion);
+  }
+
+  .rm-cta-primary:hover,
+  .rm-cta-primary:focus-visible {
+    color: var(--rm-ink);
+    border-color: var(--rm-vermilion);
+  }
+
+  /* Vermilion: Solid Lacquer Vermilion -> Solid Paper Bone */
+  .rm-cta-vermilion {
+    background-color: var(--rm-vermilion);
+    color: var(--rm-ink);
+    border: 1px solid var(--rm-vermilion);
+  }
+
+  .rm-cta-vermilion::before {
+    background-color: var(--rm-ink);
+  }
+
+  .rm-cta-vermilion:hover,
+  .rm-cta-vermilion:focus-visible {
+    color: var(--rm-void);
+    border-color: var(--rm-ink);
+  }
+
+  /* Secondary: Solid Raised Obsidian -> Solid Paper Bone */
+  .rm-cta-secondary {
+    background-color: var(--rm-surface-raised);
+    color: var(--rm-ink);
+    border: 1px solid var(--rm-rule-strong);
+  }
+
+  .rm-cta-secondary::before {
+    background-color: var(--rm-ink);
+  }
+
+  .rm-cta-secondary:hover,
+  .rm-cta-secondary:focus-visible {
+    color: var(--rm-void);
+    border-color: var(--rm-ink);
+  }
+
+  /* Architectural Inline Link with Vermilion Baseline Draw */
+  .rm-cta-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-family: var(--font-display), system-ui, sans-serif;
+    font-weight: 500;
+    color: var(--rm-ink);
+    padding-bottom: 2px;
+    transition: color 260ms var(--rm-ease);
+  }
+
+  .rm-cta-link::after {
+    content: "";
+    position: absolute;
     left: 0;
     right: 0;
+    bottom: 0;
     height: 1px;
-    background: linear-gradient(90deg,
-        transparent,
-        rgba(255, 255, 255, 0.1) 20%,
-        rgba(255, 255, 255, 0.2) 50%,
-        rgba(255, 255, 255, 0.1) 80%,
-        transparent);
+    background-color: var(--rm-vermilion);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 320ms var(--rm-ease);
   }
 
-  /* Elevated surface for cards */
+  .rm-cta-link:hover::after,
+  .rm-cta-link:focus-visible::after {
+    transform: scaleX(1);
+  }
+
+  /* Twin-glyph slot-sliding arrow choreography */
+  .rm-arrow-aperture {
+    position: relative;
+    display: inline-flex;
+    width: 1rem;
+    height: 1rem;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .rm-arrow-primary,
+  .rm-arrow-echo {
+    position: absolute;
+    inset: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 340ms var(--rm-ease);
+  }
+
+  .rm-arrow-echo {
+    transform: translateX(-115%);
+  }
+
+  .rm-cta:hover .rm-arrow-primary,
+  .rm-cta:focus-visible .rm-arrow-primary,
+  .rm-cta-link:hover .rm-arrow-primary,
+  .rm-cta-link:focus-visible .rm-arrow-primary {
+    transform: translateX(115%);
+  }
+
+  .rm-cta:hover .rm-arrow-echo,
+  .rm-cta:focus-visible .rm-arrow-echo,
+  .rm-cta-link:hover .rm-arrow-echo,
+  .rm-cta-link:focus-visible .rm-arrow-echo {
+    transform: translateX(0%);
+  }
+
+  /* Diagonal external variant */
+  .rm-arrow-aperture-diag .rm-arrow-echo {
+    transform: translate(-110%, 110%);
+  }
+
+  .rm-cta:hover .rm-arrow-aperture-diag .rm-arrow-primary,
+  .rm-cta:focus-visible .rm-arrow-aperture-diag .rm-arrow-primary,
+  .rm-cta-link:hover .rm-arrow-aperture-diag .rm-arrow-primary,
+  .rm-cta-link:focus-visible .rm-arrow-aperture-diag .rm-arrow-primary {
+    transform: translate(110%, -110%);
+  }
+
+  .rm-cta:hover .rm-arrow-aperture-diag .rm-arrow-echo,
+  .rm-cta:focus-visible .rm-arrow-aperture-diag .rm-arrow-echo,
+  .rm-cta-link:hover .rm-arrow-aperture-diag .rm-arrow-echo,
+  .rm-cta-link:focus-visible .rm-arrow-aperture-diag .rm-arrow-echo {
+    transform: translate(0%, 0%);
+  }
+
+  /* ============================================
+     LEGACY ADMIN COMPATIBILITY CLASSES
+     Preserved so components/Admin/* never breaks.
+     ============================================ */
+  .glass-panel {
+    @apply bg-rm-surface/95 backdrop-blur-glass border border-white/10;
+  }
+
+  .glass-panel-premium {
+    @apply relative bg-rm-surface/95 backdrop-blur-glass-heavy border border-white/10 overflow-hidden;
+  }
+
   .surface-elevated {
-    @apply bg-surface-elevated/90 border border-white/[0.06] rounded-2xl;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+    @apply bg-rm-surface-raised border border-white/10 rounded-[2px];
   }
-}
 
-/* ============================================
-   PREMIUM BUTTON STYLES
-   ============================================ */
-@layer components {
-
-  /* Primary CTA with glow */
   .btn-primary {
-    @apply relative bg-redmoon-crimson/90 hover:bg-redmoon-crimson text-white font-orbitron font-bold uppercase tracking-widest transition-all duration-300;
-    box-shadow: 0 0 20px rgba(255, 42, 42, 0.2);
+    @apply inline-flex items-center justify-center rounded-[2px] border border-rm-ink bg-rm-ink px-6 py-3 font-display text-sm font-semibold text-rm-void transition-colors duration-200 hover:border-rm-vermilion hover:bg-rm-vermilion hover:text-rm-ink;
   }
 
-  .btn-primary:hover {
-    box-shadow: 0 0 30px rgba(255, 42, 42, 0.4), 0 4px 16px rgba(255, 42, 42, 0.3);
-    transform: translateY(-1px);
-  }
-
-  /* Ghost/Secondary Button */
   .btn-ghost {
-    @apply bg-transparent border border-white/20 text-hud-silver hover:bg-white/10 hover:border-white/30 font-orbitron transition-all duration-300;
+    @apply inline-flex items-center justify-center rounded-[2px] border border-white/20 bg-rm-surface-raised px-5 py-2.5 font-display text-sm font-medium text-rm-ink transition-colors duration-200 hover:bg-rm-ink hover:text-rm-void;
   }
 
-  /* Premium white button */
   .btn-white {
-    @apply bg-white text-black font-bold uppercase tracking-widest transition-all duration-300;
-    box-shadow: 0 0 20px rgba(255, 255, 255, 0.15);
-  }
-
-  .btn-white:hover {
-    @apply bg-white/90;
-    box-shadow: 0 0 30px rgba(255, 255, 255, 0.25);
-    transform: translateY(-2px);
-  }
-
-  /* Forge Dashboard CTA */
-  .forge-cta {
-    @apply relative overflow-hidden;
-    box-shadow: 0 0 20px rgba(74, 71, 163, 0.15);
-  }
-
-  .forge-cta:hover {
-    box-shadow: 0 0 30px rgba(74, 71, 163, 0.3), inset 0 0 20px rgba(74, 71, 163, 0.1);
-  }
-
-  /* Pricing Plan Card */
-  .pricing-card {
-    @apply relative p-4 rounded-xl border transition-all duration-300;
-  }
-}
-
-/* ============================================
-   PREMIUM TEXT EFFECTS
-   ============================================ */
-@layer components {
-
-  /* Gradient text */
-  .text-gradient-crimson {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-redmoon-crimson via-redmoon-glow to-redmoon-crimson;
-  }
-
-  .text-gradient-premium {
-    @apply bg-clip-text text-transparent;
-    background-image: linear-gradient(135deg, #fff 0%, #e0e0e0 50%, #fff 100%);
-  }
-
-  /* Subtle glow text */
-  .text-glow {
-    text-shadow: 0 0 20px rgba(255, 42, 42, 0.5);
-  }
-}
-
-/* ============================================
-   SECTION DIVIDERS & ACCENTS
-   ============================================ */
-@layer components {
-
-  /* Gradient divider line */
-  .divider-gradient {
-    @apply h-px w-full;
-    background: linear-gradient(90deg,
-        transparent,
-        rgba(255, 255, 255, 0.1) 20%,
-        rgba(255, 255, 255, 0.15) 50%,
-        rgba(255, 255, 255, 0.1) 80%,
-        transparent);
-  }
-
-  /* Accent bar */
-  .accent-bar {
-    @apply h-1 rounded-full;
-    background: linear-gradient(90deg, #FF2A2A, #8B5CF6, #06B6D4);
-  }
-}
-
-/* ============================================
-   TAGS & BADGES
-   ============================================ */
-@layer components {
-  .tag {
-    @apply px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs text-white/60 font-mono transition-all duration-200;
-  }
-
-  .tag:hover {
-    @apply bg-white/10 border-white/20 text-white/80;
+    @apply inline-flex items-center justify-center rounded-[2px] border border-rm-ink bg-rm-ink px-6 py-3 font-display text-sm font-semibold text-rm-void transition-colors duration-200 hover:border-rm-vermilion hover:bg-rm-vermilion hover:text-rm-ink;
   }
 
   .badge-status {
-    @apply px-2.5 py-1 rounded-md text-[10px] font-mono uppercase tracking-wider font-bold border;
+    @apply inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.14em];
   }
 }
 
 /* ============================================
-   CUSTOM SCROLLBAR
+   CUSTOM SCROLLBAR (Admin + Dossier views)
    ============================================ */
 .custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
+  width: 5px;
+  height: 5px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.02);
-  border-radius: 3px;
+  background: transparent;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 3px;
+  background: rgba(245, 242, 235, 0.14);
+  border-radius: 1px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(245, 242, 235, 0.28);
 }
 
 /* ============================================
@@ -228,56 +358,13 @@ html[data-experience="3d"] #experience-cover {
   pointer-events: none;
 }
 
-.ui-layer>* {
+.ui-layer > * {
   pointer-events: auto;
 }
 
 /* ============================================
-   ANIMATION UTILITIES
+   MOBILE & ACCESSIBILITY UTILITIES
    ============================================ */
-@layer utilities {
-  .animate-shimmer {
-    background-size: 200% 100%;
-    animation: shimmer 2s linear infinite;
-  }
-
-  @keyframes shimmer {
-    0% {
-      background-position: -200% 0;
-    }
-
-    100% {
-      background-position: 200% 0;
-    }
-  }
-}
-
-/* ============================================
-   PREMIUM HOVER STATES
-   ============================================ */
-@layer utilities {
-  .hover-lift {
-    @apply transition-transform duration-300;
-  }
-
-  .hover-lift:hover {
-    transform: translateY(-2px);
-  }
-
-  .hover-glow {
-    @apply transition-shadow duration-300;
-  }
-
-  .hover-glow:hover {
-    box-shadow: 0 0 20px rgba(255, 42, 42, 0.3);
-  }
-}
-
-/* ============================================
-   MOBILE RESPONSIVE UTILITIES
-   ============================================ */
-
-/* Safe area insets for notched phones */
 .safe-area-bottom {
   padding-bottom: env(safe-area-inset-bottom, 0);
 }
@@ -293,7 +380,6 @@ html[data-experience="3d"] #experience-cover {
   padding-left: env(safe-area-inset-left, 0);
 }
 
-/* Mobile-optimized touch targets */
 @layer utilities {
   .touch-target {
     min-height: 44px;
@@ -306,71 +392,12 @@ html[data-experience="3d"] #experience-cover {
   }
 }
 
-/* Mobile scrollbar (thinner on touch devices) */
-@media (pointer: coarse) {
-  .custom-scrollbar::-webkit-scrollbar {
-    width: 4px;
-  }
-
-  .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.15);
-  }
-}
-
-/* Prevent text selection on interactive elements */
 .no-select {
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
 }
 
-/* Mobile glass panel variants */
-@layer components {
-  .glass-panel-mobile {
-    @apply bg-surface/95 backdrop-blur-glass-heavy border-0;
-  }
-
-  /* Full-screen mobile panel */
-  .mobile-fullscreen {
-    @apply fixed inset-0 z-50 flex flex-col;
-  }
-
-  /* Mobile sheet (slides up from bottom) */
-  .mobile-sheet {
-    @apply fixed inset-x-0 bottom-0 z-50 rounded-t-3xl;
-    max-height: 90vh;
-  }
-}
-
-/* Mobile drag indicator (for sheet-style modals) */
-.drag-indicator {
-  width: 36px;
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.2);
-  margin: 8px auto 0;
-}
-
-/* Touch-friendly hover states (disable hover effects on touch) */
-@media (hover: none) {
-  .hover-lift:hover {
-    transform: none;
-  }
-
-  .hover-glow:hover {
-    box-shadow: none;
-  }
-}
-
-/* Active states for touch devices */
-@media (pointer: coarse) {
-  .touch-active:active {
-    transform: scale(0.98);
-    opacity: 0.9;
-  }
-}
-
-/* Hide scrollbar on mobile for cleaner look */
 @media (max-width: 767px) {
   .hide-scrollbar-mobile {
     -ms-overflow-style: none;
@@ -379,5 +406,14 @@ html[data-experience="3d"] #experience-cover {
 
   .hide-scrollbar-mobile::-webkit-scrollbar {
     display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rm-cta::before,
+  .rm-arrow-primary,
+  .rm-arrow-echo,
+  .rm-cta-link::after {
+    transition-duration: 1ms !important;
   }
 }
