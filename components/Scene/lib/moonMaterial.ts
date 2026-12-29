@@ -44,14 +44,13 @@ float highlight(vec3 normal, vec3 view, vec3 light, float sharpness) {
 vec2 wordmark(vec3 p) {
     bool frontal = abs(p.z) > abs(p.x);
     float across = frontal ? p.x * sign(p.z) : -p.z * sign(p.x);
-    float width = frontal ? 1.24 : 1.06;
-    vec2 uv = vec2(across, p.y) / vec2(width, width / 2.45) + 0.5;
-    // The source image has a stray stroke at its left edge
-    vec2 inside = step(vec2(0.03, 0.0), uv) * step(uv, vec2(1.0));
+    float width = frontal ? 1.32 : 1.12;
+    vec2 uv = vec2(across, p.y) / vec2(width, width / 4.0) + 0.5;
+    vec2 inside = step(vec2(0.0), uv) * step(uv, vec2(1.0));
     float mask = inside.x * inside.y;
     vec2 dx = dFdx(p.xy + p.z) / width;
-    float lod = log2(max(length(dx) * 2344.0, 1.0)) - 0.5;
-    return vec2(textureLod(uLogo, uv, lod).a, textureLod(uLogo, uv, max(lod, 6.0)).a) * mask;
+    float lod = log2(max(length(dx) * 1024.0, 1.0)) - 0.5;
+    return vec2(textureLod(uLogo, uv, lod).a, textureLod(uLogo, uv, max(lod, 5.0)).a) * mask;
 }
 
 void main() {

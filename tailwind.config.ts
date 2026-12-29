@@ -9,101 +9,87 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Core Palette
-        "deep-void": "#0A0A0A",
-        "void-dark": "#050505",
-        "redmoon-crimson": "#FF2A2A",
-        "redmoon-glow": "#FF4444",
-        "hud-silver": "#E0E0E0",
-        "orbital-grey": "#6B7280",
-        "surface": "#141414",
-        "surface-elevated": "#1A1A1A",
+        // Redmoon Instrument — Linear-caliber monochrome surface ladder
+        ground: "#08090A",
+        plane: "#0E0F12",
+        elevated: "#14161A",
+        "surface-hover": "#1A1D23",
+        "surface-active": "#22262E",
 
-        // Semantic Colors
-        "neon-green": "#00FF94",    // Success/Live
-        "solar-yellow": "#FFD600",  // Warning/Beta
-        "tech-blue": "#2A9DFF",     // Info/Tech
-        "sunset-orange": "#FF8800", // Status/Sunset
+        // Ink contrast ladder
+        "ink-primary": "#F4F5F7",
+        "ink-secondary": "#9A9FA8",
+        "ink-tertiary": "#666B75",
+        "ink-faint": "#454952",
 
-        // Premium Accent Gradients (for reference)
+        // Redmoon brand vermilion (sampled directly from the new flat logo)
+        vermilion: {
+          DEFAULT: "#E4191C",
+          bright: "#F22C30",
+          deep: "#B51215",
+        },
+
+        // Restrained semantic status tones
+        "status-live": "#4ADE80",
+        "status-beta": "#F0B949",
+        "status-sunset": "#D88366",
+
+        // Legacy palette aliases retained for components/Admin/*
+        "deep-void": "#08090A",
+        "void-dark": "#050607",
+        "redmoon-crimson": "#E4191C",
+        "redmoon-glow": "#F22C30",
+        "hud-silver": "#E4E6EB",
+        "orbital-grey": "#8A8F98",
+        surface: "#0E0F12",
+        "surface-elevated": "#14161A",
+        "neon-green": "#4ADE80",
+        "solar-yellow": "#F0B949",
+        "tech-blue": "#60A5FA",
+        "sunset-orange": "#D88366",
         "accent-purple": "#8B5CF6",
         "accent-cyan": "#06B6D4",
       },
       fontFamily: {
-        orbitron: ["var(--font-orbitron)", "sans-serif"],
-        inter: ["var(--font-inter)", "sans-serif"],
-        mono: ["var(--font-jetbrains)", "monospace"],
+        sans: ["var(--font-geist-sans)", "system-ui", "-apple-system", "sans-serif"],
+        mono: ["var(--font-geist-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
+        // Legacy aliases mapped cleanly onto Geist so Admin stays consistent without loading Orbitron or Inter
+        orbitron: ["var(--font-geist-sans)", "system-ui", "sans-serif"],
+        inter: ["var(--font-geist-sans)", "system-ui", "sans-serif"],
       },
       fontSize: {
-        // Refined typography scale
-        "display": ["4rem", { lineHeight: "1.1", letterSpacing: "-0.02em" }],
-        "headline": ["2.5rem", { lineHeight: "1.2", letterSpacing: "-0.01em" }],
-        "title": ["1.75rem", { lineHeight: "1.3", letterSpacing: "0" }],
-        "body-lg": ["1.125rem", { lineHeight: "1.6" }],
+        display: ["3.5rem", { lineHeight: "1.06", letterSpacing: "-0.04em" }],
+        "page-title": ["2.75rem", { lineHeight: "1.08", letterSpacing: "-0.035em" }],
+        headline: ["2rem", { lineHeight: "1.15", letterSpacing: "-0.03em" }],
+        section: ["1.375rem", { lineHeight: "1.22", letterSpacing: "-0.025em" }],
+        title: ["1.125rem", { lineHeight: "1.3", letterSpacing: "-0.015em" }],
+        "body-lg": ["1.0625rem", { lineHeight: "1.6", letterSpacing: "-0.01em" }],
       },
       spacing: {
-        // Extended spacing for refined layouts
         "18": "4.5rem",
         "22": "5.5rem",
         "26": "6.5rem",
         "30": "7.5rem",
       },
-      backgroundImage: {
-        "gradient-radial": "radial-gradient(var(--tw-gradient-stops))",
-        "gradient-conic": "conic-gradient(from 180deg at 50% 50%, var(--tw-gradient-stops))",
-        // Premium gradients
-        "gradient-premium": "linear-gradient(135deg, rgba(255,42,42,0.15) 0%, rgba(139,92,246,0.1) 50%, rgba(6,182,212,0.1) 100%)",
-        "gradient-shine": "linear-gradient(120deg, transparent 30%, rgba(255,255,255,0.1) 50%, transparent 70%)",
-      },
       backdropBlur: {
         glass: "12px",
-        "glass-heavy": "24px",
+        "glass-heavy": "20px",
       },
       boxShadow: {
-        // Premium shadows
-        "glow": "0 0 20px rgba(255, 42, 42, 0.3)",
-        "glow-lg": "0 0 40px rgba(255, 42, 42, 0.4)",
-        "glow-subtle": "0 0 30px rgba(255, 255, 255, 0.05)",
-        "elevated": "0 8px 32px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.3)",
-        "panel": "0 4px 24px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05)",
+        inspector: "0 24px 64px -16px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.08)",
+        dialog: "0 32px 80px -20px rgba(0, 0, 0, 0.84), 0 0 0 1px rgba(255, 255, 255, 0.09)",
+        dock: "0 14px 40px -10px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.09)",
+        // Legacy Admin shadows
+        elevated: "0 8px 32px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.3)",
+        panel: "0 4px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05)",
       },
       borderRadius: {
         "2xl": "1rem",
-        "3xl": "1.5rem",
-        "4xl": "2rem",
-      },
-      animation: {
-        "pulse-slow": "pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite",
-        "float": "float 6s ease-in-out infinite",
-        "shimmer": "shimmer 2s linear infinite",
-        "fade-in": "fadeIn 0.5s ease-out",
-        "slide-up": "slideUp 0.5s ease-out",
-        "glow-pulse": "glowPulse 2s ease-in-out infinite",
-      },
-      keyframes: {
-        float: {
-          "0%, 100%": { transform: "translateY(0)" },
-          "50%": { transform: "translateY(-10px)" },
-        },
-        shimmer: {
-          "0%": { backgroundPosition: "-200% 0" },
-          "100%": { backgroundPosition: "200% 0" },
-        },
-        fadeIn: {
-          "0%": { opacity: "0" },
-          "100%": { opacity: "1" },
-        },
-        slideUp: {
-          "0%": { opacity: "0", transform: "translateY(20px)" },
-          "100%": { opacity: "1", transform: "translateY(0)" },
-        },
-        glowPulse: {
-          "0%, 100%": { boxShadow: "0 0 20px rgba(255, 42, 42, 0.3)" },
-          "50%": { boxShadow: "0 0 40px rgba(255, 42, 42, 0.6)" },
-        },
+        "3xl": "1.25rem",
       },
       transitionTimingFunction: {
-        "premium": "cubic-bezier(0.16, 1, 0.3, 1)",
+        instrument: "cubic-bezier(0.22, 1, 0.36, 1)",
+        premium: "cubic-bezier(0.16, 1, 0.3, 1)",
       },
       transitionDuration: {
         "400": "400ms",
@@ -112,4 +98,5 @@ const config: Config = {
   },
   plugins: [],
 };
+
 export default config;

@@ -5,7 +5,26 @@ import PageShell from "@/components/Site/PageShell";
 import Breadcrumbs from "@/components/Site/Breadcrumbs";
 import { aboutGraph } from "@/lib/seo/jsonld";
 import { pageMetadata } from "@/lib/seo/metadata";
-import { ORG, FOUNDER, YOMIMARU, YOMITABI, YOMITABI_AUTHOR_PAGE, TANGENCE, BETA_PRODUCTS, formatAddress, WIKIDATA_ITEM, joinAnd } from "@/lib/seo/entities";
+import {
+  ORG,
+  FOUNDER,
+  YOMIMARU,
+  YOMITABI,
+  YOMITABI_AUTHOR_PAGE,
+  TANGENCE,
+  BETA_PRODUCTS,
+  formatAddress,
+  WIKIDATA_ITEM,
+  joinAnd,
+} from "@/lib/seo/entities";
+import {
+  CornerCard,
+  EditorialHero,
+  KeyValueList,
+  SectionHeader,
+  SocialIcon,
+  socialKindFromUrl,
+} from "@/components/ds";
 
 export const metadata: Metadata = pageMetadata("/about");
 
@@ -17,90 +36,196 @@ const FOUNDER_PROFILES = [
   { label: "Author page on yomitabi.com", url: YOMITABI_AUTHOR_PAGE },
 ];
 
+const inlineLink =
+  "text-ink-primary underline decoration-white/20 underline-offset-4 transition-colors hover:decoration-white";
+
 export default function AboutPage() {
   return (
     <PageShell>
       <JsonLd graph={aboutGraph()} />
       <Breadcrumbs items={[{ name: "Redmoon", href: "/" }, { name: "About", href: "/about" }]} />
 
-      <h1 className="font-orbitron text-3xl font-bold tracking-[0.1em] text-white md:text-4xl">About Redmoon</h1>
-      <p className="mt-6 max-w-2xl text-base leading-relaxed text-hud-silver/90 md:text-lg">
-        Redmoon is an independent software studio. Its legal entity is {ORG.legalName}, a private limited company
-        registered in Tallinn, Estonia. It was founded by {FOUNDER.name}, who started building the first products in{" "}
-        {ORG.buildingSince} and incorporated the company in May 2026.
+      <EditorialHero
+        title="About Redmoon"
+        subtitle={
+          <>
+            Redmoon is an independent software studio. Its legal entity is {ORG.legalName}, a
+            private limited company registered in Tallinn, Estonia. Founded by {FOUNDER.name}, who
+            started building the first products in {ORG.buildingSince} and incorporated the company
+            in May 2026.
+          </>
+        }
+      />
+
+      <p className="mx-auto mt-8 max-w-2xl text-center text-[14.5px] leading-[1.7] text-ink-tertiary sm:text-[15px]">
+        {ORG.descriptionLong}
       </p>
-      <p className="mt-4 max-w-2xl text-sm leading-relaxed text-orbital-grey md:text-base">{ORG.descriptionLong}</p>
 
-      <section aria-labelledby="what-we-make" className="mt-12">
-        <h2 id="what-we-make" className="font-orbitron text-lg font-bold tracking-[0.2em] text-white">WHAT WE MAKE</h2>
-        <p className="mt-4 max-w-2xl text-sm leading-relaxed text-orbital-grey md:text-base">
-          <Link href="/products/yomimaru" className="text-hud-silver hover:text-white">{YOMIMARU.name}</Link> is
-          Redmoon&apos;s commercial product: a Japanese reading app at{" "}
-          <a href={YOMIMARU.url} rel="noopener" className="text-hud-silver hover:text-white">yomimaru.app</a>.{" "}
-          <Link href="/products/yomitabi" className="text-hud-silver hover:text-white">{YOMITABI.name}</Link> is its
-          free travel journal of Japan, written by the founder, at{" "}
-          <a href={YOMITABI.url} rel="noopener" className="text-hud-silver hover:text-white">yomitabi.com</a>.{" "}
-          <Link href="/products/tangence" className="text-hud-silver hover:text-white">{TANGENCE.name}</Link>{" "}
-          (formerly {TANGENCE.formerName}) is a task manager for solo founders who build with AI coding agents, at{" "}
-          <a href={TANGENCE.url} rel="noopener" className="text-hud-silver hover:text-white">tangence.app</a>.{" "}
-          {joinAnd(BETA_PRODUCTS.map((p) => p.name))} are in beta. See{" "}
-          <Link href="/products" className="text-hud-silver hover:text-white">all products</Link>.
+      <section aria-labelledby="what-we-make" className="mt-16">
+        <SectionHeader id="what-we-make" title="What we make" />
+        <p className="mt-3 text-[14.5px] leading-[1.72] text-ink-secondary sm:text-[15px]">
+          <Link href="/products/yomimaru" className={inlineLink}>
+            {YOMIMARU.name}
+          </Link>{" "}
+          is Redmoon&apos;s commercial product: a Japanese reading app at{" "}
+          <a href={YOMIMARU.url} rel="noopener" className={inlineLink}>
+            yomimaru.app
+          </a>
+          .{" "}
+          <Link href="/products/yomitabi" className={inlineLink}>
+            {YOMITABI.name}
+          </Link>{" "}
+          is its free travel journal of Japan, written by the founder, at{" "}
+          <a href={YOMITABI.url} rel="noopener" className={inlineLink}>
+            yomitabi.com
+          </a>
+          .{" "}
+          <Link href="/products/tangence" className={inlineLink}>
+            {TANGENCE.name}
+          </Link>{" "}
+          (formerly {TANGENCE.formerName}) is a task manager for solo founders who build with AI
+          coding agents, at{" "}
+          <a href={TANGENCE.url} rel="noopener" className={inlineLink}>
+            tangence.app
+          </a>
+          . {joinAnd(BETA_PRODUCTS.map((p) => p.name))} are in beta. See{" "}
+          <Link href="/products" className={inlineLink}>
+            all products
+          </Link>
+          .
         </p>
       </section>
 
-      <section aria-labelledby="founder" className="mt-12">
-        <h2 id="founder" className="font-orbitron text-lg font-bold tracking-[0.2em] text-white">FOUNDER</h2>
-        <h3 id="maxime-pitaval" className="mt-4 text-xl font-semibold text-white">{FOUNDER.name}</h3>
-        <p className="mt-1 font-mono text-xs uppercase tracking-wider text-orbital-grey/80">
-          {FOUNDER.jobTitle}, {ORG.legalName}
-        </p>
-        <p className="mt-4 max-w-2xl text-sm leading-relaxed text-orbital-grey md:text-base">{FOUNDER.description}</p>
-        <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 font-mono text-xs uppercase tracking-wider">
-          {FOUNDER_PROFILES.map((p) => (
-            <li key={p.url}>
-              <a href={p.url} rel="me noopener" className="text-redmoon-crimson hover:text-white">{p.label}</a>
-            </li>
-          ))}
-        </ul>
+      <section aria-labelledby="founder" className="mt-16">
+        <SectionHeader id="founder" title="Founder" />
+        <CornerCard className="mt-5 p-6">
+          <h3
+            id="maxime-pitaval"
+            className="text-[18px] font-medium tracking-[-0.02em] text-ink-primary"
+          >
+            {FOUNDER.name}
+          </h3>
+          <p className="mt-1 font-mono text-[12px] text-ink-tertiary">
+            {FOUNDER.jobTitle}, {ORG.legalName}
+          </p>
+          <p className="mt-4 text-[14.5px] leading-[1.7] text-ink-secondary">
+            {FOUNDER.description}
+          </p>
+          <ul className="mt-5 flex flex-wrap gap-2">
+            {FOUNDER_PROFILES.map((profile) => (
+              <li key={profile.url}>
+                <a
+                  href={profile.url}
+                  rel="me noopener"
+                  className="rm-occult-item inline-flex items-center gap-2 rounded-lg border border-white/[0.07] bg-ground/70 px-3 py-1.5 text-[12.5px] text-ink-secondary transition-colors hover:border-white/[0.16] hover:text-ink-primary"
+                >
+                  <SocialIcon kind={socialKindFromUrl(profile.url)} size={13} />
+                  <span>{profile.label}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </CornerCard>
       </section>
 
-      <section aria-labelledby="company-details" className="mt-12">
-        <h2 id="company-details" className="font-orbitron text-lg font-bold tracking-[0.2em] text-white">COMPANY DETAILS</h2>
-        <dl className="mt-4 grid gap-x-8 gap-y-3 text-sm text-orbital-grey md:grid-cols-[max-content_1fr]">
-          <dt className="text-hud-silver/60">Brand name</dt><dd>{ORG.name}</dd>
-          <dt className="text-hud-silver/60">Legal name</dt><dd>{ORG.legalName}</dd>
-          <dt className="text-hud-silver/60">Legal form</dt><dd>{ORG.legalForm}</dd>
-          <dt className="text-hud-silver/60">Registry code</dt>
-          <dd>
-            {ORG.registryCode} (
-            <a href={ORG.registerUrl} rel="noopener" className="text-hud-silver hover:text-white">Estonian e-Business Register</a>)
-          </dd>
-          <dt className="text-hud-silver/60">EUID</dt><dd>{ORG.euid}</dd>
-          <dt className="text-hud-silver/60">Registered</dt><dd>13 May 2026</dd>
-          <dt className="text-hud-silver/60">Registered address</dt><dd>{formatAddress()}</dd>
-          <dt className="text-hud-silver/60">VAT</dt><dd>Not liable to VAT</dd>
-        </dl>
+      <section aria-labelledby="company-details" className="mt-16">
+        <SectionHeader id="company-details" title="Company details" />
+        <KeyValueList
+          className="mt-5"
+          items={[
+            { label: "Brand name", value: ORG.name },
+            { label: "Legal name", value: ORG.legalName },
+            { label: "Legal form", value: ORG.legalForm },
+            {
+              label: "Registry code",
+              value: (
+                <>
+                  <span className="font-mono tabular-nums">{ORG.registryCode}</span> (
+                  <a href={ORG.registerUrl} rel="noopener" className={inlineLink}>
+                    Estonian e-Business Register
+                  </a>
+                  )
+                </>
+              ),
+            },
+            { label: "EUID", value: <span className="font-mono">{ORG.euid}</span> },
+            { label: "Registered", value: "13 May 2026" },
+            { label: "Registered address", value: formatAddress() },
+            { label: "VAT", value: "Not liable to VAT" },
+          ]}
+        />
       </section>
 
-      <section aria-labelledby="contact" className="mt-12">
-        <h2 id="contact" className="font-orbitron text-lg font-bold tracking-[0.2em] text-white">CONTACT</h2>
-        <ul className="mt-4 space-y-2 text-sm text-orbital-grey">
-          <li>General enquiries: <a href={`mailto:${ORG.email}`} className="text-hud-silver hover:text-white">{ORG.email}</a></li>
-          <li>Support: <a href={`mailto:${ORG.supportEmail}`} className="text-hud-silver hover:text-white">{ORG.supportEmail}</a></li>
-          <li>Phone: <a href={`tel:${ORG.telephone}`} className="text-hud-silver hover:text-white">{ORG.telephone}</a></li>
-          <li>Post: {ORG.legalName}, {formatAddress()}</li>
-        </ul>
-        <p className="mt-4 text-sm text-orbital-grey">
+      <section aria-labelledby="contact" className="mt-16">
+        <SectionHeader id="contact" title="Contact" />
+        <KeyValueList
+          className="mt-5"
+          items={[
+            {
+              label: "General enquiries",
+              value: (
+                <a
+                  href={`mailto:${ORG.email}`}
+                  className="inline-flex items-center gap-1.5 text-ink-primary transition-colors hover:text-vermilion-bright"
+                >
+                  <SocialIcon kind="email" size={14} className="text-ink-tertiary" />
+                  <span>{ORG.email}</span>
+                </a>
+              ),
+            },
+            {
+              label: "Support",
+              value: (
+                <a
+                  href={`mailto:${ORG.supportEmail}`}
+                  className="inline-flex items-center gap-1.5 text-ink-primary transition-colors hover:text-vermilion-bright"
+                >
+                  <SocialIcon kind="email" size={14} className="text-ink-tertiary" />
+                  <span>{ORG.supportEmail}</span>
+                </a>
+              ),
+            },
+            {
+              label: "Phone",
+              value: (
+                <a
+                  href={`tel:${ORG.telephone}`}
+                  className="font-mono text-ink-primary transition-colors hover:text-vermilion-bright"
+                >
+                  {ORG.telephone}
+                </a>
+              ),
+            },
+            { label: "Post", value: `${ORG.legalName}, ${formatAddress()}` },
+          ]}
+        />
+
+        <p className="mt-6 text-[13.5px] leading-[1.7] text-ink-tertiary">
           Official Redmoon profiles:{" "}
-          <a href="https://x.com/redmoonsystems" rel="me noopener" className="text-hud-silver hover:text-white">X @redmoonsystems</a>
+          <a href="https://x.com/redmoonsystems" rel="me noopener" className={inlineLink}>
+            X @redmoonsystems
+          </a>
           {", "}
-          <a href="https://www.linkedin.com/company/redmoon-systems/" rel="me noopener" className="text-hud-silver hover:text-white">LinkedIn</a>
+          <a
+            href="https://www.linkedin.com/company/redmoon-systems/"
+            rel="me noopener"
+            className={inlineLink}
+          >
+            LinkedIn
+          </a>
           {" and "}
-          <a href="https://www.crunchbase.com/organization/redmoon" rel="noopener" className="text-hud-silver hover:text-white">Crunchbase</a>;
-          the company&apos;s{" "}
-          <a href={WIKIDATA_ITEM} rel="noopener" className="text-hud-silver hover:text-white">Wikidata item</a>{" "}
-          is Q141451530.
-          Any other account using the Redmoon name is not us.
+          <a
+            href="https://www.crunchbase.com/organization/redmoon"
+            rel="noopener"
+            className={inlineLink}
+          >
+            Crunchbase
+          </a>
+          ; the company&apos;s{" "}
+          <a href={WIKIDATA_ITEM} rel="noopener" className={inlineLink}>
+            Wikidata item
+          </a>{" "}
+          is Q141451530. Any other account using the Redmoon name is not us.
         </p>
       </section>
     </PageShell>

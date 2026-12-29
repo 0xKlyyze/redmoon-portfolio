@@ -27,7 +27,7 @@ export default function SceneContent() {
 
             {/* Logic & Controls */}
             <Controls />
-            <CameraController />
+            <CameraController framing={{ desktop: { u: 0.33, v: 0.5 }, mobile: { u: 0.5, v: 0.25 } }} />
 
             {/* Post-Processing Layer (The "Lens") */}
             <Effects />

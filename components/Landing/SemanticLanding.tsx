@@ -1,8 +1,26 @@
 import Link from "next/link";
-import { ORG, FOUNDER, PRODUCTS, YOMIMARU, YOMITABI, TANGENCE, formatAddress, ctaLabel } from "@/lib/seo/entities";
+import { ArrowUpRight } from "lucide-react";
+import {
+  ORG,
+  FOUNDER,
+  PRODUCTS,
+  YOMIMARU,
+  YOMITABI,
+  TANGENCE,
+  formatAddress,
+  ctaLabel,
+} from "@/lib/seo/entities";
 import SiteHeader from "@/components/Site/SiteHeader";
 import SiteFooter from "@/components/Site/SiteFooter";
 import StatusBadge from "@/components/Site/StatusBadge";
+import {
+  ButtonLink,
+  CornerCard,
+  EditorialHero,
+  KeyValueList,
+  SectionHeader,
+  SocialIcon,
+} from "@/components/ds";
 
 /**
  * The server-rendered home page. This is what crawlers, reduced-motion users,
@@ -11,89 +29,188 @@ import StatusBadge from "@/components/Site/StatusBadge";
  */
 export default function SemanticLanding() {
   return (
-    <div className="min-h-screen bg-deep-void text-hud-silver">
+    <div className="min-h-screen bg-ground text-ink-primary">
       <SiteHeader />
-      <main id="content" className="mx-auto max-w-4xl px-6 py-12 md:px-8 md:py-16">
+
+      <main id="content" className="mx-auto max-w-[740px] px-6 pt-14 pb-20 md:px-8 md:pt-20 md:pb-24">
+        {/* Centered Linear-style editorial hero (holds the sole <h1> on `/`) */}
         <section aria-labelledby="intro">
-          <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-redmoon-crimson">{ORG.tagline}</p>
-          <h1 id="intro" className="mt-3 font-orbitron text-4xl font-bold tracking-[0.15em] text-white md:text-5xl">
-            REDMOON
-          </h1>
-          <p className="mt-6 max-w-2xl text-base leading-relaxed text-hud-silver/90 md:text-lg">
-            Redmoon is an independent software studio. Legally it is {ORG.legalName}, registered in Tallinn,
-            Estonia, and founded by {FOUNDER.name}. It makes {YOMIMARU.name}, a Japanese reading app,{" "}
-            {YOMITABI.name}, a travel journal of Japan, and {TANGENCE.name}, a task manager for solo founders.
-          </p>
-          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-orbital-grey md:text-base">{ORG.descriptionLong}</p>
+          <EditorialHero
+            title={
+              <span id="intro" className="block">
+                Redmoon
+              </span>
+            }
+            subtitle={ORG.tagline}
+            actions={
+              <>
+                <ButtonLink href="/?view=3d" variant="primary" size="md">
+                  Open 3D view
+                </ButtonLink>
+                <ButtonLink href="/products" variant="secondary" size="md">
+                  Browse products
+                </ButtonLink>
+              </>
+            }
+          />
+
+          <div className="mx-auto mt-10 max-w-2xl space-y-4 text-center text-[15px] leading-[1.7] text-ink-secondary sm:text-[16px]">
+            <p>
+              Redmoon is an independent software studio. Legally it is {ORG.legalName}, registered in
+              Tallinn, Estonia, and founded by {FOUNDER.name}. It makes {YOMIMARU.name}, a Japanese
+              reading app, {YOMITABI.name}, a travel journal of Japan, and {TANGENCE.name}, a task
+              manager for solo founders.
+            </p>
+            <p className="text-[14.5px] text-ink-tertiary sm:text-[15px]">{ORG.descriptionLong}</p>
+          </div>
         </section>
 
-        <section aria-labelledby="products" className="mt-14">
-          <h2 id="products" className="font-orbitron text-lg font-bold tracking-[0.2em] text-white">
-            PRODUCTS
-          </h2>
-          <ul className="mt-6 grid gap-5">
+        {/* Centered product catalog */}
+        <section aria-labelledby="products" className="mt-20">
+          <SectionHeader
+            id="products"
+            title="Products"
+            description="Independent software built around interfaces where AI works inside the craft."
+            align="center"
+          />
+
+          <ul className="mt-9 grid gap-4">
             {PRODUCTS.map((product) => (
               <li key={product.slug}>
-                <article className="glass-panel rounded-lg border-l-4 border-l-white/20 p-6 transition-colors hover:border-l-redmoon-crimson md:p-8">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <h3 className="font-orbitron text-xl font-bold text-white">
-                      {product.hasPage ? (
-                        <Link href={`/products/${product.slug}`} className="hover:text-redmoon-crimson">
-                          {product.name}
-                        </Link>
-                      ) : (
-                        product.name
-                      )}
-                    </h3>
-                    <StatusBadge status={product.status} />
-                  </div>
-                  <p className="mt-1 font-orbitron text-sm text-hud-silver/70">{product.tagline}</p>
-                  <p className="mt-4 max-w-2xl text-sm leading-relaxed text-orbital-grey">{product.description}</p>
-                  <p className="mt-4 flex flex-wrap gap-4 font-mono text-xs uppercase tracking-wider">
-                    <a href={product.url} rel="noopener" className="text-redmoon-crimson hover:text-white">
-                      {ctaLabel(product)}
+                <CornerCard as="article" className="p-6 sm:p-7">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <h3 className="text-[18px] font-medium tracking-[-0.02em] text-ink-primary">
+                        {product.hasPage ? (
+                          <Link
+                            href={`/products/${product.slug}`}
+                            className="transition-colors hover:text-vermilion-bright"
+                          >
+                            {product.name}
+                          </Link>
+                        ) : (
+                          product.name
+                        )}
+                      </h3>
+                      <StatusBadge status={product.status} />
+                    </div>
+
+                    <a
+                      href={product.url}
+                      rel="noopener"
+                      className="inline-flex items-center gap-1 text-[13px] font-medium text-ink-primary transition-colors hover:text-vermilion-bright"
+                    >
+                      <span>{ctaLabel(product)}</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" />
                     </a>
-                    {product.hasPage && (
-                      <Link href={`/products/${product.slug}`} className="text-hud-silver/70 hover:text-white">
-                        About {product.name}
-                      </Link>
-                    )}
+                  </div>
+
+                  <p className="mt-1 text-[13.5px] text-ink-secondary">{product.tagline}</p>
+                  <p className="mt-3.5 text-[14px] leading-[1.68] text-ink-tertiary">
+                    {product.description}
                   </p>
-                </article>
+
+                  {product.hasPage && (
+                    <div className="mt-4">
+                      <Link
+                        href={`/products/${product.slug}`}
+                        className="inline-flex items-center gap-1 text-[13px] font-medium text-ink-secondary transition-colors hover:text-ink-primary"
+                      >
+                        <span>About {product.name}</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </div>
+                  )}
+                </CornerCard>
               </li>
             ))}
           </ul>
         </section>
 
-        <section aria-labelledby="company" className="mt-14 grid gap-8 md:grid-cols-2">
-          <div>
-            <h2 id="company" className="font-orbitron text-lg font-bold tracking-[0.2em] text-white">
-              COMPANY
-            </h2>
-            <dl className="mt-4 space-y-2 text-sm text-orbital-grey">
-              <div><dt className="inline text-hud-silver/60">Legal name: </dt><dd className="inline">{ORG.legalName}</dd></div>
-              <div><dt className="inline text-hud-silver/60">Registry code: </dt><dd className="inline">{ORG.registryCode}</dd></div>
-              <div><dt className="inline text-hud-silver/60">Registered: </dt><dd className="inline">13 May 2026, Estonia</dd></div>
-              <div><dt className="inline text-hud-silver/60">Address: </dt><dd className="inline">{formatAddress()}</dd></div>
-              <div><dt className="inline text-hud-silver/60">Founder: </dt><dd className="inline"><Link href="/about" className="text-hud-silver hover:text-white">{FOUNDER.name}</Link></dd></div>
-            </dl>
-            <p className="mt-4 text-sm">
-              <Link href="/about" className="font-mono text-xs uppercase tracking-wider text-redmoon-crimson hover:text-white">
-                More about Redmoon
-              </Link>
-            </p>
-          </div>
-          <div>
-            <h2 className="font-orbitron text-lg font-bold tracking-[0.2em] text-white">CONTACT</h2>
-            <ul className="mt-4 space-y-2 text-sm text-orbital-grey">
-              <li>General: <a href={`mailto:${ORG.email}`} className="text-hud-silver hover:text-white">{ORG.email}</a></li>
-              <li>Support: <a href={`mailto:${ORG.supportEmail}`} className="text-hud-silver hover:text-white">{ORG.supportEmail}</a></li>
-              <li>X: <a href="https://x.com/redmoonsystems" rel="me noopener" className="text-hud-silver hover:text-white">@redmoonsystems</a></li>
-              <li>LinkedIn: <a href="https://www.linkedin.com/company/redmoon-systems/" rel="me noopener" className="text-hud-silver hover:text-white">Redmoon Systems</a></li>
-            </ul>
+        {/* Company & Contact */}
+        <section aria-labelledby="company" className="mt-20 space-y-8">
+          <SectionHeader
+            id="company"
+            title="Company and contact"
+            description="Registered details and direct ways to reach the studio."
+            align="center"
+          />
+
+          <KeyValueList
+            items={[
+              { label: "Legal name", value: ORG.legalName },
+              {
+                label: "Registry code",
+                value: <span className="font-mono tabular-nums">{ORG.registryCode}</span>,
+              },
+              { label: "Registered", value: "13 May 2026, Estonia" },
+              { label: "Address", value: formatAddress() },
+              {
+                label: "Founder",
+                value: (
+                  <Link href="/about" className="text-ink-primary underline decoration-white/20 underline-offset-4 transition-colors hover:decoration-white">
+                    {FOUNDER.name}
+                  </Link>
+                ),
+              },
+              {
+                label: "General",
+                value: (
+                  <a
+                    href={`mailto:${ORG.email}`}
+                    className="inline-flex items-center gap-1.5 text-ink-primary transition-colors hover:text-vermilion-bright"
+                  >
+                    <SocialIcon kind="email" size={14} className="text-ink-tertiary" />
+                    <span>{ORG.email}</span>
+                  </a>
+                ),
+              },
+              {
+                label: "Support",
+                value: (
+                  <a
+                    href={`mailto:${ORG.supportEmail}`}
+                    className="inline-flex items-center gap-1.5 text-ink-primary transition-colors hover:text-vermilion-bright"
+                  >
+                    <SocialIcon kind="email" size={14} className="text-ink-tertiary" />
+                    <span>{ORG.supportEmail}</span>
+                  </a>
+                ),
+              },
+              {
+                label: "Profiles",
+                value: (
+                  <span className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                    <a
+                      href="https://x.com/redmoonsystems"
+                      rel="me noopener"
+                      className="inline-flex items-center gap-1.5 text-ink-secondary transition-colors hover:text-ink-primary"
+                    >
+                      <SocialIcon kind="x" size={14} />
+                      <span>@redmoonsystems</span>
+                    </a>
+                    <a
+                      href="https://www.linkedin.com/company/redmoon-systems/"
+                      rel="me noopener"
+                      className="inline-flex items-center gap-1.5 text-ink-secondary transition-colors hover:text-ink-primary"
+                    >
+                      <SocialIcon kind="linkedin" size={14} />
+                      <span>Redmoon Systems</span>
+                    </a>
+                  </span>
+                ),
+              },
+            ]}
+          />
+
+          <div className="flex justify-center">
+            <ButtonLink href="/about" variant="secondary" size="md">
+              More about Redmoon
+            </ButtonLink>
           </div>
         </section>
       </main>
+
       <SiteFooter />
     </div>
   );

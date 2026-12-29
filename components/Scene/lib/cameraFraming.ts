@@ -15,10 +15,10 @@ export interface CameraFramingConfig {
 export const CENTER_VIEWPORT_ANCHOR: ViewportAnchor = { u: 0.5, v: 0.5 };
 
 export const DEFAULT_CAMERA_FRAMING: CameraFramingConfig = {
-    /** Leaves the right-hand HUD panel unobstructed while keeping the asteroid prominently framed. */
-    desktop: { u: 0.34, v: 0.5 },
-    /** Frames the asteroid in the upper viewport band above mobile sheets. */
-    mobile: { u: 0.5, v: 0.28 },
+    /** Frames the focused asteroid cleanly at the left third, balanced beside the floating right inspector. */
+    desktop: { u: 0.33, v: 0.5 },
+    /** Frames the asteroid in the upper quarter band above the mobile inspector sheet. */
+    mobile: { u: 0.5, v: 0.25 },
 };
 
 const TWO_PI = Math.PI * 2;

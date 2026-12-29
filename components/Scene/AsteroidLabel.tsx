@@ -82,63 +82,97 @@ export default function AsteroidLabel({
                 onMouseEnter={isSelected ? undefined : onHoverStart}
                 onMouseLeave={isSelected ? undefined : onHoverEnd}
                 style={{
+                    position: "relative",
+                    overflow: "hidden",
                     cursor: isSelected ? "default" : "pointer",
                     pointerEvents: isSelected ? "none" : "auto",
-                    display: "flex",
+                    display: "inline-flex",
                     alignItems: "center",
-                    gap: "8px",
-                    padding: "6px 12px",
-                    background: `linear-gradient(135deg, 
-                        rgba(10, 10, 15, 0.85) 0%, 
-                        rgba(20, 20, 30, 0.75) 100%)`,
+                    gap: "7px",
+                    padding: "5px 11px 5px 8px",
+                    backgroundColor: "rgba(14, 15, 18, 0.92)",
                     borderRadius: "8px",
-                    border: `1px solid ${color}40`,
-                    boxShadow: `
-                        0 0 20px ${color}30,
-                        0 4px 12px rgba(0, 0, 0, 0.4),
-                        inset 0 1px 0 rgba(255, 255, 255, 0.05)
-                    `,
-                    backdropFilter: "blur(8px)",
+                    border: isHovered
+                        ? "1px solid rgba(255, 255, 255, 0.24)"
+                        : "1px solid rgba(255, 255, 255, 0.11)",
+                    boxShadow: isHovered
+                        ? "0 10px 28px -6px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08)"
+                        : "0 6px 20px -6px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.04)",
+                    backdropFilter: "blur(10px)",
                     transformOrigin: "bottom center",
-                    transform: isSelected ? "scale(0.92)" : isHovered ? "scale(1.1)" : "scale(1)",
-                    opacity: isSelected ? 0 : isHovered ? 0.95 : 0.8,
-                    transition: "all 0.3s ease-out",
+                    transform: isSelected
+                        ? "scale(0.92)"
+                        : isHovered
+                          ? "translateY(-2px) scale(1.04)"
+                          : "scale(1)",
+                    opacity: isSelected ? 0 : isHovered ? 1 : 0.88,
+                    transition:
+                        "transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease-out, border-color 220ms ease-out, box-shadow 220ms ease-out",
                     whiteSpace: "nowrap",
                 }}
             >
-                {/* Logo */}
-                <div
+                {/* Bottom-right lunar occultation sweep on hover */}
+                <span
+                    aria-hidden="true"
                     style={{
-                        width: "24px",
-                        height: "24px",
-                        borderRadius: "4px",
-                        background: `${color}20`,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        boxShadow: `0 0 8px ${color}40`,
+                        position: "absolute",
+                        inset: 0,
+                        backgroundColor: "#1A1D23",
+                        clipPath: isHovered
+                            ? "circle(155% at 100% 100%)"
+                            : "circle(0% at 100% 100%)",
+                        transition: "clip-path 300ms cubic-bezier(0.22, 1, 0.36, 1)",
+                        pointerEvents: "none",
+                    }}
+                />
+
+                {/* Subtle bottom-right crescent accent sliver */}
+                <svg
+                    viewBox="0 0 14 14"
+                    fill="none"
+                    aria-hidden="true"
+                    style={{
+                        position: "absolute",
+                        right: 0,
+                        bottom: 0,
+                        width: "14px",
+                        height: "14px",
+                        pointerEvents: "none",
                     }}
                 >
-                    <img
-                        src={logo}
-                        alt={name}
-                        style={{
-                            width: "18px",
-                            height: "18px",
-                            filter: `drop-shadow(0 0 4px ${color})`,
-                        }}
+                    <path
+                        d="M13.5 4.5A9 9 0 0 1 4.5 13.5"
+                        stroke={isHovered ? color : "rgba(255, 255, 255, 0.14)"}
+                        strokeWidth="1.4"
+                        style={{ transition: "stroke 240ms ease-out" }}
                     />
-                </div>
+                </svg>
 
-                {/* App Name */}
+                {/* Bare product logo (no square tinted tile) */}
+                <img
+                    src={logo}
+                    alt={name}
+                    style={{
+                        position: "relative",
+                        zIndex: 1,
+                        width: "16px",
+                        height: "16px",
+                        objectFit: "contain",
+                        flexShrink: 0,
+                    }}
+                />
+
+                {/* Crisp product name */}
                 <span
                     style={{
-                        fontFamily: "'Inter', 'Segoe UI', system-ui, sans-serif",
-                        fontSize: "13px",
-                        fontWeight: 600,
-                        letterSpacing: "0.5px",
-                        color: "#ffffff",
-                        textShadow: `0 0 10px ${color}80`,
+                        position: "relative",
+                        zIndex: 1,
+                        fontFamily: "var(--font-geist-sans), system-ui, -apple-system, sans-serif",
+                        fontSize: "12.5px",
+                        fontWeight: 500,
+                        letterSpacing: "-0.015em",
+                        color: isHovered ? "#FFFFFF" : "#E4E6EB",
+                        transition: "color 200ms ease-out",
                     }}
                 >
                     {name}
