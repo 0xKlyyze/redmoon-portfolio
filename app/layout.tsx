@@ -1,24 +1,24 @@
 import type { Metadata } from "next";
-import { Orbitron, Inter, JetBrains_Mono } from "next/font/google";
+import { Space_Grotesk, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { ORG, FOUNDER, SITE_ORIGIN } from "@/lib/seo/entities";
 
-// Section 3.1: Typography Setup
-const orbitron = Orbitron({
+// Geometric precision typography derived from the Redmoon wordmark
+const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
-  variable: "--font-orbitron",
+  variable: "--font-display",
   display: "swap",
 });
 
-const inter = Inter({
+const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  variable: "--font-inter",
+  variable: "--font-sans",
   display: "swap",
 });
 
-const jetbrains = JetBrains_Mono({
+const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
-  variable: "--font-jetbrains",
+  variable: "--font-mono",
   display: "swap",
 });
 
@@ -78,7 +78,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${orbitron.variable} ${inter.variable} ${jetbrains.variable} font-inter bg-deep-void antialiased`}>
+      <body
+        className={`${spaceGrotesk.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable} font-sans bg-void text-ink-primary antialiased selection:bg-crimson selection:text-white`}
+      >
         {children}
       </body>
     </html>

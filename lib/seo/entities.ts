@@ -84,7 +84,7 @@ export const ORG = {
   supportEmail: "support@redmoon.red",
   telephone: "+817085382026",
   /** Measured from public/redmoon-logo.png; update if the file changes. */
-  logo: { path: "/redmoon-logo.png", width: 2344, height: 956 },
+  logo: { path: "/redmoon-logo.png", width: 980, height: 204 },
   twitterHandle: "@redmoonsystems",
   /**
    * Only profiles that exist today. The LinkedIn company page was verified

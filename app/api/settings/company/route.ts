@@ -41,8 +41,8 @@ const DEFAULT_COMPANY_INFO: CompanyInfo = {
     },
     branding: {
         logo: "/redmoon-logo.png",
-        primaryColor: "#de1f31",
-        secondaryColor: "#171b25"
+        primaryColor: "#E4191C",
+        secondaryColor: "#080809"
     }
 };
 

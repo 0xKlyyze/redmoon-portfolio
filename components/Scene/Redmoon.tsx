@@ -57,7 +57,7 @@ function OrbitingLogoRing({
         <group ref={groupRef}>
             {positions.map((pos, i) => (
                 <mesh key={i} position={pos} rotation={[0, -Math.atan2(pos.z, pos.x) + Math.PI / 2, 0]}>
-                    <planeGeometry args={[logoScale * 2, logoScale * 0.6]} />
+                    <planeGeometry args={[logoScale * 2.4, logoScale * 0.5]} />
                     <meshBasicMaterial
                         map={logoTexture}
                         color="#ff6a5a"

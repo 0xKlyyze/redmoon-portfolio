@@ -7,6 +7,7 @@ import StatusBadge from "@/components/Site/StatusBadge";
 import { productsGraph } from "@/lib/seo/jsonld";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { ORG, PRODUCTS, BETA_PRODUCTS, supportHref, joinAnd, ctaLabel } from "@/lib/seo/entities";
+import { ActionLink, CornerCard, PageHeader, SocialIcon } from "@/components/ds";
 
 export const metadata: Metadata = pageMetadata("/products");
 
@@ -16,41 +17,69 @@ export default function ProductsPage() {
       <JsonLd graph={productsGraph()} />
       <Breadcrumbs items={[{ name: "Redmoon", href: "/" }, { name: "Products", href: "/products" }]} />
 
-      <h1 className="font-orbitron text-3xl font-bold tracking-[0.1em] text-white md:text-4xl">Products</h1>
-      <p className="mt-6 max-w-2xl text-base leading-relaxed text-hud-silver/90 md:text-lg">
-        Everything {ORG.legalName} makes. Yomimaru is live and commercially available. Yomitabi, a free travel
-        journal of Japan, is live at yomitabi.com. {joinAnd(BETA_PRODUCTS.map((p) => p.name))} are in beta and, like
+      <PageHeader
+        title="Products"
+        subtitle={`Everything ${ORG.legalName} builds — software where AI works inside the interface, not beside it.`}
+      />
+
+      <p className="mt-10 text-base leading-relaxed text-ink-secondary text-center max-w-2xl mx-auto">
+        Yomimaru is live and commercially available. Yomitabi, a free travel journal of Japan, is
+        live at yomitabi.com. {joinAnd(BETA_PRODUCTS.map((p) => p.name))} are in beta and, like
         Yomimaru, put the AI inside the interface, not beside it.
       </p>
 
-      <ul className="mt-10 grid gap-5">
-        {PRODUCTS.map((product) => (
-          <li key={product.slug} id={product.slug}>
-            <article className="glass-panel rounded-lg border-l-4 border-l-white/20 p-6 md:p-8">
-              <div className="flex flex-wrap items-center gap-3">
-                <h2 className="font-orbitron text-xl font-bold text-white">
-                  {product.hasPage ? (
-                    <Link href={`/products/${product.slug}`} className="hover:text-redmoon-crimson">{product.name}</Link>
-                  ) : (
-                    product.name
+      <ul className="mt-12 space-y-5">
+        {PRODUCTS.map((product) => {
+          const support = supportHref(product);
+          return (
+            <li key={product.slug} id={product.slug}>
+              <CornerCard as="article" interactive className="p-6 md:p-7">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="font-display text-xl font-semibold tracking-[-0.02em] text-white">
+                    {product.hasPage ? (
+                      <Link
+                        href={`/products/${product.slug}`}
+                        className="transition-colors hover:text-crimson"
+                      >
+                        {product.name}
+                      </Link>
+                    ) : (
+                      product.name
+                    )}
+                  </h2>
+                  <StatusBadge status={product.status} />
+                </div>
+
+                <p className="mt-1.5 font-display text-sm text-ink-primary/80">
+                  {product.tagline}
+                </p>
+                <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
+                  {product.description}
+                </p>
+
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                  <ActionLink href={product.url} variant="primary" size="sm" external rel="noopener">
+                    {ctaLabel(product)}
+                  </ActionLink>
+                  {product.hasPage && (
+                    <ActionLink href={`/products/${product.slug}`} variant="secondary" size="sm">
+                      About {product.name}
+                    </ActionLink>
                   )}
-                </h2>
-                <StatusBadge status={product.status} />
-              </div>
-              <p className="mt-1 font-orbitron text-sm text-hud-silver/70">{product.tagline}</p>
-              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-orbital-grey">{product.description}</p>
-              <p className="mt-4 flex flex-wrap gap-4 font-mono text-xs uppercase tracking-wider">
-                <a href={product.url} rel="noopener" className="text-redmoon-crimson hover:text-white">{ctaLabel(product)}</a>
-                {product.hasPage && (
-                  <Link href={`/products/${product.slug}`} className="text-hud-silver/70 hover:text-white">About {product.name}</Link>
-                )}
-                {supportHref(product) && (
-                  <a href={supportHref(product)} className="text-hud-silver/70 hover:text-white">Support</a>
-                )}
-              </p>
-            </article>
-          </li>
-        ))}
+                  {support && (
+                    <a
+                      href={support}
+                      className="ml-auto inline-flex items-center gap-1.5 font-mono text-xs text-ink-muted transition-colors hover:text-white"
+                    >
+                      <SocialIcon kind={support.startsWith("mailto:") ? "email" : "web"} className="w-3.5 h-3.5" />
+                      <span>Support</span>
+                    </a>
+                  )}
+                </div>
+              </CornerCard>
+            </li>
+          );
+        })}
       </ul>
     </PageShell>
   );
