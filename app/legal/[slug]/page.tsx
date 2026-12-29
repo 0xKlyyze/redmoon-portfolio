@@ -33,22 +33,47 @@ export default async function LegalPage({ params }: { params: Params }) {
       <JsonLd graph={legalGraph(slug)} />
       <Breadcrumbs items={[{ name: "Redmoon", href: "/" }, { name: LEGAL_TITLES[slug], href: `/legal/${slug}` }]} />
 
-      <h1 className="font-orbitron text-3xl font-bold tracking-[0.05em] text-white md:text-4xl">{doc.title}</h1>
-      <p className="mt-3 font-mono text-xs uppercase tracking-wider text-orbital-grey/80">
+      <h1 className="font-display text-3xl font-semibold tracking-[-0.03em] text-ink md:text-4xl">
+        {doc.title}
+      </h1>
+      <p className="mt-3 font-mono text-xs text-ink-muted">
         Effective {doc.effectiveDate}
         {doc.version && <> · Version {doc.version}</>}
       </p>
 
-      <article className="legal-prose mt-8 max-w-2xl">
+      <article className="legal-prose mt-10 max-w-2xl">
         <Markdown
           components={{
-            h2: ({ children }) => <h2 className="mt-10 font-orbitron text-lg font-bold tracking-wide text-white">{children}</h2>,
-            h3: ({ children }) => <h3 className="mt-6 text-base font-semibold text-white">{children}</h3>,
-            p: ({ children }) => <p className="mt-4 text-sm leading-relaxed text-orbital-grey md:text-base">{children}</p>,
-            ul: ({ children }) => <ul className="mt-4 list-disc space-y-2 pl-6 text-sm text-orbital-grey md:text-base">{children}</ul>,
-            ol: ({ children }) => <ol className="mt-4 list-decimal space-y-2 pl-6 text-sm text-orbital-grey md:text-base">{children}</ol>,
-            a: ({ href, children }) => <a href={href} className="text-hud-silver underline underline-offset-4 hover:text-white">{children}</a>,
-            strong: ({ children }) => <strong className="font-semibold text-hud-silver">{children}</strong>,
+            h2: ({ children }) => (
+              <h2 className="mt-10 font-display text-lg font-medium tracking-[-0.02em] text-ink">
+                {children}
+              </h2>
+            ),
+            h3: ({ children }) => (
+              <h3 className="mt-6 text-base font-medium text-ink">{children}</h3>
+            ),
+            p: ({ children }) => (
+              <p className="mt-4 text-[15px] leading-[1.7] text-ink-secondary">{children}</p>
+            ),
+            ul: ({ children }) => (
+              <ul className="mt-4 list-disc space-y-2 pl-6 text-[15px] leading-[1.7] text-ink-secondary">
+                {children}
+              </ul>
+            ),
+            ol: ({ children }) => (
+              <ol className="mt-4 list-decimal space-y-2 pl-6 text-[15px] leading-[1.7] text-ink-secondary">
+                {children}
+              </ol>
+            ),
+            a: ({ href, children }) => (
+              <a
+                href={href}
+                className="text-ink underline decoration-white/30 underline-offset-4 hover:decoration-crimson transition-colors duration-160 ease-optical"
+              >
+                {children}
+              </a>
+            ),
+            strong: ({ children }) => <strong className="font-semibold text-ink">{children}</strong>,
           }}
         >
           {doc.body}

@@ -15,38 +15,45 @@ export default function OpenGraphImage() {
           height: "100%",
           display: "flex",
           flexDirection: "column",
-          justifyContent: "center",
-          alignItems: "flex-start",
-          padding: "80px",
-          background: "linear-gradient(135deg, #0A0A0A 0%, #171b25 100%)",
-          color: "#E0E0E0",
+          justifyContent: "space-between",
+          padding: "76px 84px",
+          background: "#0B0B0D",
+          color: "#F3F4F6",
           fontFamily: "sans-serif",
         }}
       >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 24,
-          }}
-        >
+        <div style={{ display: "flex", alignItems: "center", gap: 22 }}>
+          <svg width="52" height="52" viewBox="0 0 24 24" fill="none">
+            <path
+              d="M16.9 4.1A8.8 8.8 0 1 0 19.6 17.6A7.15 7.15 0 0 1 16.9 4.1Z"
+              fill="#D11F24"
+            />
+          </svg>
+          <div style={{ display: "flex", fontSize: 56, fontWeight: 600, letterSpacing: -1.5 }}>
+            <span style={{ color: "#D11F24" }}>red</span>
+            <span style={{ color: "#D8DCE3" }}>moon</span>
+          </div>
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           <div
             style={{
-              width: 56,
-              height: 56,
-              borderRadius: 999,
-              background: "#FF2A2A",
-              boxShadow: "0 0 60px rgba(255,42,42,0.6)",
+              display: "flex",
+              fontSize: 48,
+              fontWeight: 500,
+              lineHeight: 1.15,
+              letterSpacing: -1.2,
+              color: "#F3F4F6",
             }}
-          />
-          <div style={{ display: "flex", fontSize: 88, fontWeight: 700, letterSpacing: 14, color: "#FFFFFF" }}>REDMOON</div>
-        </div>
-        <div style={{ display: "flex", marginTop: 40, fontSize: 40, color: "#E0E0E0" }}>{ORG.tagline}</div>
-        <div style={{ display: "flex", marginTop: 24, fontSize: 26, color: "#6B7280" }}>
-          {`${ORG.legalName} · Makers of Yomimaru, Yomitabi and Tangence · redmoon.red`}
+          >
+            {ORG.tagline}.
+          </div>
+          <div style={{ display: "flex", fontSize: 24, color: "#9EA3AE" }}>
+            {`${ORG.legalName} · Makers of Yomimaru, Yomitabi and Tangence · redmoon.red`}
+          </div>
         </div>
       </div>
     ),
-    { ...size },
+    { ...size }
   );
 }

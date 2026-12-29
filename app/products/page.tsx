@@ -3,7 +3,8 @@ import Link from "next/link";
 import JsonLd from "@/components/Seo/JsonLd";
 import PageShell from "@/components/Site/PageShell";
 import Breadcrumbs from "@/components/Site/Breadcrumbs";
-import StatusBadge from "@/components/Site/StatusBadge";
+import { InlineLink } from "@/components/ds/Button";
+import { StatusLabel } from "@/components/ds/StatusLabel";
 import { productsGraph } from "@/lib/seo/jsonld";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { ORG, PRODUCTS, BETA_PRODUCTS, supportHref, joinAnd, ctaLabel } from "@/lib/seo/entities";
@@ -16,38 +17,49 @@ export default function ProductsPage() {
       <JsonLd graph={productsGraph()} />
       <Breadcrumbs items={[{ name: "Redmoon", href: "/" }, { name: "Products", href: "/products" }]} />
 
-      <h1 className="font-orbitron text-3xl font-bold tracking-[0.1em] text-white md:text-4xl">Products</h1>
-      <p className="mt-6 max-w-2xl text-base leading-relaxed text-hud-silver/90 md:text-lg">
+      <h1 className="font-display text-3xl font-semibold tracking-[-0.03em] text-ink md:text-4xl">
+        Products
+      </h1>
+      <p className="mt-5 max-w-2xl text-[15.5px] leading-[1.7] text-ink-secondary">
         Everything {ORG.legalName} makes. Yomimaru is live and commercially available. Yomitabi, a free travel
         journal of Japan, is live at yomitabi.com. {joinAnd(BETA_PRODUCTS.map((p) => p.name))} are in beta and, like
         Yomimaru, put the AI inside the interface, not beside it.
       </p>
 
-      <ul className="mt-10 grid gap-5">
+      <ul className="mt-12 space-y-10">
         {PRODUCTS.map((product) => (
           <li key={product.slug} id={product.slug}>
-            <article className="glass-panel rounded-lg border-l-4 border-l-white/20 p-6 md:p-8">
+            <article className="max-w-2xl">
               <div className="flex flex-wrap items-center gap-3">
-                <h2 className="font-orbitron text-xl font-bold text-white">
+                <h2 className="font-display text-xl font-medium tracking-[-0.02em] text-ink">
                   {product.hasPage ? (
-                    <Link href={`/products/${product.slug}`} className="hover:text-redmoon-crimson">{product.name}</Link>
+                    <Link
+                      href={`/products/${product.slug}`}
+                      className="hover:text-crimson transition-colors duration-160 ease-optical"
+                    >
+                      {product.name}
+                    </Link>
                   ) : (
                     product.name
                   )}
                 </h2>
-                <StatusBadge status={product.status} />
+                <StatusLabel status={product.status} />
               </div>
-              <p className="mt-1 font-orbitron text-sm text-hud-silver/70">{product.tagline}</p>
-              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-orbital-grey">{product.description}</p>
-              <p className="mt-4 flex flex-wrap gap-4 font-mono text-xs uppercase tracking-wider">
-                <a href={product.url} rel="noopener" className="text-redmoon-crimson hover:text-white">{ctaLabel(product)}</a>
+              <p className="mt-1.5 text-[14.5px] text-ink-secondary">{product.tagline}</p>
+              <p className="mt-3 text-[14px] leading-[1.7] text-ink-muted">{product.description}</p>
+              <div className="mt-4 flex flex-wrap items-center gap-6 font-mono text-xs">
+                <InlineLink href={product.url} rel="noopener" tone="accent" arrow="up-right">
+                  {ctaLabel(product)}
+                </InlineLink>
                 {product.hasPage && (
-                  <Link href={`/products/${product.slug}`} className="text-hud-silver/70 hover:text-white">About {product.name}</Link>
+                  <InlineLink href={`/products/${product.slug}`} arrow="right">
+                    About {product.name}
+                  </InlineLink>
                 )}
                 {supportHref(product) && (
-                  <a href={supportHref(product)} className="text-hud-silver/70 hover:text-white">Support</a>
+                  <InlineLink href={supportHref(product)!}>Support</InlineLink>
                 )}
-              </p>
+              </div>
             </article>
           </li>
         ))}
