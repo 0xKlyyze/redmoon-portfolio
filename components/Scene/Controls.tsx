@@ -10,14 +10,17 @@ export default function Controls() {
     const controlsRef = useRef<OrbitControlsImpl>(null);
     const activeAsteroid = useAppStore((state) => state.activeAsteroid);
     const isTransitioning = useAppStore((state) => state.isTransitioning);
+    const tsukuyomiPhase = useAppStore((state) => state.tsukuyomiPhase);
     const isMobile = useIsMobile();
 
-    // Effect: When we select an asteroid, disable user interaction temporarily
+    const controlsDisabled = isTransitioning || tsukuyomiPhase !== "idle";
+
+    // Effect: Disable user orbit controls during camera transitions or Infinite Tsukuyomi
     useEffect(() => {
         if (controlsRef.current) {
-            controlsRef.current.enabled = !isTransitioning;
+            controlsRef.current.enabled = !controlsDisabled;
         }
-    }, [isTransitioning]);
+    }, [controlsDisabled]);
 
     return (
         <OrbitControls

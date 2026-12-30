@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
-import { useAppStore } from "@/store/useAppStore";
+import { useAppStore, type TsukuyomiPhase } from "@/store/useAppStore";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import {
     CENTER_VIEWPORT_ANCHOR,
@@ -49,6 +49,16 @@ const MOBILE_ELEVATION_ANGLE = 0.19;
 
 const ANCHOR_DAMP_RATE = 9;
 const FOLLOW_DAMP_RATE = 12;
+
+// Infinite Tsukuyomi choreography timings (seconds)
+const TSUKUYOMI_APPROACH_DURATION = 1.3;
+const TSUKUYOMI_AWAKENING_TOTAL = 2.75;
+const TSUKUYOMI_ALIGN_DURATION = 2.15;
+const TSUKUYOMI_WAKE_DURATION = 1.05;
+
+function easeInOutCubic(t: number): number {
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
 
 interface ViewOffsetCache {
     u: number;
@@ -105,6 +115,8 @@ function syncTransitionControls(
 export default function CameraController({ framing }: CameraControllerProps = {}) {
     const activeAsteroid = useAppStore((state) => state.activeAsteroid);
     const setIsTransitioning = useAppStore((state) => state.setIsTransitioning);
+    const tsukuyomiPhase = useAppStore((state) => state.tsukuyomiPhase);
+    const setTsukuyomiPhase = useAppStore((state) => state.setTsukuyomiPhase);
     const scene = useThree((state) => state.scene);
     const camera = useThree((state) => state.camera);
     const size = useThree((state) => state.size);
@@ -113,6 +125,14 @@ export default function CameraController({ framing }: CameraControllerProps = {}
 
     const phaseRef = useRef<AnimationPhase>("idle");
     const prevAsteroidRef = useRef<string | null>(null);
+    const prevTsukuyomiRef = useRef<TsukuyomiPhase>("idle");
+    const tsukElapsedRef = useRef(0);
+    const tsukNeedsCaptureRef = useRef(false);
+    const tsukStartSphRef = useRef(new THREE.Spherical());
+    const tsukEndSphRef = useRef(new THREE.Spherical());
+    const tsukStartTargetRef = useRef(new THREE.Vector3());
+    const tsukStartAnchorRef = useRef<ViewportAnchor>({ ...CENTER_VIEWPORT_ANCHOR });
+    const tsukDestPosRef = useRef(new THREE.Vector3());
     const targetObjectRef = useRef<THREE.Object3D | null>(null);
     const needsCaptureRef = useRef(false);
     const transitionElapsedRef = useRef(0);
@@ -238,6 +258,10 @@ export default function CameraController({ framing }: CameraControllerProps = {}
 
     // Trigger focusing or zooming-out when asteroid selection changes.
     useEffect(() => {
+        if (tsukuyomiPhase !== "idle") {
+            prevAsteroidRef.current = activeAsteroid;
+            return;
+        }
         if (activeAsteroid && activeAsteroid !== prevAsteroidRef.current) {
             targetObjectRef.current = scene.getObjectByName(activeAsteroid) ?? null;
             phaseRef.current = "focusing";
@@ -252,7 +276,21 @@ export default function CameraController({ framing }: CameraControllerProps = {}
             setIsTransitioning(true);
         }
         prevAsteroidRef.current = activeAsteroid;
-    }, [activeAsteroid, scene, setIsTransitioning]);
+    }, [activeAsteroid, scene, setIsTransitioning, tsukuyomiPhase]);
+
+    // Trigger Tsukuyomi camera choreography transitions
+    useEffect(() => {
+        if (tsukuyomiPhase !== prevTsukuyomiRef.current) {
+            if (tsukuyomiPhase !== "idle") {
+                targetObjectRef.current = null;
+                phaseRef.current = "idle";
+                tsukNeedsCaptureRef.current = true;
+                tsukElapsedRef.current = 0;
+                setIsTransitioning(false);
+            }
+            prevTsukuyomiRef.current = tsukuyomiPhase;
+        }
+    }, [tsukuyomiPhase, setIsTransitioning]);
 
     // Re-sync active frustum offset whenever the viewport resizes.
     useEffect(() => {
@@ -276,6 +314,162 @@ export default function CameraController({ framing }: CameraControllerProps = {}
         const phase = phaseRef.current;
         const { width, height } = state.size;
         const focusAnchor = getFocusViewportAnchor(isMobile, framing);
+
+        // ============================================
+        // INFINITE TSUKUYOMI CAMERA CHOREOGRAPHY
+        // ============================================
+        const tsukPhase = useAppStore.getState().tsukuyomiPhase;
+        if (tsukPhase !== "idle") {
+            if (controls && controls.enabled) {
+                controls.enabled = false;
+                flushControlsInertia(controls, state.camera, scratchPosRef.current, scratchTargetRef.current);
+            }
+
+            if (tsukNeedsCaptureRef.current) {
+                tsukStartSphRef.current.setFromVector3(state.camera.position);
+                tsukStartTargetRef.current.copy(controls ? controls.target : ORIGIN);
+                tsukStartAnchorRef.current.u = currentAnchorRef.current.u;
+                tsukStartAnchorRef.current.v = currentAnchorRef.current.v;
+                tsukElapsedRef.current = 0;
+                tsukNeedsCaptureRef.current = false;
+            }
+
+            tsukElapsedRef.current += step;
+
+            const heroDist = isMobile ? 11.2 : 8.1;
+            const heroPushDist = isMobile ? 10.2 : 7.35;
+            const zenithHeight = isMobile ? 44 : 33;
+
+            if (tsukPhase === "awakening") {
+                const approachT = Math.min(tsukElapsedRef.current / TSUKUYOMI_APPROACH_DURATION, 1);
+                const approachEase = easeCameraTransition(approachT);
+                const holdT = Math.max(
+                    0,
+                    Math.min(
+                        (tsukElapsedRef.current - TSUKUYOMI_APPROACH_DURATION) /
+                            (TSUKUYOMI_AWAKENING_TOTAL - TSUKUYOMI_APPROACH_DURATION),
+                        1,
+                    ),
+                );
+                const pushEase = easeInOutCubic(holdT);
+
+                const targetRadius = THREE.MathUtils.lerp(heroDist, heroPushDist, pushEase);
+                tsukDestPosRef.current.set(0, isMobile ? 0.3 : 0.2, targetRadius);
+                tsukEndSphRef.current.setFromVector3(tsukDestPosRef.current);
+
+                if (approachT < 1) {
+                    const deltaTheta = shortestAngleDelta(tsukStartSphRef.current.theta, tsukEndSphRef.current.theta);
+                    const sweepSign: 1 | -1 = deltaTheta >= 0 ? 1 : -1;
+                    interpolateOrbitalPosition(
+                        tsukStartSphRef.current,
+                        tsukEndSphRef.current,
+                        sweepSign,
+                        approachEase,
+                        state.camera.position,
+                        MIN_POLAR_ANGLE,
+                        MAX_POLAR_ANGLE,
+                        REDMOON_SAFE_RADIUS,
+                    );
+                    currentTargetRef.current.lerpVectors(tsukStartTargetRef.current, ORIGIN, approachEase);
+                    currentAnchorRef.current.u = THREE.MathUtils.lerp(
+                        tsukStartAnchorRef.current.u,
+                        CENTER_VIEWPORT_ANCHOR.u,
+                        approachEase,
+                    );
+                    currentAnchorRef.current.v = THREE.MathUtils.lerp(
+                        tsukStartAnchorRef.current.v,
+                        CENTER_VIEWPORT_ANCHOR.v,
+                        approachEase,
+                    );
+                } else {
+                    state.camera.position.copy(tsukDestPosRef.current);
+                    currentTargetRef.current.copy(ORIGIN);
+                    currentAnchorRef.current.u = CENTER_VIEWPORT_ANCHOR.u;
+                    currentAnchorRef.current.v = CENTER_VIEWPORT_ANCHOR.v;
+                }
+
+                syncViewOffset(state.camera, width, height);
+                state.camera.lookAt(currentTargetRef.current);
+                state.camera.updateMatrixWorld();
+
+                if (tsukElapsedRef.current >= TSUKUYOMI_AWAKENING_TOTAL) {
+                    setTsukuyomiPhase("aligning");
+                }
+                return;
+            }
+
+            if (tsukPhase === "aligning") {
+                const rawT = Math.min(tsukElapsedRef.current / TSUKUYOMI_ALIGN_DURATION, 1);
+                const ease = easeInOutCubic(rawT);
+
+                // Sweep smoothly along a vertical meridian up to dead-center zenith
+                const startSph = tsukStartSphRef.current;
+                const radius = THREE.MathUtils.lerp(startSph.radius, zenithHeight, ease);
+                const phi = THREE.MathUtils.lerp(startSph.phi, 0.0025, ease);
+                const theta = startSph.theta + shortestAngleDelta(startSph.theta, 0) * ease;
+
+                tsukEndSphRef.current.set(radius, phi, theta);
+                state.camera.position.setFromSpherical(tsukEndSphRef.current);
+                currentTargetRef.current.copy(ORIGIN);
+                currentAnchorRef.current.u = CENTER_VIEWPORT_ANCHOR.u;
+                currentAnchorRef.current.v = CENTER_VIEWPORT_ANCHOR.v;
+
+                syncViewOffset(state.camera, width, height);
+                state.camera.lookAt(ORIGIN);
+                state.camera.updateMatrixWorld();
+
+                if (rawT >= 1) {
+                    setTsukuyomiPhase("seal");
+                }
+                return;
+            }
+
+            if (tsukPhase === "seal") {
+                const breathe = Math.sin(state.clock.elapsedTime * 0.45) * 0.32;
+                state.camera.position.set(0, zenithHeight + breathe, 0.08);
+                state.camera.lookAt(ORIGIN);
+                state.camera.updateMatrixWorld();
+                return;
+            }
+
+            if (tsukPhase === "waking") {
+                const rawT = Math.min(tsukElapsedRef.current / TSUKUYOMI_WAKE_DURATION, 1);
+                const ease = easeCameraTransition(rawT);
+                const defaultPos = defaultPositionRef.current;
+
+                const startSph = tsukStartSphRef.current;
+                tsukEndSphRef.current.setFromVector3(defaultPos);
+
+                const radius = THREE.MathUtils.lerp(startSph.radius, tsukEndSphRef.current.radius, ease);
+                const phi = THREE.MathUtils.lerp(startSph.phi, tsukEndSphRef.current.phi, ease);
+                const theta = startSph.theta + shortestAngleDelta(startSph.theta, tsukEndSphRef.current.theta) * ease;
+
+                tsukEndSphRef.current.set(radius, phi, theta);
+                state.camera.position.setFromSpherical(tsukEndSphRef.current);
+                currentTargetRef.current.copy(ORIGIN);
+                currentAnchorRef.current.u = CENTER_VIEWPORT_ANCHOR.u;
+                currentAnchorRef.current.v = CENTER_VIEWPORT_ANCHOR.v;
+
+                syncViewOffset(state.camera, width, height);
+
+                if (rawT >= 1) {
+                    state.camera.position.copy(defaultPos);
+                    if (controls) {
+                        controls.target.copy(ORIGIN);
+                        syncTransitionControls(controls, state.camera, ORIGIN);
+                        controls.enabled = true;
+                    } else {
+                        state.camera.lookAt(ORIGIN);
+                        state.camera.updateMatrixWorld();
+                    }
+                    setTsukuyomiPhase("idle");
+                } else {
+                    state.camera.lookAt(ORIGIN);
+                    state.camera.updateMatrixWorld();
+                }
+                return;
+            }
+        }
 
         // ============================================
         // PHASE: IDLE (Free user OrbitControls)

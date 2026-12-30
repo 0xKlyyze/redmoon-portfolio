@@ -14,6 +14,8 @@ export default function Navigation() {
     const setCompanyModalOpen = useAppStore((state) => state.setCompanyModalOpen);
     const triggerPulse = useAppStore((state) => state.triggerPulse);
     const isOnboardingComplete = useAppStore((state) => state.isOnboardingComplete);
+    const tsukuyomiPhase = useAppStore((state) => state.tsukuyomiPhase);
+    const isTsukuyomiActive = tsukuyomiPhase !== "idle";
 
     const [isAllSheetOpen, setAllSheetOpen] = useState(false);
     const sheetDragControls = useDragControls();
@@ -51,7 +53,7 @@ export default function Navigation() {
 
     return (
         <AnimatePresence>
-            {isOnboardingComplete && (
+            {isOnboardingComplete && !isTsukuyomiActive && (
                 <>
                     {/* Quiet architectural top rail */}
                     <motion.header

@@ -74,8 +74,9 @@ export default function DebrisBelt() {
     useFrame((_, delta) => {
         const mesh = meshRef.current;
         if (!mesh) return;
-        // Match the slow motion the asteroids use while one is selected
-        clock.current += Math.min(delta, 0.05) * (activeAsteroid ? 0.15 : 1);
+        // Match the slow motion the asteroids use while one is selected or in Tsukuyomi trance
+        const inTsukuyomi = useAppStore.getState().tsukuyomiPhase !== "idle";
+        clock.current += Math.min(delta, 0.05) * (inTsukuyomi ? 0.1 : activeAsteroid ? 0.15 : 1);
         const time = clock.current;
         const { matrix, position, rotation } = scratch;
 

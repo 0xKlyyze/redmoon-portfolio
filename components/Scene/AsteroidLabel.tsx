@@ -36,9 +36,10 @@ export default function AsteroidLabel({
     onHoverStart,
     onHoverEnd,
 }: AsteroidLabelProps) {
-    // Hide all 3D tags whenever any asteroid is focused so the sky stays calm and unobstructed
+    // Hide all 3D tags whenever any asteroid is focused or Infinite Tsukuyomi is active
     const hasActiveAsteroid = useAppStore((state) => Boolean(state.activeAsteroid));
-    const isHidden = isSelected || hasActiveAsteroid;
+    const isTsukuyomiActive = useAppStore((state) => state.tsukuyomiPhase !== "idle");
+    const isHidden = isSelected || hasActiveAsteroid || isTsukuyomiActive;
     const anchorOffset = size * RING_CLEARANCE_RATIO + FLOAT_CLEARANCE_OFFSET;
 
     // Offset along camera-up in world space so the tag stays tightly attached just outside

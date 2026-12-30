@@ -417,7 +417,11 @@ export default function CometBurst() {
         if (lastInteractionTime <= 0 || lastInteractionTime === lastPulseRef.current) return;
         lastPulseRef.current = lastInteractionTime;
 
-        const asteroids = useAppStore.getState().asteroids;
+        // Skip asteroid comet volleys when the 5th click awakens Infinite Tsukuyomi or while waking
+        const appState = useAppStore.getState();
+        if (appState.tsukuyomiPhase !== "idle") return;
+
+        const asteroids = appState.asteroids;
         if (asteroids.length === 0) return;
 
         const desiredCount = isMobile

@@ -6,6 +6,7 @@ import Navigation from "./Navigation";
 import HeroOverlay from "./HeroOverlay";
 import HUD from "./HUD";
 import CompanyModal from "./CompanyModal";
+import TsukuyomiOverlay from "./TsukuyomiOverlay";
 import { AdminProvider, AdminPanel } from "@/components/Admin";
 import { useAppStore } from "@/store/useAppStore";
 
@@ -25,6 +26,7 @@ export default function UIOverlay() {
                     <HeroOverlay />
                     <HUD />
                     <CompanyModal />
+                    <TsukuyomiOverlay />
                     <AdminPanel />
                 </div>
             </LayoutGroup>

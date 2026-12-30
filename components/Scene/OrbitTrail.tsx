@@ -139,6 +139,9 @@ export default function OrbitTrail({
         return buffer;
     }, [dust, radius, length, color]);
 
+    const targetColor = useMemo(() => new THREE.Color(color), [color]);
+    const targetBaseColor = useMemo(() => new THREE.Color(baseColor), [baseColor]);
+
     const uniforms = useMemo(
         () => ({
             uColor: { value: new THREE.Color(color) },
@@ -152,7 +155,9 @@ export default function OrbitTrail({
             uTime: { value: 0 },
             uPixelRatio: { value: 1 },
         }),
-        [color, baseColor, baseOpacity, length, radius, gap],
+        // Keep shader uniforms stable across color/opacity shifts so trails transition smoothly without recompiling
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [length, radius, gap],
     );
 
     useEffect(() => () => geometry.dispose(), [geometry]);
@@ -160,6 +165,10 @@ export default function OrbitTrail({
 
     useFrame((state, delta) => {
         const dt = Math.min(delta, 0.05);
+        const lerpAlpha = 1 - Math.exp(-5 * dt);
+        uniforms.uColor.value.lerp(targetColor, lerpAlpha);
+        uniforms.uBaseColor.value.lerp(targetBaseColor, lerpAlpha);
+        damp(uniforms.uBaseOpacity, "value", baseOpacity, 0.25, dt);
         damp(uniforms.uIntensity, "value", intensity, 0.2, dt);
         uniforms.uHead.value = (uniforms.uHead.value - spin * dt + 1) % 1;
         uniforms.uTime.value = state.clock.elapsedTime;
@@ -170,7 +179,7 @@ export default function OrbitTrail({
         <group>
             <mesh geometry={geometry} raycast={() => null}>
                 <shaderMaterial
-                    key={`ring-${color}-${radius}-${length}-${gap}`}
+                    key={`ring-${radius}-${length}-${gap}`}
                     uniforms={uniforms}
                     vertexShader={RING_VERTEX}
                     fragmentShader={RING_FRAGMENT}
@@ -182,7 +191,7 @@ export default function OrbitTrail({
             {dustGeometry && (
                 <points geometry={dustGeometry} raycast={() => null} frustumCulled={false}>
                     <shaderMaterial
-                        key={`dust-${color}-${radius}-${length}-${gap}`}
+                        key={`dust-${radius}-${length}-${gap}`}
                         uniforms={uniforms}
                         vertexShader={DUST_VERTEX}
                         fragmentShader={DUST_FRAGMENT}

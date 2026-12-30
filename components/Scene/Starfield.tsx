@@ -133,9 +133,21 @@ export default function Starfield() {
         const dt = Math.min(delta, 0.05);
         const { uTime, uPixelRatio, uWarp } = material.uniforms;
 
-        // Clicking the moon sends a pulse through the sky
-        const pulsing = Date.now() - useAppStore.getState().lastInteractionTime < 700;
-        damp(uWarp, "value", pulsing ? (isMobile ? 0.5 : 1) : 0, pulsing ? 0.12 : 0.6, dt);
+        // Clicking the moon sends a pulse through the sky; Tsukuyomi holds a quiet trance
+        const appState = useAppStore.getState();
+        const pulsing = Date.now() - appState.lastInteractionTime < 700;
+        const tsukPhase = appState.tsukuyomiPhase;
+        const targetWarp =
+            tsukPhase === "awakening"
+                ? isMobile
+                    ? 0.4
+                    : 0.75
+                : pulsing
+                  ? isMobile
+                      ? 0.5
+                      : 1
+                  : 0;
+        damp(uWarp, "value", targetWarp, pulsing ? 0.12 : 0.6, dt);
 
         uTime.value = state.clock.elapsedTime;
         // Sizes are tuned at 900px tall; follow the window so small ones are not crowded

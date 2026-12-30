@@ -8,12 +8,15 @@ const MOON_VERTEX = /* glsl */ `
 varying vec3 vObject;
 varying vec3 vNormalView;
 varying vec3 vView;
+varying vec3 vCenterToCamView;
 
 void main() {
     vObject = normalize(position);
     vNormalView = normalMatrix * normal;
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
     vView = -mv.xyz;
+    vec3 centerView = (modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+    vCenterToCamView = -centerView;
     gl_Position = projectionMatrix * mv;
 }
 `;
@@ -21,10 +24,14 @@ void main() {
 const MOON_FRAGMENT = /* glsl */ `
 uniform float uTime;
 uniform float uEnergy;
+uniform float uTsukuyomi;
+uniform float uRevealRings;
+uniform float uEyeSpin;
 uniform sampler2D uLogo;
 varying vec3 vObject;
 varying vec3 vNormalView;
 varying vec3 vView;
+varying vec3 vCenterToCamView;
 ${SIMPLEX_3D}
 
 // Domain-warped fBM, kept broad and slow: a drift inside the glow, not a texture on it.
@@ -54,6 +61,104 @@ vec2 wordmark(vec3 p) {
     return vec2(textureLod(uLogo, uv, lod).a, textureLod(uLogo, uv, max(lod, 5.0)).a) * mask;
 }
 
+// Exact analytical magatama / tomoe signed distance in local coordinates.
+// Head bulb sits at (0, 0) with radius s; curved tapered tail sweeps clockwise & outward.
+float sdTomoe(vec2 local, float s) {
+    // Tilt slightly so the tail curls smoothly off the head along the ring
+    float ca = 0.935;  // cos(-0.36)
+    float sa = -0.354; // sin(-0.36)
+    vec2 q = vec2(local.x * ca - local.y * sa, local.x * sa + local.y * ca);
+
+    float arcR = 1.28 * s;
+    float maxAng = 1.58;
+    float ang = atan(q.x, arcR - q.y);
+    float clampedAng = clamp(ang, 0.0, maxAng);
+    vec2 closest = vec2(arcR * sin(clampedAng), arcR * (1.0 - cos(clampedAng)));
+    float t = clampedAng / maxAng;
+    float width = s * pow(max(1.0 - t, 0.0), 1.32);
+    return length(q - closest) - width;
+}
+
+// Evaluates 3 evenly spaced tomoe along a concentric ring at radius rRing.
+float sdTomoeTriplet(vec2 p, float phi, float rRing, float ringAngle, float headR) {
+    const float SECTOR = 2.0943951; // 2 * PI / 3
+    float idx = floor((phi - ringAngle) / SECTOR + 0.5);
+    float centerAngle = ringAngle + idx * SECTOR;
+    float c = cos(centerAngle);
+    float s = sin(centerAngle);
+    vec2 rel = p - vec2(c, s) * rRing;
+    // x = clockwise tangent along ring, y = radial outward
+    vec2 local = vec2(rel.x * s - rel.y * c, rel.x * c + rel.y * s);
+    return sdTomoe(local, headR);
+}
+
+// Procedural Rinne Sharingan projected geodesically onto the camera-facing hemisphere.
+// Returns .x = crisp sigil mask, .y = subtle soft crimson-dark edge halo.
+vec2 rinneSharingan(vec3 surfDir, vec3 toCam, float reveal, float spin) {
+    if (reveal <= 0.001) return vec2(0.0);
+
+    vec3 f = normalize(toCam);
+    vec3 upRef = abs(f.y) > 0.98 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+    vec3 rAxis = normalize(cross(upRef, f));
+    vec3 uAxis = cross(f, rAxis);
+
+    float cosTheta = clamp(dot(surfDir, f), -1.0, 1.0);
+    float theta = acos(cosTheta);
+    // Geodesic radius: 0 at dead center facing camera, 1.0 just inside the moon's silhouette limb
+    float rGeo = theta / 1.46;
+    if (rGeo > 1.04) return vec2(0.0);
+
+    float sx = dot(surfDir, rAxis);
+    float sy = dot(surfDir, uAxis);
+    float phi = atan(sy, sx);
+    vec2 p = vec2(cos(phi), sin(phi)) * rGeo;
+
+    float aa = max(fwidth(rGeo) * 1.35, 0.005);
+
+    // Progressive reveal gates per ring (clicks 1 -> 4 -> full awakening)
+    float mPupil = smoothstep(0.0, 0.55, reveal);
+    float mRing1 = smoothstep(0.18, 1.1, reveal);
+    float mRing2 = smoothstep(1.15, 2.1, reveal);
+    float mRing3 = smoothstep(2.15, 3.1, reveal);
+
+    // Central pupil
+    float dPupil = rGeo - 0.105;
+    float pupilMask = smoothstep(aa, -aa, dPupil) * mPupil;
+    float pupilHalo = smoothstep(0.045, -0.01, dPupil) * mPupil;
+
+    // 3 concentric rings
+    float dRing1 = abs(rGeo - 0.285) - 0.0135;
+    float dRing2 = abs(rGeo - 0.565) - 0.0155;
+    float dRing3 = abs(rGeo - 0.845) - 0.0175;
+
+    // 9 tomoe (3 per ring, middle ring staggered by 60 deg)
+    float a1 = 1.5707963 - spin;
+    float a2 = 2.6179939 - spin * 1.0;
+    float a3 = 1.5707963 - spin;
+
+    float dTomoe1 = sdTomoeTriplet(p, phi, 0.285, a1, 0.056);
+    float dTomoe2 = sdTomoeTriplet(p, phi, 0.565, a2, 0.066);
+    float dTomoe3 = sdTomoeTriplet(p, phi, 0.845, a3, 0.075);
+
+    // Tomoe emerge slightly after their ring draws in
+    float mT1 = smoothstep(0.55, 1.35, reveal);
+    float mT2 = smoothstep(1.55, 2.35, reveal);
+    float mT3 = smoothstep(2.45, 3.2, reveal);
+
+    float r1Mask = max(smoothstep(aa, -aa, dRing1) * mRing1, smoothstep(aa, -aa, dTomoe1) * mT1);
+    float r2Mask = max(smoothstep(aa, -aa, dRing2) * mRing2, smoothstep(aa, -aa, dTomoe2) * mT2);
+    float r3Mask = max(smoothstep(aa, -aa, dRing3) * mRing3, smoothstep(aa, -aa, dTomoe3) * mT3);
+
+    float r1Halo = max(smoothstep(0.038, -0.01, dRing1) * mRing1, smoothstep(0.042, -0.01, dTomoe1) * mT1);
+    float r2Halo = max(smoothstep(0.04, -0.01, dRing2) * mRing2, smoothstep(0.045, -0.01, dTomoe2) * mT2);
+    float r3Halo = max(smoothstep(0.042, -0.01, dRing3) * mRing3, smoothstep(0.048, -0.01, dTomoe3) * mT3);
+
+    float limbFade = smoothstep(1.02, 0.90, rGeo);
+    float sigil = max(max(pupilMask, r1Mask), max(r2Mask, r3Mask)) * limbFade;
+    float halo = max(max(pupilHalo, r1Halo), max(r2Halo, r3Halo)) * limbFade;
+    return vec2(sigil, halo);
+}
+
 void main() {
     vec3 normal = normalize(vNormalView);
     vec3 view = normalize(vView);
@@ -64,19 +169,55 @@ void main() {
     glow *= 0.92 + 0.26 * dot(normal, normalize(vec3(0.4, 0.8, 0.45)));
     glow *= 1.0 + 0.16 * drift(vObject * 1.1, uTime * 0.04);
     glow *= 1.0 + 0.22 * uEnergy;
-    vec3 color = vec3(1.0, 0.007, 0.012) * glow;
+    vec3 baseColor = vec3(1.0, 0.007, 0.012) * glow;
 
     // Polished surface: a white key at the upper right, a cool glint at the lower left
     vec3 key = vec3(0.62, 0.62, 0.5);
-    color += vec3(1.0, 0.72, 0.68) * (highlight(normal, view, key, 700.0) * 0.85 + highlight(normal, view, key, 24.0) * 0.05);
-    color += vec3(0.5, 0.25, 1.0) * highlight(normal, view, vec3(-0.85, -0.7, -0.25), 320.0) * 0.4;
+    baseColor += vec3(1.0, 0.72, 0.68) * (highlight(normal, view, key, 700.0) * 0.85 + highlight(normal, view, key, 24.0) * 0.05);
+    baseColor += vec3(0.5, 0.25, 1.0) * highlight(normal, view, vec3(-0.85, -0.7, -0.25), 320.0) * 0.4;
 
-    vec2 mark = wordmark(vObject) * smoothstep(0.15, 0.5, facing);
-    color *= 1.0 - mark.y * 0.3;
-    color = mix(color, vec3(1.0, 0.94, 0.92) * (1.0 + 0.5 * uEnergy), mark.x);
+    // Fade out the REDMOON wordmark as the Infinite Tsukuyomi takes over
+    float wordmarkFade = 1.0 - smoothstep(0.18, 0.65, uTsukuyomi);
+    vec2 mark = wordmark(vObject) * smoothstep(0.15, 0.5, facing) * wordmarkFade;
+    baseColor *= 1.0 - mark.y * 0.3;
+    baseColor = mix(baseColor, vec3(1.0, 0.94, 0.92) * (1.0 + 0.5 * uEnergy), mark.x);
 
-    // Fresnel rim, thin enough to read as an edge light
-    color += vec3(0.95, 0.015, 0.02) * pow(1.0 - facing, 4.5) * (0.8 + 0.5 * uEnergy);
+    // Infinite Tsukuyomi lunar radiance: incandescent mottled lunar craters & pale-gold inner light
+    vec3 color = baseColor;
+    if (uTsukuyomi > 0.001) {
+        float mottle = fbm(vObject * 2.5 + vec3(0.0, uTime * 0.012, 0.0), OCTAVES);
+        float detail = fbm(vObject * 5.8 + vec3(mottle * 0.85, -uTime * 0.01, 0.0), 2);
+        float crater = saturate(0.5 + 0.5 * (mottle * 0.72 + detail * 0.38));
+
+        // Bright white-gold core luminescence radiating behind the pupil & inner rings
+        float coreLight = pow(facing, 1.65) * smoothstep(0.32, 0.82, crater);
+        vec3 deepCrimson = vec3(0.76, 0.032, 0.024);
+        vec3 fieryRed = vec3(1.18, 0.14, 0.055);
+        vec3 lunarGold = vec3(1.55, 1.08, 0.82);
+
+        vec3 tsukuyomiMoon = mix(deepCrimson, fieryRed, smoothstep(0.22, 0.76, crater));
+        tsukuyomiMoon = mix(tsukuyomiMoon, lunarGold, coreLight * 0.88);
+        // Subtle inner edge brightening so the full lunar disc glows like an eclipsed full moon
+        tsukuyomiMoon += vec3(1.05, 0.09, 0.05) * pow(1.0 - facing, 2.4) * 0.42;
+
+        // Smooth blend from glassy Redmoon into incandescent Tsukuyomi moon
+        float moonBlend = smoothstep(0.22, 0.92, uTsukuyomi);
+        color = mix(color, tsukuyomiMoon, moonBlend);
+
+        // Etch the Rinne Sharingan onto the camera-facing hemisphere
+        vec2 eye = rinneSharingan(normal, vCenterToCamView, uRevealRings, uEyeSpin);
+        float eyeStrength = smoothstep(0.02, 0.78, uTsukuyomi);
+        // Subtle warm-dark recessed halo around rings & tomoe
+        color *= 1.0 - eye.y * 0.32 * eyeStrength;
+        // Crisp dark obsidian-crimson ink for the sigil itself
+        vec3 sigilInk = mix(vec3(0.24, 0.008, 0.01), vec3(0.11, 0.006, 0.009), moonBlend);
+        color = mix(color, sigilInk, eye.x * (0.38 + 0.60 * eyeStrength));
+    }
+
+    // Fresnel rim, thin enough to read as an edge light; intensifies during Tsukuyomi
+    float rimPower = mix(4.5, 3.6, uTsukuyomi);
+    vec3 rimColor = mix(vec3(0.95, 0.015, 0.02), vec3(1.25, 0.14, 0.08), uTsukuyomi);
+    color += rimColor * pow(1.0 - facing, rimPower) * (0.8 + 0.5 * uEnergy + 0.45 * uTsukuyomi);
 
     gl_FragColor = vec4(color, 1.0);
 }
@@ -99,6 +240,7 @@ void main() {
 const CORONA_FRAGMENT = /* glsl */ `
 uniform float uTime;
 uniform float uEnergy;
+uniform float uTsukuyomi;
 varying vec3 vWorld;
 varying vec3 vCenter;
 varying float vScale;
@@ -116,10 +258,12 @@ void main() {
     vec3 direction = normalize(nearest);
     float streamers = fbm(direction * 2.4 + vec3(0.0, uTime * 0.05, t * 0.8 - uTime * 0.09), 3);
 
-    float haze = pow(1.0 - t, 4.0) * (1.0 + streamers * 0.35);
-    float limb = pow(1.0 - t, 22.0);
-    vec3 color = vec3(0.3, 0.012, 0.01) * haze + vec3(1.0, 0.03, 0.03) * limb;
-    gl_FragColor = vec4(color * (0.6 + 0.35 * uEnergy), 1.0);
+    float haze = pow(1.0 - t, mix(4.0, 2.8, uTsukuyomi)) * (1.0 + streamers * 0.35);
+    float limb = pow(1.0 - t, mix(22.0, 14.0, uTsukuyomi));
+    vec3 hazeCol = mix(vec3(0.3, 0.012, 0.01), vec3(0.55, 0.05, 0.035), uTsukuyomi);
+    vec3 limbCol = mix(vec3(1.0, 0.03, 0.03), vec3(1.35, 0.28, 0.16), uTsukuyomi);
+    vec3 color = hazeCol * haze + limbCol * limb;
+    gl_FragColor = vec4(color * (0.6 + 0.35 * uEnergy + 0.48 * uTsukuyomi), 1.0);
 }
 `;
 
@@ -128,10 +272,23 @@ export interface MoonUniforms {
     uTime: { value: number };
     /** 0 at rest, 1 while hovered or pulsing. */
     uEnergy: { value: number };
+    /** 0 at rest, progressive during clicks 1-4, 1.0 in Infinite Tsukuyomi. */
+    uTsukuyomi: { value: number };
+    /** 0..3.5 progressive reveal of pupil + 3 concentric rings & 9 tomoe. */
+    uRevealRings: { value: number };
+    /** Rotation angle of the Rinne Sharingan tomoe rings. */
+    uEyeSpin: { value: number };
 }
 
 export function createMoonMaterials(logo: THREE.Texture, lowPower: boolean) {
-    const uniforms: MoonUniforms = { uTime: { value: 0 }, uEnergy: { value: 0 }, uLogo: { value: logo } };
+    const uniforms: MoonUniforms = {
+        uTime: { value: 0 },
+        uEnergy: { value: 0 },
+        uTsukuyomi: { value: 0 },
+        uRevealRings: { value: 0 },
+        uEyeSpin: { value: 0 },
+        uLogo: { value: logo },
+    };
 
     const surface = new THREE.ShaderMaterial({
         uniforms,

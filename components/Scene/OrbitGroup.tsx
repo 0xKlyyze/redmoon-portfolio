@@ -19,9 +19,12 @@ interface OrbitGroupProps {
 export default function OrbitGroup({ data, index, totalCount }: OrbitGroupProps) {
     const groupRef = useRef<THREE.Group>(null);
     const activeAsteroid = useAppStore((state) => state.activeAsteroid);
+    const tsukuyomiPhase = useAppStore((state) => state.tsukuyomiPhase);
     const isMobile = useIsMobile();
     const [hovered, setHovered] = useState(false);
     const isSelected = activeAsteroid === data.id;
+    const isTsukuyomi = tsukuyomiPhase !== "idle";
+    const isSealAligned = tsukuyomiPhase === "aligning" || tsukuyomiPhase === "seal";
 
     const signature = useMemo(() => resolveAsteroidSignature(data), [data]);
 
@@ -30,8 +33,10 @@ export default function OrbitGroup({ data, index, totalCount }: OrbitGroupProps)
 
     useFrame((_, delta) => {
         if (groupRef.current) {
-            // Slow motion while an asteroid is selected
-            const speedMultiplier = activeAsteroid ? 0.05 : 1;
+            // Slow motion while an asteroid is selected or during Infinite Tsukuyomi trance
+            const phase = useAppStore.getState().tsukuyomiPhase;
+            const speedMultiplier =
+                phase !== "idle" ? 0.08 : activeAsteroid ? 0.05 : 1;
             groupRef.current.rotation.y += data.orbitSpeed * delta * speedMultiplier;
         }
     });
@@ -46,8 +51,10 @@ export default function OrbitGroup({ data, index, totalCount }: OrbitGroupProps)
                 <group rotation={[trailTilt, 0, 0]}>
                     <OrbitTrail
                         radius={data.orbitDistance}
-                        color={signature.glowHex}
-                        intensity={isSelected ? 1.1 : hovered ? 1.6 : 0.9}
+                        color={isSealAligned ? "#ff2e2e" : signature.glowHex}
+                        baseColor={isSealAligned ? "#ff2626" : "#6B7280"}
+                        baseOpacity={isSealAligned ? 0.42 : 0.12}
+                        intensity={isTsukuyomi ? 1.25 : isSelected ? 1.1 : hovered ? 1.6 : 0.9}
                         gap={data.visualAsset.size * 1.15}
                         dust={isMobile ? 40 : 90}
                     />
