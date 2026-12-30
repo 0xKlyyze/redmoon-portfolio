@@ -380,7 +380,7 @@ function TsukuyomiSealArtwork({ layout }: { layout: SealScreenLayout }) {
                 <motion.g
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                    transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
                 >
                     <circle cx="0" cy="0" r={SVG_MOON_R * 1.48} fill="url(#tsuk-moon-aura)" />
                     <circle cx="0" cy="0" r={SVG_MOON_R} fill="url(#tsuk-moon-glow)" />
@@ -582,15 +582,15 @@ export default function TsukuyomiOverlay() {
                         transition={{ duration: 0.48, ease: [0.16, 1, 0.3, 1] }}
                         className="fixed inset-0 z-50 pointer-events-auto overflow-hidden"
                     >
-                        {/* Deep obsidian veil dissolving the 3D background cleanly behind the 2D seal */}
+                        {/* Deep obsidian veil: stays transparent over the moon core so the 3D->2D moon cross-fade never flickers dark */}
                         <motion.div
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
-                            transition={{ duration: 0.68, ease: [0.16, 1, 0.3, 1] }}
+                            transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
                             aria-hidden="true"
                             className="fixed inset-0 pointer-events-none"
                             style={{
-                                background: `radial-gradient(ellipse 72% 66% at 50% ${(layout.anchorV * 100).toFixed(1)}%, rgba(20, 7, 8, 0.90) 0%, rgba(10, 8, 9, 0.95) 55%, rgba(6, 5, 6, 0.98) 100%)`,
+                                background: `radial-gradient(circle at ${layout.cx.toFixed(1)}px ${layout.cy.toFixed(1)}px, rgba(10, 8, 9, 0) 0px, rgba(10, 8, 9, 0) ${(layout.outerR * SEAL_RATIO_MOON * 0.92).toFixed(1)}px, rgba(14, 7, 8, 0.92) ${(layout.outerR * SEAL_RATIO_INNER * 1.15).toFixed(1)}px, rgba(10, 8, 9, 0.96) ${(layout.outerR * 1.1).toFixed(1)}px, rgba(6, 5, 6, 0.98) 100%)`,
                             }}
                         />
 
