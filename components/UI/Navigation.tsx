@@ -16,7 +16,13 @@ export default function Navigation() {
     const isOnboardingComplete = useAppStore((state) => state.isOnboardingComplete);
 
     const [isAllSheetOpen, setAllSheetOpen] = useState(false);
+    const [hoveredId, setHoveredId] = useState<string | null>(null);
     const sheetDragControls = useDragControls();
+
+    // Clear desktop dock hover pill whenever selection shifts the dock position
+    useEffect(() => {
+        setHoveredId(null);
+    }, [activeAsteroid]);
 
     // Close the mobile "+K" All Products sheet if an asteroid becomes active
     useEffect(() => {
@@ -131,22 +137,40 @@ export default function Navigation() {
                                     </p>
                                 )}
 
-                                <div className="pointer-events-auto p-[1px] bg-[var(--rm-rule-strong)] rm-chamfer-sm max-w-full">
-                                    <div className="bg-[#0F0D0D]/90 backdrop-blur-glass-heavy rm-chamfer-sm-inner px-1.5 py-1.5 flex items-center gap-1">
+                                <div className="pointer-events-auto p-[1px] bg-[var(--rm-rule-strong)] rm-chamfer-sm shadow-folio max-w-full">
+                                    <div
+                                        onMouseLeave={() => setHoveredId(null)}
+                                        className="bg-obsidian rm-chamfer-sm-inner px-1.5 py-1.5 flex items-center gap-1"
+                                    >
                                         {asteroids.map((item) => {
                                             const selected = activeAsteroid === item.id;
+                                            const isHovered = hoveredId === item.id && !selected;
                                             return (
                                                 <button
                                                     key={item.id}
                                                     type="button"
                                                     onClick={() => setActiveAsteroid(selected ? null : item.id)}
+                                                    onMouseEnter={() => setHoveredId(item.id)}
                                                     aria-current={selected ? "true" : undefined}
-                                                    className={`relative group inline-flex items-center gap-2 px-3 py-1.5 rounded-[3px] text-xs font-medium transition-colors duration-200 whitespace-nowrap shrink-0 ${
+                                                    className={`relative group inline-flex items-center gap-2 px-3 py-1.5 rounded-[3px] text-xs font-medium transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vermilion-ink ${
                                                         selected
                                                             ? "text-obsidian"
-                                                            : "text-chalk-muted hover:text-chalk hover:bg-penumbra"
+                                                            : "text-chalk-muted hover:text-chalk focus-visible:bg-basalt"
                                                     }`}
                                                 >
+                                                    {isHovered && (
+                                                        <motion.span
+                                                            layoutId="orbital-dock-hover"
+                                                            initial={{ opacity: 0 }}
+                                                            animate={{ opacity: 1 }}
+                                                            className="absolute inset-0 rounded-[3px] bg-basalt ring-1 ring-inset ring-[var(--rm-rule-strong)]"
+                                                            transition={{
+                                                                layout: { type: "spring", stiffness: 520, damping: 38 },
+                                                                opacity: { duration: 0.14 },
+                                                            }}
+                                                            aria-hidden="true"
+                                                        />
+                                                    )}
                                                     {selected && (
                                                         <motion.span
                                                             layoutId="orbital-dock-active"
@@ -156,15 +180,22 @@ export default function Navigation() {
                                                         />
                                                     )}
                                                     <span
-                                                        className={`relative z-10 font-display font-semibold tracking-[-0.01em] ${
-                                                            selected ? "text-obsidian" : "text-chalk group-hover:text-white"
+                                                        className={`relative z-10 font-display font-semibold tracking-[-0.01em] transition-colors duration-150 ${
+                                                            selected
+                                                                ? "text-obsidian"
+                                                                : activeAsteroid
+                                                                    ? "text-chalk-muted group-hover:text-chalk"
+                                                                    : "text-chalk/85 group-hover:text-white"
                                                         }`}
                                                     >
                                                         {item.name}
                                                     </span>
                                                     {!activeAsteroid && (
                                                         <span className="relative z-10 inline-flex">
-                                                            <LunarStatus status={item.status} className="opacity-85" />
+                                                            <LunarStatus
+                                                                status={item.status}
+                                                                className="opacity-75 group-hover:opacity-100 transition-opacity duration-150"
+                                                            />
                                                         </span>
                                                     )}
                                                 </button>
