@@ -81,9 +81,11 @@ void main() {
     // Distance perpendicular to the nearest spoke ray
     float perp = abs(sin(dAng)) * r;
 
-    // Cardinal spokes (even index) extend well beyond the outer ring; diagonals extend slightly past
-    float isCardinal = 1.0 - mod(abs(spokeIdx), 2.0);
-    float maxSpokeR = mix(17.4, 21.8, isCardinal);
+    // Horizontal spokes (0, +-PI) extend furthest like Image 1; vertical (+-PI/2) stay unclipped in zenith view
+    float absIdx = abs(spokeIdx);
+    float isHorizontal = step(absIdx, 0.5) + step(3.5, absIdx);
+    float isVertical = step(1.5, absIdx) * step(absIdx, 2.5);
+    float maxSpokeR = isHorizontal > 0.5 ? 23.2 : (isVertical > 0.5 ? 17.6 : 16.8);
     float spokeReach = mix(rInner, maxSpokeR, smoothstep(0.12, 0.95, uProgress));
 
     float spokeJitter = crackle(r * 0.48 + spokeIdx * 5.3, uTime * 1.2) * 0.28;
@@ -166,10 +168,8 @@ export default function TsukuyomiSeal3D() {
 
         if (meshRef.current) {
             meshRef.current.visible = fadeRef.current > 0.004;
-            if (meshRef.current.visible) {
-                // Slow ceremonial rotation that settles gently once aligned
-                meshRef.current.rotation.z += dt * (phase === "aligning" ? 0.06 : 0.018);
-            }
+            // Keep the 8 radial spokes cleanly axis-aligned so 3D zenith locks onto the 2D seal cross
+            meshRef.current.rotation.z = 0;
         }
     });
 
@@ -182,7 +182,7 @@ export default function TsukuyomiSeal3D() {
             material={material}
             raycast={() => null}
         >
-            <planeGeometry args={[48, 48, 1, 1]} />
+            <planeGeometry args={[52, 52, 1, 1]} />
         </mesh>
     );
 }

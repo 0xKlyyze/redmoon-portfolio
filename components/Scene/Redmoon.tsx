@@ -96,6 +96,7 @@ export default function Redmoon() {
     const ringRef2 = useRef<THREE.Group>(null);
     const ringRef3 = useRef<THREE.Group>(null);
     const spinVelocityRef = useRef(0);
+    const awakeningClockRef = useRef(0);
 
     const isTsukuyomi = tsukuyomiPhase !== "idle";
 
@@ -128,13 +129,24 @@ export default function Redmoon() {
         const clicks = appState.tsukuyomiClicks;
         const activeTsukuyomi = phase === "awakening" || phase === "aligning" || phase === "seal";
 
+        if (phase === "awakening") {
+            awakeningClockRef.current += dt;
+        } else if (phase === "idle" || phase === "waking") {
+            awakeningClockRef.current = 0;
+        }
+        // Subtle absorption swell as asteroids & debris plunge into the moon (~0.7s..1.45s)
+        const absorbPulse =
+            phase === "awakening"
+                ? Math.exp(-Math.pow((awakeningClockRef.current - 1.18) / 0.32, 2))
+                : 0;
+
         // Hovering stirs the surface; a click flares it; Tsukuyomi sustains intense energy
         const pulsing = Date.now() - appState.lastInteractionTime < 600;
         const { uTime, uEnergy, uTsukuyomi, uRevealRings, uEyeSpin } = moon.uniforms;
 
         const targetEnergy = activeTsukuyomi
             ? phase === "awakening"
-                ? 0.85
+                ? 0.85 + absorbPulse * 0.65
                 : 0.65
             : pulsing
               ? 2
@@ -219,8 +231,12 @@ export default function Redmoon() {
         }
 
         if (groupRef.current) {
-            const targetScale = activeTsukuyomi ? 1.08 : hovered ? 1.05 : 1 + clicks * 0.012;
-            damp3(groupRef.current.scale, targetScale, 0.18, dt);
+            const targetScale = activeTsukuyomi
+                ? 1.08 + absorbPulse * 0.08
+                : hovered
+                  ? 1.05
+                  : 1 + clicks * 0.012;
+            damp3(groupRef.current.scale, targetScale, 0.16, dt);
         }
     });
 

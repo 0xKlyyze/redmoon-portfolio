@@ -142,6 +142,8 @@ export default function OrbitTrail({
     const targetColor = useMemo(() => new THREE.Color(color), [color]);
     const targetBaseColor = useMemo(() => new THREE.Color(baseColor), [baseColor]);
 
+    const targetGap = gap / (Math.PI * 2 * radius);
+
     const uniforms = useMemo(
         () => ({
             uColor: { value: new THREE.Color(color) },
@@ -151,13 +153,13 @@ export default function OrbitTrail({
             uHead: { value: 0 },
             uLength: { value: length },
             uRadius: { value: radius },
-            uGap: { value: gap / (Math.PI * 2 * radius) },
+            uGap: { value: targetGap },
             uTime: { value: 0 },
             uPixelRatio: { value: 1 },
         }),
-        // Keep shader uniforms stable across color/opacity shifts so trails transition smoothly without recompiling
+        // Keep shader uniforms stable across color/opacity/gap shifts so trails transition smoothly without recompiling
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [length, radius, gap],
+        [length, radius],
     );
 
     useEffect(() => () => geometry.dispose(), [geometry]);
@@ -169,6 +171,7 @@ export default function OrbitTrail({
         uniforms.uColor.value.lerp(targetColor, lerpAlpha);
         uniforms.uBaseColor.value.lerp(targetBaseColor, lerpAlpha);
         damp(uniforms.uBaseOpacity, "value", baseOpacity, 0.25, dt);
+        damp(uniforms.uGap, "value", targetGap, 0.25, dt);
         damp(uniforms.uIntensity, "value", intensity, 0.2, dt);
         uniforms.uHead.value = (uniforms.uHead.value - spin * dt + 1) % 1;
         uniforms.uTime.value = state.clock.elapsedTime;
@@ -179,7 +182,7 @@ export default function OrbitTrail({
         <group>
             <mesh geometry={geometry} raycast={() => null}>
                 <shaderMaterial
-                    key={`ring-${radius}-${length}-${gap}`}
+                    key={`ring-${radius}-${length}`}
                     uniforms={uniforms}
                     vertexShader={RING_VERTEX}
                     fragmentShader={RING_FRAGMENT}
@@ -191,7 +194,7 @@ export default function OrbitTrail({
             {dustGeometry && (
                 <points geometry={dustGeometry} raycast={() => null} frustumCulled={false}>
                     <shaderMaterial
-                        key={`dust-${radius}-${length}-${gap}`}
+                        key={`dust-${radius}-${length}`}
                         uniforms={uniforms}
                         vertexShader={DUST_VERTEX}
                         fragmentShader={DUST_FRAGMENT}

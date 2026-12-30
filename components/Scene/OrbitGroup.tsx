@@ -18,6 +18,9 @@ interface OrbitGroupProps {
 
 export default function OrbitGroup({ data, index, totalCount }: OrbitGroupProps) {
     const groupRef = useRef<THREE.Group>(null);
+    const vortexPivotRef = useRef<THREE.Group>(null);
+    const asteroidCarrierRef = useRef<THREE.Group>(null);
+    const swallowClockRef = useRef(0);
     const activeAsteroid = useAppStore((state) => state.activeAsteroid);
     const tsukuyomiPhase = useAppStore((state) => state.tsukuyomiPhase);
     const isMobile = useIsMobile();
@@ -30,14 +33,50 @@ export default function OrbitGroup({ data, index, totalCount }: OrbitGroupProps)
 
     // Distribute initially
     const initialAngle = (index / totalCount) * Math.PI * 2;
+    // Inner asteroids are pulled in first; slight wave stagger across the system
+    const swallowStagger = index * 0.065;
+    const swallowDuration = 1.08;
+    const verticalLiftSign = index % 2 === 0 ? 1 : -1;
 
     useFrame((_, delta) => {
+        const dt = Math.min(delta, 0.05);
+        const phase = useAppStore.getState().tsukuyomiPhase;
+
+        // Drive continuous swallow clock: advances 0 -> 1.6s during awakening/aligning/seal, reverses smoothly on waking/idle
+        if (phase === "awakening" || phase === "aligning" || phase === "seal") {
+            swallowClockRef.current = Math.min(swallowClockRef.current + dt, 1.65);
+        } else if (swallowClockRef.current > 0) {
+            swallowClockRef.current = Math.max(swallowClockRef.current - dt * 1.45, 0);
+        }
+
+        const u = THREE.MathUtils.clamp(
+            (swallowClockRef.current - swallowStagger) / swallowDuration,
+            0,
+            1,
+        );
+        // Accelerating gravitational fall into the Redmoon eye
+        const fall = Math.pow(u, 2.25);
+        const currentRadius = data.orbitDistance * (1 - fall);
+        const yArc = Math.sin(u * Math.PI) * 0.72 * verticalLiftSign * (1 - fall * 0.45);
+        // Stay full size on approach, then shrink cleanly inside Redmoon's corona
+        const scale = u <= 0.001 ? 1 : THREE.MathUtils.smoothstep(currentRadius, 1.5, 3.6);
+
         if (groupRef.current) {
-            // Slow motion while an asteroid is selected or during Infinite Tsukuyomi trance
-            const phase = useAppStore.getState().tsukuyomiPhase;
             const speedMultiplier =
                 phase !== "idle" ? 0.08 : activeAsteroid ? 0.05 : 1;
             groupRef.current.rotation.y += data.orbitSpeed * delta * speedMultiplier;
+        }
+
+        // Conservation of angular momentum: asteroids whip inward in a tight spiral as radius shrinks
+        if (vortexPivotRef.current) {
+            const spinDir = data.orbitSpeed < 0 ? -1 : 1;
+            vortexPivotRef.current.rotation.y = fall * fall * 3.9 * spinDir;
+        }
+
+        if (asteroidCarrierRef.current) {
+            asteroidCarrierRef.current.position.set(currentRadius, yArc, 0);
+            asteroidCarrierRef.current.scale.setScalar(scale);
+            asteroidCarrierRef.current.visible = scale > 0.005;
         }
     });
 
@@ -53,14 +92,16 @@ export default function OrbitGroup({ data, index, totalCount }: OrbitGroupProps)
                         radius={data.orbitDistance}
                         color={isSealAligned ? "#ff2e2e" : signature.glowHex}
                         baseColor={isSealAligned ? "#ff2626" : "#6B7280"}
-                        baseOpacity={isSealAligned ? 0.42 : 0.12}
-                        intensity={isTsukuyomi ? 1.25 : isSelected ? 1.1 : hovered ? 1.6 : 0.9}
-                        gap={data.visualAsset.size * 1.15}
+                        baseOpacity={isSealAligned ? 0.46 : 0.12}
+                        intensity={isTsukuyomi ? 1.2 : isSelected ? 1.1 : hovered ? 1.6 : 0.9}
+                        gap={isSealAligned ? 0 : data.visualAsset.size * 1.15}
                         dust={isMobile ? 40 : 90}
                     />
                 </group>
-                <group position={[data.orbitDistance, 0, 0]}>
-                    <Asteroid data={data} hovered={hovered} onHoverChange={setHovered} />
+                <group ref={vortexPivotRef}>
+                    <group ref={asteroidCarrierRef} position={[data.orbitDistance, 0, 0]}>
+                        <Asteroid data={data} hovered={hovered} onHoverChange={setHovered} />
+                    </group>
                 </group>
             </group>
         </group>

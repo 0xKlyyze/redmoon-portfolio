@@ -51,10 +51,11 @@ const ANCHOR_DAMP_RATE = 9;
 const FOLLOW_DAMP_RATE = 12;
 
 // Infinite Tsukuyomi choreography timings (seconds)
-const TSUKUYOMI_APPROACH_DURATION = 1.3;
-const TSUKUYOMI_AWAKENING_TOTAL = 2.75;
+const TSUKUYOMI_VORTEX_DURATION = 1.35;
+const TSUKUYOMI_CLOSEUP_DURATION = 1.1;
+const TSUKUYOMI_AWAKENING_TOTAL = 3.35;
 const TSUKUYOMI_ALIGN_DURATION = 2.15;
-const TSUKUYOMI_WAKE_DURATION = 1.05;
+const TSUKUYOMI_WAKE_DURATION = 1.15;
 
 function easeInOutCubic(t: number): number {
     return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -333,54 +334,73 @@ export default function CameraController({ framing }: CameraControllerProps = {}
 
         tsukElapsedRef.current += step;
 
+        const vortexPosY = isMobile ? 9.2 : 3.6;
+        const vortexPosZ = isMobile ? 29.5 : 18.2;
         const heroDist = isMobile ? 11.2 : 8.1;
-        const heroPushDist = isMobile ? 10.2 : 7.45;
-        const zenithHeight = isMobile ? 44 : 33;
+        const heroPushDist = isMobile ? 10.3 : 7.45;
+        // High enough that the full outermost orbit (16u) & 3D chakra seal fit cleanly unclipped at v = 0.50
+        const zenithHeight = isMobile ? 54 : 42;
         const sealAnchorV = isMobile ? 0.37 : 0.39;
 
         if (tsukPhase === "awakening") {
-            const approachT = Math.min(tsukElapsedRef.current / TSUKUYOMI_APPROACH_DURATION, 1);
-            const approachEase = easeCameraTransition(approachT);
-            const holdT = Math.max(
-                0,
-                Math.min(
-                    (tsukElapsedRef.current - TSUKUYOMI_APPROACH_DURATION) /
-                        (TSUKUYOMI_AWAKENING_TOTAL - TSUKUYOMI_APPROACH_DURATION),
-                    1,
-                ),
-            );
-            const pushEase = easeInOutCubic(holdT);
+            const elapsed = tsukElapsedRef.current;
 
-            const targetRadius = THREE.MathUtils.lerp(heroDist, heroPushDist, pushEase);
-            tsukDestPosRef.current.set(0, isMobile ? 0.3 : 0.2, targetRadius);
-            tsukEndSphRef.current.setFromVector3(tsukDestPosRef.current);
+            if (elapsed < TSUKUYOMI_VORTEX_DURATION) {
+                // Beat 1: Frame the full orbital system cleanly as all asteroids & debris spiral into the Moon
+                const rawT = Math.min(elapsed / TSUKUYOMI_VORTEX_DURATION, 1);
+                const ease = easeInOutCubic(rawT);
 
-            if (approachT < 1) {
+                tsukDestPosRef.current.set(0, vortexPosY, vortexPosZ);
+                tsukEndSphRef.current.setFromVector3(tsukDestPosRef.current);
+
                 const deltaTheta = shortestAngleDelta(tsukStartSphRef.current.theta, tsukEndSphRef.current.theta);
                 const sweepSign: 1 | -1 = deltaTheta >= 0 ? 1 : -1;
                 interpolateOrbitalPosition(
                     tsukStartSphRef.current,
                     tsukEndSphRef.current,
                     sweepSign,
-                    approachEase,
+                    ease,
                     state.camera.position,
                     MIN_POLAR_ANGLE,
                     MAX_POLAR_ANGLE,
                     REDMOON_SAFE_RADIUS,
                 );
-                currentTargetRef.current.lerpVectors(tsukStartTargetRef.current, ORIGIN, approachEase);
+                currentTargetRef.current.lerpVectors(tsukStartTargetRef.current, ORIGIN, ease);
                 currentAnchorRef.current.u = THREE.MathUtils.lerp(
                     tsukStartAnchorRef.current.u,
                     CENTER_VIEWPORT_ANCHOR.u,
-                    approachEase,
+                    ease,
                 );
                 currentAnchorRef.current.v = THREE.MathUtils.lerp(
                     tsukStartAnchorRef.current.v,
                     CENTER_VIEWPORT_ANCHOR.v,
-                    approachEase,
+                    ease,
                 );
             } else {
-                state.camera.position.copy(tsukDestPosRef.current);
+                // Beat 2: Once swallowed, push straight into an unobstructed close-up of the Rinne Sharingan Moon
+                const closeupElapsed = elapsed - TSUKUYOMI_VORTEX_DURATION;
+                const closeupT = Math.min(closeupElapsed / TSUKUYOMI_CLOSEUP_DURATION, 1);
+                const closeupEase = easeCameraTransition(closeupT);
+
+                const holdDuration = Math.max(
+                    TSUKUYOMI_AWAKENING_TOTAL - TSUKUYOMI_VORTEX_DURATION - TSUKUYOMI_CLOSEUP_DURATION,
+                    0.1,
+                );
+                const holdT = Math.max(0, Math.min((closeupElapsed - TSUKUYOMI_CLOSEUP_DURATION) / holdDuration, 1));
+                const pushEase = easeInOutCubic(holdT);
+
+                const targetRadius = THREE.MathUtils.lerp(heroDist, heroPushDist, pushEase);
+                const targetY = isMobile ? 0.3 : 0.2;
+
+                if (closeupT < 1) {
+                    state.camera.position.set(
+                        0,
+                        THREE.MathUtils.lerp(vortexPosY, targetY, closeupEase),
+                        THREE.MathUtils.lerp(vortexPosZ, heroDist, closeupEase),
+                    );
+                } else {
+                    state.camera.position.set(0, targetY, targetRadius);
+                }
                 currentTargetRef.current.copy(ORIGIN);
                 currentAnchorRef.current.u = CENTER_VIEWPORT_ANCHOR.u;
                 currentAnchorRef.current.v = CENTER_VIEWPORT_ANCHOR.v;
@@ -390,7 +410,7 @@ export default function CameraController({ framing }: CameraControllerProps = {}
             state.camera.lookAt(currentTargetRef.current);
             state.camera.updateMatrixWorld();
 
-            if (tsukElapsedRef.current >= TSUKUYOMI_AWAKENING_TOTAL) {
+            if (elapsed >= TSUKUYOMI_AWAKENING_TOTAL) {
                 setTsukuyomiPhase("aligning");
             }
             return;
@@ -400,7 +420,7 @@ export default function CameraController({ framing }: CameraControllerProps = {}
             const rawT = Math.min(tsukElapsedRef.current / TSUKUYOMI_ALIGN_DURATION, 1);
             const ease = easeInOutCubic(rawT);
 
-            // Sweep smoothly along a vertical meridian up to dead-center zenith
+            // Sweep smoothly along a vertical meridian up to dead-center zenith (v = 0.50, zero clipping)
             const startSph = tsukStartSphRef.current;
             const radius = THREE.MathUtils.lerp(startSph.radius, zenithHeight, ease);
             const phi = THREE.MathUtils.lerp(startSph.phi, 0.0025, ease);
@@ -410,12 +430,7 @@ export default function CameraController({ framing }: CameraControllerProps = {}
             state.camera.position.setFromSpherical(tsukEndSphRef.current);
             currentTargetRef.current.copy(ORIGIN);
             currentAnchorRef.current.u = CENTER_VIEWPORT_ANCHOR.u;
-            // Shift vertical frustum anchor smoothly so the 3D zenith moon aligns dead-center behind the 2D seal
-            currentAnchorRef.current.v = THREE.MathUtils.lerp(
-                tsukStartAnchorRef.current.v,
-                sealAnchorV,
-                ease,
-            );
+            currentAnchorRef.current.v = CENTER_VIEWPORT_ANCHOR.v;
 
             syncViewOffset(state.camera, width, height);
             state.camera.lookAt(ORIGIN);
@@ -431,7 +446,13 @@ export default function CameraController({ framing }: CameraControllerProps = {}
             const breathe = Math.sin(state.clock.elapsedTime * 0.45) * 0.32;
             state.camera.position.set(0, zenithHeight + breathe, 0.08);
             currentAnchorRef.current.u = CENTER_VIEWPORT_ANCHOR.u;
-            currentAnchorRef.current.v = sealAnchorV;
+            // Glide smoothly from dead-center (0.50) to align directly behind the 2D seal as poetic lines fade in
+            const anchorAlpha = 1 - Math.exp(-5.5 * step);
+            currentAnchorRef.current.v = THREE.MathUtils.lerp(
+                currentAnchorRef.current.v,
+                sealAnchorV,
+                anchorAlpha,
+            );
             syncViewOffset(state.camera, width, height);
             state.camera.lookAt(ORIGIN);
             state.camera.updateMatrixWorld();
