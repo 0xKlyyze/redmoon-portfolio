@@ -1,26 +1,27 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import UIOverlay from "@/components/UI";
-import LoadingScreen from "@/components/Fallback/LoadingScreen";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { isWebGLAvailable } from "@/utils/webgl";
+import { useAppStore } from "@/store/useAppStore";
+import type { ProjectsResult } from "@/lib/projects";
 
 export const VIEW_MODE_KEY = "redmoon-view-mode";
 
 type Mode = "pending" | "3d" | "text";
 
-const Scene = dynamic(() => import("@/components/Scene"), {
-  ssr: false,
-  loading: () => <LoadingScreen />,
-});
+// No loading state here: SceneCover is on screen until the scene has drawn.
+const Scene = dynamic(() => import("@/components/Scene"), { ssr: false });
 
 /**
  * Decides whether to show the 3D experience. Mirrors the inline pre-paint
  * script in app/page.tsx; keep the two in sync.
  */
 function resolveMode(): Exclude<Mode, "pending"> {
+  // The pre-paint script already said yes; do not create another WebGL context to ask again.
+  if (document.documentElement.dataset.experience === "3d") return "3d";
   const params = new URLSearchParams(window.location.search);
   const requested = params.get("view");
   if (requested === "text") {
@@ -41,7 +42,7 @@ function resolveMode(): Exclude<Mode, "pending"> {
  * the server-rendered page underneath is simply the page. In 3D mode it
  * covers the page with the WebGL scene and marks the page content inert.
  */
-export default function ExperienceLayer() {
+export default function ExperienceLayer({ projects, source }: Pick<ProjectsResult, "projects" | "source">) {
   const [mode, setMode] = useState<Mode>("pending");
 
   useEffect(() => {
@@ -51,7 +52,12 @@ export default function ExperienceLayer() {
     } catch {
       next = "text";
     }
+    // Before the scene mounts: replacing the asteroids later would pop them.
+    // ?poster is how scripts/perf/poster.mjs photographs the scene without them.
+    const isPoster = new URLSearchParams(window.location.search).has("poster");
+    if (next === "3d") useAppStore.setState({ asteroids: isPoster ? [] : projects, dataSource: source });
     setMode(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- decided once, on arrival
   }, []);
 
   useEffect(() => {
@@ -74,18 +80,26 @@ export default function ExperienceLayer() {
     };
   }, [mode]);
 
+  const isSceneReady = useAppStore((state) => state.isSceneReady);
+  useEffect(() => {
+    if (!isSceneReady) return;
+    document.documentElement.dataset.scene = "ready";
+    return () => {
+      delete document.documentElement.dataset.scene;
+    };
+  }, [isSceneReady]);
+
   if (mode !== "3d") return null;
 
   return (
-    <div className="fixed inset-0 z-40 overflow-hidden bg-deep-void" role="presentation">
-      <ErrorBoundary onFallback={() => setMode("text")}>
-        <div className="absolute inset-0 z-0">
-          <Suspense fallback={<LoadingScreen />}>
-            <Scene />
-          </Suspense>
-        </div>
+    <ErrorBoundary onFallback={() => setMode("text")}>
+      {/* SceneCover (z-39) lies between the canvas and the UI */}
+      <div className="fixed inset-0 z-[38] overflow-hidden bg-deep-void" role="presentation">
+        <Scene />
+      </div>
+      <div className="pointer-events-none fixed inset-0 z-40 overflow-hidden" role="presentation">
         <UIOverlay />
-      </ErrorBoundary>
-    </div>
+      </div>
+    </ErrorBoundary>
   );
 }

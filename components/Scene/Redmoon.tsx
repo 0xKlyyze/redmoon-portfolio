@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { damp, damp3 } from "maath/easing";
 import { useAppStore } from "@/store/useAppStore";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { SCENE_ASSETS } from "@/lib/sceneAssets";
 import { createMoonMaterials, MOON_RADIUS } from "./lib/moonMaterial";
 import Embers from "./Embers";
 import OrbitTrail from "./OrbitTrail";
@@ -85,7 +86,7 @@ export default function Redmoon() {
     const [hovered, setHover] = useState(false);
     useCursor(hovered);
 
-    const logoTexture = useTexture("/redmoon-logo.png");
+    const logoTexture = useTexture(SCENE_ASSETS.logo);
     logoTexture.anisotropy = 16;
 
     const moon = useMemo(() => createMoonMaterials(logoTexture, isMobile), [logoTexture, isMobile]);

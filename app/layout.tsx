@@ -3,10 +3,13 @@ import { Syne, Schibsted_Grotesk, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import { ORG, FOUNDER, SITE_ORIGIN } from "@/lib/seo/entities";
 
+// Dark from the very first paint, before any stylesheet has loaded.
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  colorScheme: "dark",
+  themeColor: "#0B0A0A",
 };
 
 // Expressive Parisian-modernist display voice paired with Nordic editorial grotesk
@@ -73,7 +76,7 @@ export const metadata: Metadata = {
 };
 
 /*
- * Note on suppressHydrationWarning below: PRE_PAINT_SCRIPT in app/page.tsx sets
+ * Note on suppressHydrationWarning below: the pre-paint script in app/page.tsx sets
  * data-experience="3d" on <html> synchronously before React hydrates, so the
  * client's attributes deliberately differ from the server-rendered HTML. The
  * suppression is one level deep, which is exactly the element that script

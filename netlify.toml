@@ -26,3 +26,20 @@
 
 [[plugins]]
   package = "@netlify/plugin-nextjs"
+
+# Everything in public/scene is versioned by file name (env.v1.hdr, env.v2.hdr),
+# so browsers may keep it forever. Never overwrite a file there: bump the version.
+[[headers]]
+  for = "/scene/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/logos/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
+
+[[headers]]
+  for = "/favicon/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"

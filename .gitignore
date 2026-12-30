@@ -53,3 +53,4 @@ serviceAccountKey.json
 
 # build output: the commit Netlify built (scripts/seo/write-build-id.ts)
 /public/build-id.txt
+/.perf/

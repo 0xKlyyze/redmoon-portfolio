@@ -1,15 +1,17 @@
 "use client";
 
 import { Canvas } from "@react-three/fiber";
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { ACESFilmicToneMapping } from "three";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useAppStore } from "@/store/useAppStore";
 import SceneContent from "./SceneContent";
+import Warmup from "./Warmup";
 import { SCENE_BLACK } from "./Environment";
 
 export default function Scene() {
     const isMobile = useIsMobile();
+    const [isLive, setIsLive] = useState(false);
 
     // Mobile-optimized elevated orbital overview so all 5 orbits read cleanly on portrait screens
     const cameraPosition: [number, number, number] = isMobile ? [0, 14, 34] : [0, 5, 20];
@@ -37,7 +39,7 @@ export default function Scene() {
                 dpr={isMobile ? [1, 1.25] : [1, 2]}  // Cap mobile fill-rate budget cleanly
                 shadows={false}         // Disabled for performance (MVP)
                 className="h-full w-full"
-                frameloop="always"      // Use "always" instead of "demand" for consistent rendering
+                frameloop={isLive ? "always" : "never"} // Held until Warmup has compiled the shaders
                 onPointerMissed={(e) => {
                     if (e.type !== "click") return;
                     const { activeAsteroid, setActiveAsteroid } = useAppStore.getState();
@@ -48,6 +50,7 @@ export default function Scene() {
                 <color attach="background" args={[SCENE_BLACK]} />
                 <Suspense fallback={null}>
                     <SceneContent />
+                    <Warmup onCompiled={() => setIsLive(true)} />
                 </Suspense>
             </Canvas>
         </div>
