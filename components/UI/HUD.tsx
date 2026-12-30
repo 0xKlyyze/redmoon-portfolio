@@ -251,7 +251,7 @@ export default function HUD() {
 
     const indexLabel =
         activeIndex >= 0 && asteroids.length > 0
-            ? `${String(activeIndex + 1).padStart(2, "0")} / ${String(asteroids.length).padStart(2, "0")}`
+            ? `${String(activeIndex + 1).padStart(2, "0")}/${String(asteroids.length).padStart(2, "0")}`
             : null;
 
     const handleBodyScroll = useCallback(() => {
@@ -434,31 +434,20 @@ export default function HUD() {
 
                 {/* Below-Hero Editorial Sections: Capabilities → Gallery → Plans → Roadmap → Stack → Links */}
                 {hasAnyBelowHeroSection && (
-                    <div ref={detailsAnchorRef} className="mt-8 scroll-mt-4 space-y-9">
+                    <div ref={detailsAnchorRef} className="mt-11 scroll-mt-4 space-y-11">
                         {/* 1. Capabilities with Optional Per-Feature Visuals */}
                         {features.length > 0 && (
-                            <section className="pt-8 border-t border-[var(--rm-rule-subtle)] space-y-5">
+                            <section className="space-y-5">
                                 <h3 className="font-display text-lg font-semibold tracking-[-0.02em] text-chalk text-center">
                                     Capabilities
                                 </h3>
-                                <ul
-                                    className={
-                                        hasFeatureMedia
-                                            ? "divide-y divide-[var(--rm-rule-subtle)]"
-                                            : "space-y-4"
-                                    }
-                                >
+                                <ul className={hasFeatureMedia ? "space-y-7" : "space-y-4"}>
                                     {features.map((feature, idx) => {
                                         const FeatureIcon = resolveFeatureIcon(feature.icon);
                                         const featureImages = feature.images ?? [];
                                         const baseOffset = featureImageOffsets[idx] ?? 0;
                                         return (
-                                            <li
-                                                key={idx}
-                                                className={`min-w-0 ${
-                                                    hasFeatureMedia ? "py-5 first:pt-0 last:pb-0" : ""
-                                                }`}
-                                            >
+                                            <li key={idx} className="min-w-0">
                                                 <div className="flex items-center gap-2 text-chalk">
                                                     <FeatureIcon
                                                         className="w-3.5 h-3.5 text-chalk-quiet shrink-0"
@@ -493,7 +482,7 @@ export default function HUD() {
 
                         {/* 2. Optional Standalone Gallery (backward-compat fallback) */}
                         {gallery.length > 0 && (
-                            <section className="pt-8 border-t border-[var(--rm-rule-subtle)]">
+                            <section>
                                 <HudMediaGallery
                                     images={gallery}
                                     productName={data.name}
@@ -509,7 +498,7 @@ export default function HUD() {
 
                         {/* 3. Pricing Plans */}
                         {pricingPlans.length > 0 && (
-                            <section className="pt-8 border-t border-[var(--rm-rule-subtle)] space-y-4">
+                            <section className="space-y-4">
                                 <h3 className="font-display text-lg font-semibold tracking-[-0.02em] text-chalk text-center">
                                     Plans
                                 </h3>
@@ -528,7 +517,7 @@ export default function HUD() {
 
                         {/* 4. Tangence Public Roadmap */}
                         {links?.forgeDashboardUrl && (
-                            <section className="pt-8 border-t border-[var(--rm-rule-subtle)]">
+                            <section>
                                 <ActionCard
                                     href={links.forgeDashboardUrl}
                                     target="_blank"
@@ -553,7 +542,7 @@ export default function HUD() {
 
                         {/* 5. Stack (bare monochrome SpecTags, last before Links) */}
                         {techStack.length > 0 && (
-                            <section className="pt-8 border-t border-[var(--rm-rule-subtle)] space-y-4">
+                            <section className="space-y-4">
                                 <h3 className="font-display text-lg font-semibold tracking-[-0.02em] text-chalk text-center">
                                     Stack
                                 </h3>
@@ -567,7 +556,7 @@ export default function HUD() {
 
                         {/* 6. External & Social Links */}
                         {socialEntries.length > 0 && (
-                            <section className="pt-8 border-t border-[var(--rm-rule-subtle)] space-y-4">
+                            <section className="space-y-4">
                                 <h3 className="font-display text-lg font-semibold tracking-[-0.02em] text-chalk text-center">
                                     Links
                                 </h3>
@@ -635,20 +624,20 @@ export default function HUD() {
                                     {/* True Full-Screen Drag-Enabled Top Bar */}
                                     <div
                                         onPointerDown={(e) => dragControls.start(e)}
-                                        className={`touch-none select-none shrink-0 relative pl-5 pr-14 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 border-b transition-colors duration-200 ${
+                                        className={`touch-none select-none shrink-0 relative px-14 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 border-b transition-colors duration-200 ${
                                             showCompactHeader
                                                 ? "border-[var(--rm-rule)]"
                                                 : "border-transparent"
                                         }`}
                                     >
-                                        <div className="flex justify-center mb-1 pl-9">
+                                        <div className="flex justify-center mb-1">
                                             <span
                                                 className="w-9 h-[3px] rounded-full bg-chalk/30"
                                                 aria-hidden="true"
                                             />
                                         </div>
 
-                                        <div className="flex items-center justify-center h-9 pl-9">
+                                        <div className="flex items-center justify-center h-9">
                                             <motion.div
                                                 initial={false}
                                                 animate={{
@@ -897,15 +886,15 @@ export default function HUD() {
                             className="h-full shadow-folio"
                             innerClassName="relative flex flex-col h-full overflow-hidden"
                         >
-                            {/* Slim Top Control Rail (~52px): stepper left, scroll-revealed identity center, concentric chamfered `×` nested in top-right */}
+                            {/* Slim Top Control Rail (54px): stepper tucked left, truly centered scroll-revealed identity, concentric chamfered `×` nested in top-right */}
                             <div
-                                className={`relative pl-6 pr-14 h-[52px] shrink-0 flex items-center justify-between gap-2.5 border-b transition-colors duration-200 ${
+                                className={`relative pl-3 pr-14 h-[54px] shrink-0 flex items-center border-b transition-colors duration-200 ${
                                     showCompactHeader
                                         ? "border-[var(--rm-rule)]"
                                         : "border-transparent"
                                 }`}
                             >
-                                <div className="flex items-center gap-1.5 shrink-0">
+                                <div className="relative z-10 flex items-center gap-1 shrink-0">
                                     {asteroids.length > 1 && (
                                         <>
                                             <button
@@ -933,21 +922,23 @@ export default function HUD() {
                                     )}
                                 </div>
 
-                                <motion.div
-                                    initial={false}
-                                    animate={{
-                                        opacity: showCompactHeader ? 1 : 0,
-                                        y: showCompactHeader ? 0 : 6,
-                                    }}
-                                    transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                                    aria-hidden={!showCompactHeader}
-                                    className="min-w-0 flex-1 flex items-center justify-center gap-2 pointer-events-none"
-                                >
-                                    <span className="font-display text-sm font-semibold text-chalk truncate">
-                                        {data.name}
-                                    </span>
-                                    <LunarStatus status={data.status} className="shrink-0" />
-                                </motion.div>
+                                <div className="pointer-events-none absolute inset-x-[116px] inset-y-0 flex items-center justify-center">
+                                    <motion.div
+                                        initial={false}
+                                        animate={{
+                                            opacity: showCompactHeader ? 1 : 0,
+                                            y: showCompactHeader ? 0 : 6,
+                                        }}
+                                        transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                                        aria-hidden={!showCompactHeader}
+                                        className="min-w-0 max-w-full flex items-center justify-center gap-2"
+                                    >
+                                        <span className="font-display text-sm font-semibold text-chalk truncate">
+                                            {data.name}
+                                        </span>
+                                        <LunarStatus status={data.status} className="shrink-0" />
+                                    </motion.div>
+                                </div>
 
                                 {/* Concentric 45° chamfered close plate matching the outer 22px lg chamfer */}
                                 <button

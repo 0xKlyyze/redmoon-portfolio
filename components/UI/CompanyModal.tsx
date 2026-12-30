@@ -37,7 +37,7 @@ const LEGAL_DOC_META: Record<
 };
 
 const TABS = [
-    { id: "overview" as const, label: "Studio", icon: <Building2 className="w-3.5 h-3.5" aria-hidden="true" /> },
+    { id: "overview" as const, label: "About", icon: <Building2 className="w-3.5 h-3.5" aria-hidden="true" /> },
     { id: "connect" as const, label: "Contact", icon: <Mail className="w-3.5 h-3.5" aria-hidden="true" /> },
     { id: "legal" as const, label: "Legal", icon: <Scale className="w-3.5 h-3.5" aria-hidden="true" /> },
 ];
@@ -129,7 +129,7 @@ export default function CompanyModal() {
                                 <button
                                     type="button"
                                     onClick={() => setOpen(false)}
-                                    aria-label="Close studio dossier"
+                                    aria-label="Close about Redmoon"
                                     className="absolute top-4 right-5 z-20 inline-flex items-center justify-center w-9 h-9 rounded-[3px] bg-penumbra border border-[var(--rm-rule)] text-chalk-muted hover:text-chalk hover:border-[var(--rm-rule-strong)] transition-colors"
                                 >
                                     <X className="w-4 h-4" />
@@ -144,14 +144,14 @@ export default function CompanyModal() {
                                                 transition={{ duration: 1.3, repeat: Infinity, ease: [0.16, 1, 0.3, 1] }}
                                             />
                                         </div>
-                                        <span className="text-xs text-chalk-quiet">Loading studio profile</span>
+                                        <span className="text-xs text-chalk-quiet">Loading company profile</span>
                                     </div>
                                 ) : (
                                     <>
                                         {/* Header */}
                                         <div className="px-5 sm:px-7 pt-9 pb-6 text-center">
                                             <h2 id="company-dossier-title" className="sr-only">
-                                                {companyInfo?.companyName || ORG.name} Studio Dossier
+                                                About {companyInfo?.companyName || ORG.name}
                                             </h2>
                                             <div className="flex justify-center">
                                                 <RedmoonWordmark className="h-8 sm:h-9 md:h-10 w-auto" />
@@ -174,8 +174,8 @@ export default function CompanyModal() {
                                                 options={TABS}
                                                 value={activeTab}
                                                 onChange={setActiveTab}
-                                                layoutId="studio-dossier-tab"
-                                                ariaLabel="Studio sections"
+                                                layoutId="about-redmoon-tab"
+                                                ariaLabel="About sections"
                                                 fullWidth
                                             />
                                         </div>
@@ -201,7 +201,7 @@ export default function CompanyModal() {
                                                             companyInfo?.branding?.secondaryColor) && (
                                                             <div className="pt-4 border-t border-[var(--rm-rule-subtle)]">
                                                                 <p className="text-xs font-medium text-chalk-quiet mb-3">
-                                                                    Studio palette
+                                                                    Brand palette
                                                                 </p>
                                                                 <div className="flex flex-wrap items-center gap-5">
                                                                     {companyInfo.branding?.primaryColor && (
@@ -238,7 +238,7 @@ export default function CompanyModal() {
 
                                                         <div className="pt-4 border-t border-[var(--rm-rule-subtle)] flex flex-wrap items-center gap-x-6 gap-y-2 text-xs">
                                                             <TextActionLink href="/about" tone="primary">
-                                                                Full studio profile
+                                                                About Redmoon
                                                             </TextActionLink>
                                                             <TextActionLink href="/products" tone="secondary">
                                                                 All products

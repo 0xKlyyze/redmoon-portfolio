@@ -82,7 +82,7 @@ export default function Navigation() {
                                 <RedmoonWordmark className="h-5 sm:h-7 md:h-8 w-auto transition-opacity duration-200 group-hover:opacity-85" />
                             </motion.button>
 
-                            {/* Right: Clean editorial links + Studio dossier trigger */}
+                            {/* Right: Clean editorial links + About Redmoon trigger */}
                             <nav
                                 aria-label="Orbital navigation"
                                 className="pointer-events-auto flex items-center gap-3 md:gap-5 shrink-0"
@@ -100,7 +100,7 @@ export default function Navigation() {
                                     className="rm-cta rm-cta-secondary px-3.5 sm:px-4 py-2 text-xs touch-target sm:min-h-0 sm:min-w-0"
                                 >
                                     <span className="rm-cta-curtain" aria-hidden="true" />
-                                    <span className="rm-cta-content">Studio</span>
+                                    <span className="rm-cta-content">About</span>
                                 </button>
                             </nav>
                         </div>
