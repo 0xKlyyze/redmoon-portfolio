@@ -16,8 +16,8 @@ interface AsteroidLabelProps {
     onHoverEnd: () => void;
 }
 
-// Ring outer radius in Asteroid.tsx is size * 1.66, plus Float vertical bobbing (~0.025).
-const RING_CLEARANCE_RATIO = 1.72;
+// Ring outer radius in Asteroid.tsx / OrbitalRigs.tsx is ~size * 1.72, plus Float vertical bobbing (~0.025).
+const RING_CLEARANCE_RATIO = 1.78;
 const FLOAT_CLEARANCE_OFFSET = 0.05;
 
 const _worldPos = new THREE.Vector3();
@@ -101,14 +101,31 @@ export default function AsteroidLabel({
             >
                 <div
                     style={{
+                        position: "relative",
                         display: "flex",
                         alignItems: "center",
                         gap: "8px",
-                        padding: "5px 11px 5px 9px",
+                        padding: "5px 12px 5px 9px",
                         backgroundColor: isHovered ? "rgba(18, 16, 16, 0.96)" : "rgba(11, 10, 10, 0.9)",
                         clipPath: "polygon(0 0, calc(100% - 7.5px) 0, 100% 7.5px, 100% 100%, 0 100%)",
                     }}
                 >
+                    {/* Crisp 45-degree upper-right product-hue bevel matching FolioPlate cards */}
+                    <span
+                        aria-hidden="true"
+                        style={{
+                            position: "absolute",
+                            top: 0,
+                            right: 0,
+                            width: "10px",
+                            height: "10px",
+                            background: `linear-gradient(225deg, ${color} 0%, ${color} 52%, transparent 52%)`,
+                            opacity: isHovered ? 1 : 0.65,
+                            transition: "opacity 220ms cubic-bezier(0.16, 1, 0.3, 1)",
+                            pointerEvents: "none",
+                        }}
+                    />
+
                     {/* Bare product emblem — no tinted square tile or glow */}
                     <img
                         src={logo}
@@ -134,21 +151,6 @@ export default function AsteroidLabel({
                     >
                         {name}
                     </span>
-
-                    {/* Micro lunar crescent phase index in the product's own mineral hue */}
-                    <svg
-                        viewBox="0 0 14 14"
-                        width="9"
-                        height="9"
-                        fill="none"
-                        aria-hidden="true"
-                        style={{ flexShrink: 0, opacity: isHovered ? 1 : 0.72, transition: "opacity 200ms ease" }}
-                    >
-                        <path
-                            d="M11.6 4.45A5.4 5.4 0 1 0 6.5 12.15A5.15 5.15 0 0 1 11.6 4.45Z"
-                            fill={color}
-                        />
-                    </svg>
                 </div>
             </div>
         </Html>

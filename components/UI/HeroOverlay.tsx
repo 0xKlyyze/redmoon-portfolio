@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useAppStore } from "@/store/useAppStore";
 import { motion, AnimatePresence } from "framer-motion";
-import { ActionButton, RedmoonWordmark, LunarCrescent } from "@/components/ds";
+import { ActionButton, RedmoonWordmark } from "@/components/ds";
 import { ORG } from "@/lib/seo/entities";
 
 type OnboardingPhase = "entrance" | "ready" | "transitioning" | "complete";
@@ -82,11 +82,18 @@ export default function HeroOverlay() {
         <AnimatePresence>
             {phase !== "complete" && (
                 <motion.div
-                    initial={{ opacity: 1 }}
-                    animate={{ opacity: phase === "transitioning" ? 0 : 1 }}
-                    exit={{ opacity: 0 }}
+                    initial={{ opacity: 1, pointerEvents: "auto" }}
+                    animate={{
+                        opacity: phase === "transitioning" ? 0 : 1,
+                        pointerEvents: phase === "transitioning" ? "none" : "auto",
+                    }}
+                    exit={{ opacity: 0, pointerEvents: "none" }}
                     transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-                    className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-obsidian px-6 overflow-hidden"
+                    className="fixed inset-0 z-50 flex flex-col items-center justify-center px-6 overflow-hidden"
+                    style={{
+                        background:
+                            "radial-gradient(ellipse 68% 66% at 50% 50%, rgba(11, 10, 10, 0.84) 0%, rgba(11, 10, 10, 0.52) 55%, rgba(11, 10, 10, 0.72) 100%)",
+                    }}
                 >
                     {/* Subtle architectural meridian crosshair behind the central plate */}
                     <div
@@ -157,8 +164,7 @@ export default function HeroOverlay() {
                                 </a>
                             </div>
 
-                            <p className="mt-8 inline-flex items-center gap-2 text-xs text-chalk-quiet">
-                                <LunarCrescent className="w-2.5 h-2.5 text-vermilion-ink shrink-0" />
+                            <p className="mt-8 text-xs text-chalk-quiet">
                                 <span className="hidden sm:inline">
                                     Select any orbiting product or drag to look around
                                 </span>

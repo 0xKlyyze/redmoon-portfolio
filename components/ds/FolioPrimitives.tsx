@@ -66,17 +66,115 @@ export function FolioPlate({
 
   return (
     <Tag
-      className={`p-[1px] transition-colors duration-300 ease-eclipse ${outerClip} ${
+      className={`${
         interactive
-          ? "bg-[var(--rm-rule)] hover:bg-[var(--rm-rule-strong)]"
-          : "bg-[var(--rm-rule)]"
-      } ${className}`}
+          ? "rm-action-card rm-action-card-surface"
+          : "p-[1px] bg-[var(--rm-rule)] transition-colors duration-300 ease-eclipse"
+      } ${outerClip} ${className}`}
       style={accentBorder ? { backgroundColor: accentBorder } : undefined}
     >
-      <div className={`${surfaceClass} ${innerClip} h-full w-full ${innerClassName}`}>
-        {children}
+      <div
+        className={`${
+          interactive ? "rm-action-card-inner" : surfaceClass
+        } ${innerClip} h-full w-full ${innerClassName}`}
+      >
+        {interactive && (
+          <>
+            <span className="rm-action-card-curtain" aria-hidden="true" />
+            <span
+              className={`rm-bevel ${chamfer === "md" || chamfer === "lg" ? "rm-bevel-md" : ""}`}
+              aria-hidden="true"
+            />
+          </>
+        )}
+        {interactive ? <div className="relative z-10 h-full w-full">{children}</div> : children}
       </div>
     </Tag>
+  );
+}
+
+export interface ActionCardProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
+  title: string;
+  subtitle?: string;
+  icon?: ReactNode;
+  chamfer?: "sm" | "md";
+  /** "invert" uses crisp Lunar Chalk lower-right eclipse wipe (ideal for compact action cards like Public Roadmap); "surface" uses a quiet Basalt sweep. */
+  variant?: "invert" | "surface";
+  external?: boolean;
+}
+
+/**
+ * Clickable chamfered action card (Card A + B hybrid):
+ * 45-degree upper-right chamfer + vermilion corner bevel paired with the
+ * curved lower-right lunar Eclipse Wipe sweep on hover.
+ */
+export function ActionCard({
+  title,
+  subtitle,
+  icon,
+  chamfer = "sm",
+  variant = "invert",
+  external = true,
+  className = "",
+  ...props
+}: ActionCardProps) {
+  const outerClip = chamfer === "md" ? "rm-chamfer-md" : "rm-chamfer-sm";
+  const innerClip = chamfer === "md" ? "rm-chamfer-md-inner" : "rm-chamfer-sm-inner";
+  const variantClass =
+    variant === "surface" ? "rm-action-card-surface" : "rm-action-card-invert";
+
+  return (
+    <a
+      className={`rm-action-card ${variantClass} ${outerClip} ${className}`}
+      {...props}
+    >
+      <div
+        className={`rm-action-card-inner ${innerClip} flex items-center justify-between gap-3 px-4 py-3`}
+      >
+        <span className="rm-action-card-curtain" aria-hidden="true" />
+        <span
+          className={`rm-bevel ${chamfer === "md" ? "rm-bevel-md" : ""}`}
+          aria-hidden="true"
+        />
+
+        <div className="relative z-10 flex items-center gap-3 min-w-0">
+          {icon && <span className="rm-action-card-mark shrink-0 flex items-center">{icon}</span>}
+          <div className="min-w-0">
+            <p className="rm-action-card-title font-display text-xs font-semibold text-chalk truncate">
+              {title}
+            </p>
+            {subtitle && (
+              <p className="rm-action-card-sub text-xs text-chalk-quiet truncate mt-0.5">
+                {subtitle}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <svg
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="relative z-10 w-4 h-4 rm-action-card-arrow shrink-0"
+          aria-hidden="true"
+        >
+          {external ? (
+            <>
+              <path d="M5 11L11 5" />
+              <path d="M6 5h5v5" />
+            </>
+          ) : (
+            <>
+              <path d="M3.5 8h9" />
+              <path d="M8.75 4.25L12.5 8l-3.75 3.75" />
+            </>
+          )}
+        </svg>
+      </div>
+    </a>
   );
 }
 
@@ -105,15 +203,12 @@ export function SectionHeading({
   if (size === "compact") {
     return (
       <div className={`flex items-baseline justify-between gap-4 ${className}`}>
-        <div className="flex items-center gap-2">
-          <LunarCrescent className="w-2.5 h-2.5 text-vermilion-ink shrink-0" />
-          <h3
-            id={id}
-            className="font-display text-sm font-semibold tracking-[-0.01em] text-chalk"
-          >
-            {title}
-          </h3>
-        </div>
+        <h3
+          id={id}
+          className="font-display text-sm font-semibold tracking-[-0.01em] text-chalk"
+        >
+          {title}
+        </h3>
         {note && (
           <span className="font-mono text-xs tabular-data text-chalk-quiet shrink-0">
             {note}
@@ -304,15 +399,15 @@ export function ActionLink({
 }
 
 /**
- * Bare monochrome tech/framework specimen item — zero square icon tiles,
- * crisp inline typography, optional quiet border for structured shelf rows.
+ * Bare monochrome tech/framework specimen item — zero square icon tiles and zero
+ * enclosing boxes; crisp bare glyph + inline typography.
  */
 export function SpecTag({ name, className = "" }: { name: string; className?: string }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[3px] bg-penumbra border border-[var(--rm-rule)] text-xs text-chalk-muted hover:text-chalk hover:border-[var(--rm-rule-strong)] transition-colors duration-200 ${className}`}
+      className={`inline-flex items-center gap-1.5 text-xs text-chalk-muted hover:text-chalk transition-colors duration-200 ${className}`}
     >
-      <TechGlyph name={name} className="w-3.5 h-3.5 text-chalk-quiet" />
+      <TechGlyph name={name} className="w-3.5 h-3.5 text-chalk-quiet shrink-0" />
       <span>{name}</span>
     </span>
   );
@@ -379,18 +474,15 @@ export function PricingTier({
     >
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            {plan.highlighted && (
-              <LunarCrescent
-                className="w-2.5 h-2.5 shrink-0"
-                style={{ color: accentColor }}
-              />
-            )}
+          <div className="flex items-center gap-2.5">
             <h4 className="font-display text-sm font-semibold text-chalk truncate">
               {plan.name}
             </h4>
             {plan.highlighted && (
-              <span className="font-mono text-[11px] text-chalk-quiet">
+              <span
+                className="font-mono text-[10.5px] uppercase tracking-[0.06em]"
+                style={{ color: accentColor }}
+              >
                 Recommended
               </span>
             )}

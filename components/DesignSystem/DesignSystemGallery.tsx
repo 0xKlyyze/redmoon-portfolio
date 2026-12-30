@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { Building2, Mail, Scale, Check } from "lucide-react";
 import {
   ActionButton,
+  ActionCard,
   EclipseRule,
   FolioPlate,
   LunarCrescent,
@@ -470,7 +471,14 @@ export default function DesignSystemGallery() {
                         : "bg-penumbra text-chalk-muted border-[var(--rm-rule)] hover:text-chalk hover:border-[var(--rm-rule-strong)]"
                     }`}
                   >
-                    <LunarCrescent className="w-2.5 h-2.5" style={{ color: isSelected ? "#0B0A0A" : p.color }} />
+                    <span
+                      aria-hidden="true"
+                      className="w-2.5 h-2.5 shrink-0"
+                      style={{
+                        backgroundColor: p.color,
+                        clipPath: "polygon(0 0, 100% 0, 100% 100%)",
+                      }}
+                    />
                     <span>{p.name}</span>
                   </button>
                 );
@@ -514,39 +522,39 @@ export default function DesignSystemGallery() {
             <p className="text-sm leading-relaxed text-chalk-muted">{DEMO_TAB_COPY[demoTab]}</p>
           </FolioPlate>
 
-          {/* Lunar Phase Status Vocabulary */}
+          {/* Typographic Mineral Status Vocabulary */}
           <FolioPlate chamfer="md" surface="umbra" innerClassName="p-6 space-y-5">
-            <SectionHeading size="compact" title="Lunar phase status" note="Zero dots" />
+            <SectionHeading size="compact" title="Mineral status labels" note="Zero dots" />
 
             <ul className="space-y-4 text-sm">
               <li className="flex items-start justify-between gap-4">
                 <LunarStatus status="Live" />
                 <span className="text-xs text-chalk-muted text-right">
-                  Full illuminated disc for commercial or public release
+                  Commercial or public release
                 </span>
               </li>
               <li className="flex items-start justify-between gap-4">
                 <LunarStatus status="Beta" />
                 <span className="text-xs text-chalk-muted text-right">
-                  Waxing crescent for active preview or private beta
+                  Active preview or private beta
                 </span>
               </li>
               <li className="flex items-start justify-between gap-4">
                 <LunarStatus status="Sunset" />
                 <span className="text-xs text-chalk-muted text-right">
-                  Eclipsed hollow ring for retired or archived work
+                  Retired or archived release
                 </span>
               </li>
             </ul>
           </FolioPlate>
         </div>
 
-        {/* Interactive Orbital Switcher + Horizon Framing Blueprint */}
+        {/* Interactive Orbital Switcher + Floating Right HUD Framing Blueprint */}
         <FolioPlate chamfer="md" surface="umbra" className="mt-5" innerClassName="p-6 md:p-7 space-y-6">
           <SectionHeading
             size="compact"
-            title="Horizon HUD framing & orbital switcher"
-            note="u: 0.50 · v: 0.27"
+            title="Floating right HUD framing & orbital switcher"
+            note="u: 0.34 · v: 0.50"
           />
 
           <div className="flex flex-wrap items-center justify-between gap-4">
@@ -583,25 +591,61 @@ export default function DesignSystemGallery() {
           </div>
 
           <p className="text-xs leading-relaxed text-chalk-muted">
-            Instead of an edge-to-edge right-side drawer, selecting any product frames its 3D asteroid in the upper
-            sky (<span className="font-mono text-chalk">desktop u=0.50, v=0.27</span>;{" "}
-            <span className="font-mono text-chalk">mobile u=0.50, v=0.21</span>) above the floating Horizon Folio,
-            leaving the orbit unobstructed for inspection.
+            Selecting any product opens the floating right-hand architectural folio while framing its 3D asteroid
+            cleanly in the unobstructed left stage (<span className="font-mono text-chalk">desktop u=0.34, v=0.50</span>;{" "}
+            <span className="font-mono text-chalk">mobile u=0.50, v=0.24</span>), with the orbital product dock
+            centered directly underneath the asteroid.
           </p>
         </FolioPlate>
       </section>
 
       {/* ============================================================
-          6. CHAMFERED PLATES, SECTION TITLES, DIVIDERS & PRICING
+          6. CHAMFERED PLATES, CLICKABLE ACTION CARDS, DIVIDERS & PRICING
           ============================================================ */}
       <section id="geometry" aria-labelledby="geometry-heading" className="mt-24 scroll-mt-10">
         <SectionHeading
           id="geometry-heading"
-          title="Plates, dividers, and pricing"
-          note="Single-layer 45° chamfered folio plates replace nested boxes and side-bars. Dividers appear only at genuine structural turns."
+          title="Plates, clickable cards, and pricing"
+          note="Single-layer 45° chamfered folio plates with a vermilion corner bevel and lower-right lunar wipe on hover."
         />
 
-        <div className="mt-10 grid gap-5 md:grid-cols-2">
+        <div className="mt-10 grid gap-4 md:grid-cols-2">
+          <ActionCard
+            href="#geometry"
+            onClick={(e) => e.preventDefault()}
+            title="Tangence Roadmap"
+            subtitle="View the public roadmap"
+            variant="invert"
+            chamfer="sm"
+            external
+            icon={
+              <img
+                src="/logos/tangence-mark.svg"
+                alt=""
+                className="w-5 h-5 object-contain"
+              />
+            }
+          />
+
+          <ActionCard
+            href="#geometry"
+            onClick={(e) => e.preventDefault()}
+            title="Editorial Surface Card"
+            subtitle="45° bevel + basalt lower-right sweep"
+            variant="surface"
+            chamfer="sm"
+            external
+            icon={
+              <img
+                src="/logos/tangence-mark.svg"
+                alt=""
+                className="w-5 h-5 object-contain"
+              />
+            }
+          />
+        </div>
+
+        <div className="mt-6 grid gap-5 md:grid-cols-2">
           {SAMPLE_PLANS.map((plan) => (
             <PricingTier
               key={plan.name}
@@ -684,7 +728,7 @@ export default function DesignSystemGallery() {
         <SectionHeading
           id="asteroid-tag-heading"
           title="3D asteroid hover tag"
-          note="Anchored along camera-up above each asteroid's orbital ring. Matte obsidian chamfer, bare mark, crisp Schibsted Grotesk label, and product-hue crescent."
+          note="Anchored along camera-up above each asteroid's orbital ring. Matte obsidian chamfer, bare mark, crisp Schibsted Grotesk label, and product-hue 45° corner bevel."
         />
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -749,14 +793,29 @@ export default function DesignSystemGallery() {
           >
             <div
               style={{
+                position: "relative",
                 display: "flex",
                 alignItems: "center",
                 gap: "8px",
-                padding: "5px 11px 5px 9px",
+                padding: "5px 12px 5px 9px",
                 backgroundColor: effectiveTagHover ? "rgba(18, 16, 16, 0.96)" : "rgba(11, 10, 10, 0.9)",
                 clipPath: "polygon(0 0, calc(100% - 7.5px) 0, 100% 7.5px, 100% 100%, 0 100%)",
               }}
             >
+              <span
+                aria-hidden="true"
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  right: 0,
+                  width: "10px",
+                  height: "10px",
+                  background: `linear-gradient(225deg, ${activeProduct.color} 0%, ${activeProduct.color} 52%, transparent 52%)`,
+                  opacity: effectiveTagHover ? 1 : 0.65,
+                  transition: "opacity 220ms cubic-bezier(0.16, 1, 0.3, 1)",
+                  pointerEvents: "none",
+                }}
+              />
               <img
                 src={activeProduct.logo}
                 alt=""
@@ -780,19 +839,6 @@ export default function DesignSystemGallery() {
               >
                 {activeProduct.name}
               </span>
-              <svg
-                viewBox="0 0 14 14"
-                width="9"
-                height="9"
-                fill="none"
-                aria-hidden="true"
-                style={{ flexShrink: 0, opacity: effectiveTagHover ? 1 : 0.72 }}
-              >
-                <path
-                  d="M11.6 4.45A5.4 5.4 0 1 0 6.5 12.15A5.15 5.15 0 0 1 11.6 4.45Z"
-                  fill={activeProduct.color}
-                />
-              </svg>
             </div>
           </div>
 

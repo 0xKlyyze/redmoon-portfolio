@@ -21,6 +21,7 @@ export { LunarStatus } from "./LunarStatus";
 
 export {
   FolioPlate,
+  ActionCard,
   SectionHeading,
   EclipseRule,
   ActionButton,
@@ -31,6 +32,7 @@ export {
   formatTierPrice,
   formatBillingSuffix,
   type FolioPlateProps,
+  type ActionCardProps,
   type SectionHeadingProps,
   type ActionButtonProps,
   type ActionLinkProps,

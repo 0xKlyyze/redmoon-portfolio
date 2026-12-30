@@ -127,6 +127,139 @@ html[data-experience="3d"] #experience-cover {
   }
 
   /* ============================================================
+     CLICKABLE ACTION CARDS (CARD A + B HYBRID)
+     45-degree upper-right chamfer + vermilion corner bevel (A)
+     paired with the curved lower-right lunar Eclipse Wipe (B).
+     ============================================================ */
+  .rm-bevel {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 14px;
+    height: 14px;
+    background: linear-gradient(
+      225deg,
+      var(--rm-bevel-color, var(--rm-vermilion)) 0%,
+      var(--rm-bevel-color, var(--rm-vermilion)) 52%,
+      transparent 52%
+    );
+    opacity: 0.5;
+    transition: opacity 260ms var(--rm-ease-eclipse);
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .rm-bevel-md {
+    width: 19px;
+    height: 19px;
+  }
+
+  .rm-action-card {
+    display: block;
+    padding: 1px;
+    background-color: var(--rm-rule);
+    transition: background-color 300ms var(--rm-ease-eclipse);
+  }
+
+  .rm-action-card-inner {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--rm-penumbra);
+  }
+
+  .rm-action-card-curtain {
+    position: absolute;
+    inset: -1px;
+    border-radius: 50%;
+    transform: translate3d(58%, 68%, 0) scale(0.06);
+    transition:
+      transform 420ms var(--rm-ease-eclipse),
+      border-radius 420ms var(--rm-ease-eclipse);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .rm-action-card:hover .rm-action-card-curtain,
+  .rm-action-card:focus-visible .rm-action-card-curtain {
+    border-radius: 0;
+    transform: translate3d(0, 0, 0) scale(1.06);
+  }
+
+  .rm-action-card:hover .rm-bevel,
+  .rm-action-card:focus-visible .rm-bevel {
+    opacity: 1;
+  }
+
+  .rm-action-card-arrow {
+    color: var(--rm-chalk-quiet);
+    transition:
+      transform 280ms var(--rm-ease-eclipse),
+      color 240ms var(--rm-ease-eclipse);
+  }
+
+  .rm-action-card:hover .rm-action-card-arrow,
+  .rm-action-card:focus-visible .rm-action-card-arrow {
+    transform: translate3d(2.5px, -2.5px, 0);
+  }
+
+  /* Compact action cards (e.g., Tangence Public Roadmap): curved Lunar Chalk inversion */
+  .rm-action-card-invert .rm-action-card-curtain {
+    background-color: var(--rm-chalk);
+  }
+
+  .rm-action-card-invert:hover,
+  .rm-action-card-invert:focus-visible {
+    background-color: var(--rm-chalk);
+  }
+
+  .rm-action-card-invert .rm-action-card-title,
+  .rm-action-card-invert .rm-action-card-sub,
+  .rm-action-card-invert .rm-action-card-mark {
+    transition:
+      color 260ms var(--rm-ease-eclipse),
+      filter 260ms var(--rm-ease-eclipse);
+  }
+
+  .rm-action-card-invert:hover .rm-action-card-title,
+  .rm-action-card-invert:focus-visible .rm-action-card-title {
+    color: var(--rm-obsidian);
+  }
+
+  .rm-action-card-invert:hover .rm-action-card-sub,
+  .rm-action-card-invert:focus-visible .rm-action-card-sub {
+    color: #524C49;
+  }
+
+  .rm-action-card-invert:hover .rm-action-card-mark,
+  .rm-action-card-invert:focus-visible .rm-action-card-mark {
+    filter: brightness(0);
+  }
+
+  .rm-action-card-invert:hover .rm-action-card-arrow,
+  .rm-action-card-invert:focus-visible .rm-action-card-arrow {
+    color: var(--rm-vermilion-cta);
+  }
+
+  /* Large editorial interactive plates (e.g., /products cards): subtle Basalt curved lunar sweep */
+  .rm-action-card-surface .rm-action-card-inner {
+    background-color: var(--rm-umbra);
+  }
+
+  .rm-action-card-surface .rm-action-card-curtain {
+    background-color: var(--rm-penumbra);
+  }
+
+  .rm-action-card-surface:hover,
+  .rm-action-card-surface:focus-visible {
+    background-color: var(--rm-rule-strong);
+  }
+
+  .rm-action-card-surface:hover .rm-action-card-arrow,
+  .rm-action-card-surface:focus-visible .rm-action-card-arrow {
+    color: var(--rm-vermilion-ink);
+  }
+
+  /* ============================================================
      TACTILE CTA SYSTEM — "ECLIPSE WIPE" CHOREOGRAPHY
      Stationary outer hitbox prevents edge-flicker; curved lunar
      curtain sweeps from the lower-right eclipse shadow across the
@@ -383,7 +516,8 @@ html[data-experience="3d"] #experience-cover {
 
 /* Reduced motion: preserve crisp color inversion feedback without curtain travel */
 @media (prefers-reduced-motion: reduce) {
-  .rm-cta-curtain {
+  .rm-cta-curtain,
+  .rm-action-card-curtain {
     display: none;
   }
 
@@ -397,12 +531,25 @@ html[data-experience="3d"] #experience-cover {
     color: var(--rm-obsidian);
   }
 
-  .rm-cta-arrow {
+  .rm-action-card-invert:hover .rm-action-card-inner,
+  .rm-action-card-invert:focus-visible .rm-action-card-inner {
+    background-color: var(--rm-chalk);
+  }
+
+  .rm-action-card-surface:hover .rm-action-card-inner,
+  .rm-action-card-surface:focus-visible .rm-action-card-inner {
+    background-color: var(--rm-penumbra);
+  }
+
+  .rm-cta-arrow,
+  .rm-action-card-arrow {
     transition: none;
   }
 
   .rm-cta:hover .rm-cta-arrow,
-  .rm-cta:focus-visible .rm-cta-arrow {
+  .rm-cta:focus-visible .rm-cta-arrow,
+  .rm-action-card:hover .rm-action-card-arrow,
+  .rm-action-card:focus-visible .rm-action-card-arrow {
     transform: none;
   }
 }

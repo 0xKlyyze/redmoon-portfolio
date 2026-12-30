@@ -11,13 +11,13 @@ import ShockwaveRing from "./ShockwaveRing";
 import CometBurst from "./CometBurst";
 
 /**
- * Horizon stage framing: lifts the focused asteroid cleanly into the upper
- * celestial band so the 3D specimen and lower Horizon Folio compose as one
- * widescreen architectural plate without overlapping.
+ * Floating right HUD camera framing: places the focused asteroid centered in
+ * the open left stage (`u = 0.34, v = 0.50`) on desktop beside the floating
+ * right folio, and cleanly in the upper sky (`u = 0.50, v = 0.24`) on mobile.
  */
-const HORIZON_CAMERA_FRAMING: CameraFramingConfig = {
-    desktop: { u: 0.5, v: 0.27 },
-    mobile: { u: 0.5, v: 0.21 },
+const FLOATING_RIGHT_CAMERA_FRAMING: CameraFramingConfig = {
+    desktop: { u: 0.34, v: 0.5 },
+    mobile: { u: 0.5, v: 0.24 },
 };
 
 export default function SceneContent() {
@@ -37,7 +37,7 @@ export default function SceneContent() {
 
             {/* Logic & Controls */}
             <Controls />
-            <CameraController framing={HORIZON_CAMERA_FRAMING} />
+            <CameraController framing={FLOATING_RIGHT_CAMERA_FRAMING} />
 
             {/* Post-Processing Layer (The "Lens") */}
             <Effects />
