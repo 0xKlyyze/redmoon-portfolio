@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { SIMPLEX_3D } from "./glsl";
+import { MOON_BASE_RADIUS } from "./tsukuyomiLayout";
 
-export const MOON_RADIUS = 2.5;
+export const MOON_RADIUS = MOON_BASE_RADIUS;
 const CORONA_RADIUS = 5.2;
 
 const MOON_VERTEX = /* glsl */ `

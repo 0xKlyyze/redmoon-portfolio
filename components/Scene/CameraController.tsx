@@ -19,6 +19,7 @@ import {
     type CameraFramingConfig,
     type ViewportAnchor,
 } from "./lib/cameraFraming";
+import { computeSceneFov, computeSealScreenLayout } from "./lib/tsukuyomiLayout";
 
 export { DEFAULT_CAMERA_FRAMING, type CameraFramingConfig, type ViewportAnchor };
 
@@ -54,7 +55,10 @@ const FOLLOW_DAMP_RATE = 12;
 const TSUKUYOMI_VORTEX_DURATION = 1.35;
 const TSUKUYOMI_CLOSEUP_DURATION = 1.1;
 const TSUKUYOMI_AWAKENING_TOTAL = 3.35;
-const TSUKUYOMI_ALIGN_DURATION = 2.15;
+const TSUKUYOMI_ZENITH_CLIMB = 1.65;
+const TSUKUYOMI_ZENITH_HOLD = 0.2;
+const TSUKUYOMI_ZENITH_SETTLE = 0.85;
+const TSUKUYOMI_ALIGN_DURATION = TSUKUYOMI_ZENITH_CLIMB + TSUKUYOMI_ZENITH_HOLD + TSUKUYOMI_ZENITH_SETTLE;
 const TSUKUYOMI_WAKE_DURATION = 1.15;
 
 function easeInOutCubic(t: number): number {
@@ -173,17 +177,7 @@ export default function CameraController({ framing }: CameraControllerProps = {}
     // span remains comfortable without clipping side asteroids off-screen.
     useEffect(() => {
         if (!(camera instanceof THREE.PerspectiveCamera)) return;
-        const aspect = size.height > 0 ? size.width / size.height : 1;
-        const desiredFov =
-            isMobile && aspect < 1
-                ? THREE.MathUtils.clamp(
-                      THREE.MathUtils.radToDeg(
-                          2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(50) / 2) / Math.max(aspect, 0.58)),
-                      ),
-                      52,
-                      66,
-                  )
-                : 50;
+        const desiredFov = computeSceneFov(size.width, size.height, isMobile);
         if (Math.abs(camera.fov - desiredFov) > 0.1) {
             camera.fov = desiredFov;
             camera.updateProjectionMatrix();
@@ -338,9 +332,8 @@ export default function CameraController({ framing }: CameraControllerProps = {}
         const vortexPosZ = isMobile ? 29.5 : 18.2;
         const heroDist = isMobile ? 11.2 : 8.1;
         const heroPushDist = isMobile ? 10.3 : 7.45;
-        // High enough that the full outermost orbit (16u) & 3D chakra seal fit cleanly unclipped at v = 0.50
-        const zenithHeight = isMobile ? 54 : 42;
-        const sealAnchorV = isMobile ? 0.37 : 0.39;
+        // Exact shared projection layout so the 3D zenith seal lands pixel-for-pixel onto the 2D seal
+        const sealLayout = computeSealScreenLayout(width, height, isMobile);
 
         if (tsukPhase === "awakening") {
             const elapsed = tsukElapsedRef.current;
@@ -417,42 +410,62 @@ export default function CameraController({ framing }: CameraControllerProps = {}
         }
 
         if (tsukPhase === "aligning") {
-            const rawT = Math.min(tsukElapsedRef.current / TSUKUYOMI_ALIGN_DURATION, 1);
-            const ease = easeInOutCubic(rawT);
-
-            // Sweep smoothly along a vertical meridian up to dead-center zenith (v = 0.50, zero clipping)
+            const elapsed = tsukElapsedRef.current;
             const startSph = tsukStartSphRef.current;
-            const radius = THREE.MathUtils.lerp(startSph.radius, zenithHeight, ease);
-            const phi = THREE.MathUtils.lerp(startSph.phi, 0.0025, ease);
-            const theta = startSph.theta + shortestAngleDelta(startSph.theta, 0) * ease;
 
-            tsukEndSphRef.current.set(radius, phi, theta);
-            state.camera.position.setFromSpherical(tsukEndSphRef.current);
+            if (elapsed < TSUKUYOMI_ZENITH_CLIMB) {
+                // Sub-beat 2A: Climb smoothly along meridian to dead-center unclipped zenith (v = 0.50)
+                const climbEase = easeInOutCubic(Math.min(elapsed / TSUKUYOMI_ZENITH_CLIMB, 1));
+                const radius = THREE.MathUtils.lerp(startSph.radius, sealLayout.revealZenithHeight, climbEase);
+                const phi = THREE.MathUtils.lerp(startSph.phi, 0.002, climbEase);
+                const theta = startSph.theta + shortestAngleDelta(startSph.theta, 0) * climbEase;
+
+                tsukEndSphRef.current.set(radius, phi, theta);
+                state.camera.position.setFromSpherical(tsukEndSphRef.current);
+                currentAnchorRef.current.u = CENTER_VIEWPORT_ANCHOR.u;
+                currentAnchorRef.current.v = CENTER_VIEWPORT_ANCHOR.v;
+            } else if (elapsed < TSUKUYOMI_ZENITH_CLIMB + TSUKUYOMI_ZENITH_HOLD) {
+                // Brief centered hold so the symmetrical 3D mandala registers cleanly
+                tsukEndSphRef.current.set(sealLayout.revealZenithHeight, 0.002, 0);
+                state.camera.position.setFromSpherical(tsukEndSphRef.current);
+                currentAnchorRef.current.u = CENTER_VIEWPORT_ANCHOR.u;
+                currentAnchorRef.current.v = CENTER_VIEWPORT_ANCHOR.v;
+            } else {
+                // Sub-beat 2B: Smoothly settle into the exact Stage 3 altitude & vertical anchor BEFORE Stage 3 mounts
+                const settleElapsed = elapsed - TSUKUYOMI_ZENITH_CLIMB - TSUKUYOMI_ZENITH_HOLD;
+                const settleEase = easeInOutCubic(Math.min(settleElapsed / TSUKUYOMI_ZENITH_SETTLE, 1));
+                const radius = THREE.MathUtils.lerp(
+                    sealLayout.revealZenithHeight,
+                    sealLayout.sealZenithHeight,
+                    settleEase,
+                );
+                tsukEndSphRef.current.set(radius, 0.002, 0);
+                state.camera.position.setFromSpherical(tsukEndSphRef.current);
+                currentAnchorRef.current.u = CENTER_VIEWPORT_ANCHOR.u;
+                currentAnchorRef.current.v = THREE.MathUtils.lerp(
+                    CENTER_VIEWPORT_ANCHOR.v,
+                    sealLayout.anchorV,
+                    settleEase,
+                );
+            }
+
             currentTargetRef.current.copy(ORIGIN);
-            currentAnchorRef.current.u = CENTER_VIEWPORT_ANCHOR.u;
-            currentAnchorRef.current.v = CENTER_VIEWPORT_ANCHOR.v;
-
             syncViewOffset(state.camera, width, height);
             state.camera.lookAt(ORIGIN);
             state.camera.updateMatrixWorld();
 
-            if (rawT >= 1) {
+            if (elapsed >= TSUKUYOMI_ALIGN_DURATION) {
                 setTsukuyomiPhase("seal");
             }
             return;
         }
 
         if (tsukPhase === "seal") {
-            const breathe = Math.sin(state.clock.elapsedTime * 0.45) * 0.32;
-            state.camera.position.set(0, zenithHeight + breathe, 0.08);
+            // Stay pixel-locked on the exact 2D seal projection with zero scale or position drift
+            tsukEndSphRef.current.set(sealLayout.sealZenithHeight, 0.002, 0);
+            state.camera.position.setFromSpherical(tsukEndSphRef.current);
             currentAnchorRef.current.u = CENTER_VIEWPORT_ANCHOR.u;
-            // Glide smoothly from dead-center (0.50) to align directly behind the 2D seal as poetic lines fade in
-            const anchorAlpha = 1 - Math.exp(-5.5 * step);
-            currentAnchorRef.current.v = THREE.MathUtils.lerp(
-                currentAnchorRef.current.v,
-                sealAnchorV,
-                anchorAlpha,
-            );
+            currentAnchorRef.current.v = sealLayout.anchorV;
             syncViewOffset(state.camera, width, height);
             state.camera.lookAt(ORIGIN);
             state.camera.updateMatrixWorld();

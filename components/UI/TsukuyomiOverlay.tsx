@@ -1,8 +1,19 @@
 "use client";
 
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAppStore, TSUKUYOMI_CLICK_TARGET } from "@/store/useAppStore";
+import { useIsMobile } from "@/hooks/useIsMobile";
+import {
+    SEAL_RATIO_DIAG,
+    SEAL_RATIO_HORIZ,
+    SEAL_RATIO_INNER,
+    SEAL_RATIO_MID,
+    SEAL_RATIO_MOON,
+    SEAL_RATIO_VERT,
+    computeSealScreenLayout,
+    type SealScreenLayout,
+} from "@/components/Scene/lib/tsukuyomiLayout";
 
 const RESONANCE_WHISPERS: Record<number, string> = {
     1: "The surface stirs.",
@@ -16,6 +27,10 @@ const POETIC_LINES = [
     "Existence is an unwritten page — we ink it with an illusion worth living inside.",
     "Look long enough into the crimson moon, and the dream looks back.",
 ];
+
+const SVG_OUTER_R = 240;
+const SVG_MOON_R = SEAL_RATIO_MOON * SVG_OUTER_R;
+const SVG_GLYPH_DIST = ((SEAL_RATIO_INNER + SEAL_RATIO_MID) * 0.5) * SVG_OUTER_R;
 
 /**
  * Eight distinct archaic brush-calligraphy seal glyphs (viewBox -24 -28 48 56),
@@ -41,13 +56,7 @@ const SEAL_GLYPHS: string[] = [
     "M-10,-16 C-2,-19 5,-15 11,-18 M-6,-10 C2,-8 8,-12 10,-5 M1,-19 C-2,-9 3,3 -2,16 M-12,-1 C-5,-3 4,1 11,-2 M-9,9 C-2,12 5,7 12,11 M-6,19 C0,16 7,19 11,15",
 ];
 
-/**
- * Generates an authentic SVG magatama / tomoe path centered on (cx, cy) with
- * circular head radius `s`, rotated so its tapered tail sweeps clockwise along the ring.
- */
-function buildTomoePath(cx: number, cy: number, angleRad: number, s: number): string {
-    // Base shape centered at (0, 0), tail sweeping toward +X and curving toward -Y (clockwise on SVG screen coords)
-    // In SVG screen coords (+X right, +Y down): at top of ring (angle = -PI/2), clockwise tangent is +X, radial outward is -Y.
+function buildTomoeTransform(cx: number, cy: number, angleRad: number, s: number): string {
     const deg = (angleRad * 180) / Math.PI + 90;
     return `translate(${cx.toFixed(2)}, ${cy.toFixed(2)}) rotate(${deg.toFixed(2)}) scale(${(s / 10).toFixed(3)})`;
 }
@@ -56,17 +65,11 @@ const TOMOE_LOCAL_PATH =
     "M 0,10 C -5.52,10 -10,5.52 -10,0 C -10,-5.52 -5.52,-10 0,-10 C 4.2,-10 7.6,-12.1 10.6,-16.8 C 12.6,-19.9 14.3,-21.2 15.8,-21.6 C 14.8,-17.5 13.9,-12.2 11.4,-6.8 C 9.2,-2.1 7.2,10 0,10 Z";
 
 /**
- * High-DPI animated 2D canvas rendering the Soul-Body Separation chakra seal:
- * 3 crackling crimson concentric circles, 8 radial chakra spokes (cardinal axes
- * extending furthest), subtle incandescent glow, and atmospheric slanted crimson rain.
+ * High-DPI animated 2D canvas locked pixel-for-pixel onto `computeSealScreenLayout`.
+ * Starts already full-circle & full-spoke so the crackling 2D chakra lines bloom
+ * directly in place out of the settled 3D zenith seal with zero discontinuity.
  */
-function ChakraSealCanvas({
-    active,
-    anchorRef,
-}: {
-    active: boolean;
-    anchorRef: RefObject<HTMLDivElement | null>;
-}) {
+function ChakraSealCanvas({ active, isMobile }: { active: boolean; isMobile: boolean }) {
     const canvasRef = useRef<HTMLCanvasElement>(null);
 
     useEffect(() => {
@@ -79,7 +82,6 @@ function ChakraSealCanvas({
         let rafId = 0;
         const startTime = performance.now();
 
-        // Pre-seed deterministic rain streaks matching Image 1's rainy twilight atmosphere
         const rainDrops = Array.from({ length: 72 }, (_, i) => {
             const s1 = Math.sin(i * 127.1 + 311.7) * 43758.5453;
             const s2 = Math.sin(i * 269.5 + 183.3) * 43758.5453;
@@ -107,7 +109,6 @@ function ChakraSealCanvas({
         resize();
         window.addEventListener("resize", resize);
 
-        // Smooth organic noise for crackling chakra-script strokes
         const chakraJitter = (s: number, t: number, seed: number) =>
             Math.sin(s * 7.3 + t * 2.6 + seed) * 0.45 +
             Math.sin(s * 19.1 - t * 4.1 + seed * 2.3) * 0.32 +
@@ -118,6 +119,7 @@ function ChakraSealCanvas({
             glowWidth: number,
             coreWidth: number,
             alpha: number,
+            closed = false,
         ) => {
             if (points.length < 2 || alpha <= 0.005) return;
 
@@ -126,6 +128,7 @@ function ChakraSealCanvas({
             for (let i = 1; i < points.length; i++) {
                 ctx.lineTo(points[i][0], points[i][1]);
             }
+            if (closed) ctx.closePath();
 
             // Pass 1: Wide outer crimson aura
             ctx.strokeStyle = `rgba(228, 25, 28, ${(alpha * 0.28).toFixed(3)})`;
@@ -151,20 +154,23 @@ function ChakraSealCanvas({
             const h = window.innerHeight;
             ctx.clearRect(0, 0, w, h);
 
-            // Lock pixel-for-pixel onto the SVG seal artwork box at every viewport size
-            const rect = anchorRef.current?.getBoundingClientRect();
-            const cx = rect && rect.width > 0 ? rect.left + rect.width * 0.5 : w * 0.5;
-            const cy = rect && rect.height > 0 ? rect.top + rect.height * 0.5 : h * 0.43;
-            const outerR = rect && rect.width > 0 ? rect.width * 0.5 : Math.min(w * 0.34, h * 0.24, 220);
+            // Pixel-exact match with CameraController's 3D zenith seal projection
+            const layout = computeSealScreenLayout(w, h, isMobile);
+            const { cx, cy, outerR } = layout;
 
-            // 1. Subtle slanted atmospheric crimson rain streaks (nod to Image 1)
-            const rainFade = Math.min(elapsed / 1.0, 1);
+            // Smooth in-place ignition directly out of the 3D zenith seal
+            const ignite = Math.min(elapsed / 0.58, 1);
+            const igniteEase = 1 - Math.pow(1 - ignite, 3);
+            const crackleRamp = 0.28 + 0.72 * igniteEase;
+            const rainFade = Math.min(Math.max((elapsed - 0.15) / 0.85, 0), 1);
+
+            // 1. Subtle slanted atmospheric crimson rain streaks
             ctx.save();
             ctx.lineWidth = 1;
             for (let i = 0; i < rainDrops.length; i++) {
                 const d = rainDrops[i];
-                const y = ((d.y + elapsed * d.speed) % 1.15 - 0.075) * h;
-                const x = ((d.x + elapsed * d.speed * 0.22) % 1.15 - 0.075) * w;
+                const y = (((d.y + elapsed * d.speed) % 1.15) - 0.075) * h;
+                const x = (((d.x + elapsed * d.speed * 0.22) % 1.15) - 0.075) * w;
                 ctx.strokeStyle = `rgba(242, 110, 102, ${(d.alpha * rainFade).toFixed(3)})`;
                 ctx.beginPath();
                 ctx.moveTo(x, y);
@@ -173,65 +179,55 @@ function ChakraSealCanvas({
             }
             ctx.restore();
 
-            // 2. Soft crimson radial aura behind the seal
+            // 2. Soft crimson radial aura centered directly on the moon
             const aura = ctx.createRadialGradient(cx, cy, outerR * 0.08, cx, cy, outerR * 1.45);
-            aura.addColorStop(0, `rgba(228, 25, 28, ${(0.22 * rainFade).toFixed(3)})`);
-            aura.addColorStop(0.45, `rgba(179, 18, 21, ${(0.09 * rainFade).toFixed(3)})`);
+            aura.addColorStop(0, `rgba(228, 25, 28, ${(0.22 * igniteEase).toFixed(3)})`);
+            aura.addColorStop(0.45, `rgba(179, 18, 21, ${(0.09 * igniteEase).toFixed(3)})`);
             aura.addColorStop(1, "rgba(11, 10, 10, 0)");
             ctx.fillStyle = aura;
             ctx.fillRect(0, 0, w, h);
 
-            // Progressive entrance curves
-            const spokeProgress = Math.min(Math.max(elapsed / 0.65, 0), 1);
-            const spokeEase = 1 - Math.pow(1 - spokeProgress, 3);
-            const ring1Progress = Math.min(Math.max((elapsed - 0.08) / 0.55, 0), 1);
-            const ring2Progress = Math.min(Math.max((elapsed - 0.2) / 0.65, 0), 1);
-            const ring3Progress = Math.min(Math.max((elapsed - 0.34) / 0.72, 0), 1);
+            const slowSpin = elapsed * 0.035;
 
-            const slowSpin = elapsed * 0.04;
-
-            // 3. Three concentric crackling chakra circles (inner, middle, outer)
+            // 3. Three full-circle crackling chakra rings matching the 3D seal radii 1:1
             const rings = [
-                { r: outerR * 0.275, prog: ring1Progress, amp: 2.0, segs: 110, dir: 1, seed: 1.1 },
-                { r: outerR * 0.74, prog: ring2Progress, amp: 3.0, segs: 168, dir: -0.65, seed: 3.7 },
-                { r: outerR * 1.0, prog: ring3Progress, amp: 3.6, segs: 204, dir: 0.45, seed: 6.4 },
+                { r: outerR * SEAL_RATIO_INNER, amp: 1.9, segs: 112, dir: 1, seed: 1.1 },
+                { r: outerR * SEAL_RATIO_MID, amp: 2.8, segs: 168, dir: -0.65, seed: 3.7 },
+                { r: outerR, amp: 3.4, segs: 204, dir: 0.45, seed: 6.4 },
             ];
 
             for (const ring of rings) {
-                if (ring.prog <= 0.005) continue;
-                const ease = 1 - Math.pow(1 - ring.prog, 3);
-                const maxAngle = Math.PI * 2 * ease;
-                const steps = Math.max(8, Math.floor(ring.segs * ease));
                 const pts: [number, number][] = [];
                 const rot = slowSpin * ring.dir;
-                for (let i = 0; i <= steps; i++) {
-                    const a = (i / steps) * maxAngle + rot;
-                    const j = chakraJitter(a * 3.5, elapsed * 0.9, ring.seed) * ring.amp;
+                const amp = ring.amp * crackleRamp;
+                for (let i = 0; i < ring.segs; i++) {
+                    const a = (i / ring.segs) * Math.PI * 2 + rot;
+                    const j = chakraJitter(a * 3.5, elapsed * 0.9, ring.seed) * amp;
                     const rr = ring.r + j;
                     pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]);
                 }
-                drawChakraStroke(pts, 4.6, 1.35, 0.92 * ease);
+                drawChakraStroke(pts, 4.4, 1.3, 0.92 * igniteEase, true);
 
-                // Secondary subtle calligraphic wisps clinging to the ring
+                // Subtle organic calligraphic wisps clinging to each ring
                 const wispPts: [number, number][] = [];
-                for (let i = 0; i <= steps; i += 2) {
-                    const a = (i / steps) * maxAngle + rot;
-                    const j = chakraJitter(a * 5.2 + 2.1, -elapsed * 1.1, ring.seed + 5.0) * (ring.amp * 1.75);
+                for (let i = 0; i < ring.segs; i += 2) {
+                    const a = (i / ring.segs) * Math.PI * 2 + rot;
+                    const j = chakraJitter(a * 5.2 + 2.1, -elapsed * 1.1, ring.seed + 5.0) * (amp * 1.7);
                     const rr = ring.r + j;
                     wispPts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]);
                 }
-                drawChakraStroke(wispPts, 2.2, 0.65, 0.36 * ease);
+                drawChakraStroke(wispPts, 2.1, 0.65, 0.36 * igniteEase, true);
             }
 
-            // 4. Eight radial chakra spokes (horizontal axis shoots furthest like Image 1)
-            const innerStart = outerR * 0.26;
+            // 4. Eight full-length radial chakra spokes matching 3D spoke ratios 1:1
+            const innerStart = outerR * SEAL_RATIO_INNER;
             for (let k = 0; k < 8; k++) {
                 const isHorizontal = k === 0 || k === 4;
                 const isVertical = k === 2 || k === 6;
                 const isCardinal = isHorizontal || isVertical;
                 const angle = (k * Math.PI) / 4;
-                const maxLen = outerR * (isHorizontal ? 1.52 : isVertical ? 1.18 : 1.16);
-                const curLen = innerStart + (maxLen - innerStart) * spokeEase;
+                const maxLen =
+                    outerR * (isHorizontal ? SEAL_RATIO_HORIZ : isVertical ? SEAL_RATIO_VERT : SEAL_RATIO_DIAG);
                 const segs = isHorizontal ? 58 : 44;
                 const cosA = Math.cos(angle);
                 const sinA = Math.sin(angle);
@@ -241,13 +237,12 @@ function ChakraSealCanvas({
                 const pts: [number, number][] = [];
                 for (let i = 0; i <= segs; i++) {
                     const t = i / segs;
-                    const dist = innerStart + (curLen - innerStart) * t;
-                    // Taper crackle slightly right at the outer tip
+                    const dist = innerStart + (maxLen - innerStart) * t;
                     const env = Math.sin(Math.min(t * 4, 1) * (Math.PI / 2)) * (1 - Math.pow(t, 4) * 0.5);
-                    const j = chakraJitter(dist * 0.055, elapsed * 1.05, k * 2.17) * 3.1 * env;
+                    const j = chakraJitter(dist * 0.055, elapsed * 1.05, k * 2.17) * 2.9 * crackleRamp * env;
                     pts.push([cx + cosA * dist + perpX * j, cy + sinA * dist + perpY * j]);
                 }
-                drawChakraStroke(pts, isCardinal ? 4.4 : 3.9, isCardinal ? 1.3 : 1.1, 0.9 * spokeEase);
+                drawChakraStroke(pts, isCardinal ? 4.2 : 3.7, isCardinal ? 1.25 : 1.05, 0.9 * igniteEase);
             }
 
             rafId = requestAnimationFrame(draw);
@@ -258,7 +253,7 @@ function ChakraSealCanvas({
             cancelAnimationFrame(rafId);
             window.removeEventListener("resize", resize);
         };
-    }, [active, anchorRef]);
+    }, [active, isMobile]);
 
     return (
         <canvas
@@ -270,53 +265,56 @@ function ChakraSealCanvas({
 }
 
 /**
- * Crisp 2D SVG centerpiece fusing Image 1 (8 glowing radial fuinjutsu seal glyphs)
- * with Image 2 (the incandescent Infinite Tsukuyomi Rinne Sharingan Moon at center).
+ * Crisp 2D SVG centerpiece pinned to the exact `(cx, cy, outerR)` screen coordinates
+ * of the settled 3D zenith moon & seal so there is zero position or scale jump.
  */
-function TsukuyomiSealArtwork({ anchorRef }: { anchorRef: RefObject<HTMLDivElement | null> }) {
-    // 3 rings of 3 tomoe each (inner: r=28.5, mid: r=56.5, outer: r=84.5 on moon radius 100)
+function TsukuyomiSealArtwork({ layout }: { layout: SealScreenLayout }) {
     const tomoeSpecs = [
         // Inner ring (top, bottom-left, bottom-right)
-        { r: 29, a: -Math.PI / 2, s: 5.8 },
-        { r: 29, a: -Math.PI / 2 + (2 * Math.PI) / 3, s: 5.8 },
-        { r: 29, a: -Math.PI / 2 + (4 * Math.PI) / 3, s: 5.8 },
+        { r: 27.5, a: -Math.PI / 2, s: 5.5 },
+        { r: 27.5, a: -Math.PI / 2 + (2 * Math.PI) / 3, s: 5.5 },
+        { r: 27.5, a: -Math.PI / 2 + (4 * Math.PI) / 3, s: 5.5 },
         // Middle ring (staggered by 60 deg)
-        { r: 57, a: -Math.PI / 2 + Math.PI / 3, s: 6.9 },
-        { r: 57, a: -Math.PI / 2 + Math.PI, s: 6.9 },
-        { r: 57, a: -Math.PI / 2 + (5 * Math.PI) / 3, s: 6.9 },
+        { r: 52.5, a: -Math.PI / 2 + Math.PI / 3, s: 6.4 },
+        { r: 52.5, a: -Math.PI / 2 + Math.PI, s: 6.4 },
+        { r: 52.5, a: -Math.PI / 2 + (5 * Math.PI) / 3, s: 6.4 },
         // Outer ring (aligned with inner)
-        { r: 84, a: -Math.PI / 2, s: 7.8 },
-        { r: 84, a: -Math.PI / 2 + (2 * Math.PI) / 3, s: 7.8 },
-        { r: 84, a: -Math.PI / 2 + (4 * Math.PI) / 3, s: 7.8 },
+        { r: 77.5, a: -Math.PI / 2, s: 7.1 },
+        { r: 77.5, a: -Math.PI / 2 + (2 * Math.PI) / 3, s: 7.1 },
+        { r: 77.5, a: -Math.PI / 2 + (4 * Math.PI) / 3, s: 7.1 },
     ];
+
+    const moonScale = SVG_MOON_R / 100;
 
     return (
         <div
-            ref={anchorRef}
-            className="relative flex items-center justify-center pointer-events-none select-none"
+            className="fixed z-10 pointer-events-none select-none"
             style={{
-                width: "min(68vw, 48vh, 430px)",
-                height: "min(68vw, 48vh, 430px)",
+                left: `${layout.cx}px`,
+                top: `${layout.cy}px`,
+                width: `${layout.outerR * 2}px`,
+                height: `${layout.outerR * 2}px`,
+                transform: "translate(-50%, -50%)",
             }}
         >
             <svg
-                viewBox="-240 -240 480 480"
+                viewBox={`-${SVG_OUTER_R} -${SVG_OUTER_R} ${SVG_OUTER_R * 2} ${SVG_OUTER_R * 2}`}
                 className="w-full h-full overflow-visible"
                 aria-hidden="true"
             >
                 <defs>
-                    {/* Incandescent Infinite Tsukuyomi lunar gradient (Image 2) */}
+                    {/* Incandescent Infinite Tsukuyomi lunar gradient matching the 3D shader */}
                     <radialGradient id="tsuk-moon-glow" cx="48%" cy="46%" r="54%">
-                        <stop offset="0%" stopColor="#FFF0D8" />
-                        <stop offset="28%" stopColor="#FF9E6E" />
-                        <stop offset="62%" stopColor="#F02E24" />
-                        <stop offset="88%" stopColor="#BD0F14" />
-                        <stop offset="100%" stopColor="#E6251F" />
+                        <stop offset="0%" stopColor="#FFE6C4" />
+                        <stop offset="30%" stopColor="#F56642" />
+                        <stop offset="65%" stopColor="#D61E19" />
+                        <stop offset="90%" stopColor="#9E0B10" />
+                        <stop offset="100%" stopColor="#D91F1A" />
                     </radialGradient>
 
                     <radialGradient id="tsuk-moon-aura" cx="50%" cy="50%" r="50%">
-                        <stop offset="45%" stopColor="#FF3B30" stopOpacity="0.52" />
-                        <stop offset="78%" stopColor="#E4191C" stopOpacity="0.16" />
+                        <stop offset="45%" stopColor="#FF3B30" stopOpacity="0.48" />
+                        <stop offset="78%" stopColor="#E4191C" stopOpacity="0.14" />
                         <stop offset="100%" stopColor="#E4191C" stopOpacity="0" />
                     </radialGradient>
 
@@ -329,7 +327,7 @@ function TsukuyomiSealArtwork({ anchorRef }: { anchorRef: RefObject<HTMLDivEleme
                     </filter>
 
                     <clipPath id="tsuk-moon-clip">
-                        <circle cx="0" cy="0" r="56" />
+                        <circle cx="0" cy="0" r={SVG_MOON_R} />
                     </clipPath>
                 </defs>
 
@@ -338,25 +336,23 @@ function TsukuyomiSealArtwork({ anchorRef }: { anchorRef: RefObject<HTMLDivEleme
                     {SEAL_GLYPHS.map((d, idx) => {
                         const angleDeg = idx * 45 + 22.5;
                         const rad = (angleDeg * Math.PI) / 180;
-                        const dist = 122;
-                        const x = Math.cos(rad) * dist;
-                        const y = Math.sin(rad) * dist;
+                        const x = Math.cos(rad) * SVG_GLYPH_DIST;
+                        const y = Math.sin(rad) * SVG_GLYPH_DIST;
                         return (
                             <g
                                 key={idx}
                                 transform={`translate(${x.toFixed(2)}, ${y.toFixed(2)}) rotate(${(angleDeg + 90).toFixed(2)})`}
                             >
                                 <motion.g
-                                    initial={{ opacity: 0, scale: 0.72 }}
+                                    initial={{ opacity: 0, scale: 0.78 }}
                                     animate={{ opacity: 1, scale: 1 }}
                                     transition={{
-                                        duration: 0.65,
-                                        delay: 0.42 + idx * 0.065,
+                                        duration: 0.58,
+                                        delay: 0.25 + idx * 0.06,
                                         ease: [0.16, 1, 0.3, 1],
                                     }}
                                     style={{ transformOrigin: "0px 0px" }}
                                 >
-                                    {/* Crimson halo stroke */}
                                     <path
                                         d={d}
                                         fill="none"
@@ -366,7 +362,6 @@ function TsukuyomiSealArtwork({ anchorRef }: { anchorRef: RefObject<HTMLDivEleme
                                         strokeLinejoin="round"
                                         opacity="0.72"
                                     />
-                                    {/* Hot salmon-white chakra core */}
                                     <path
                                         d={d}
                                         fill="none"
@@ -381,46 +376,40 @@ function TsukuyomiSealArtwork({ anchorRef }: { anchorRef: RefObject<HTMLDivEleme
                     })}
                 </g>
 
-                {/* Central Infinite Tsukuyomi Moon locked inside the seal's core circle */}
+                {/* Central Infinite Tsukuyomi Moon cross-fading in place at 1:1 scale over the 3D moon */}
                 <motion.g
-                    initial={{ opacity: 0, scale: 0.84 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
-                    style={{ transformOrigin: "0px 0px" }}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
                 >
-                    {/* Crimson lunar eclipse halo */}
-                    <circle cx="0" cy="0" r="82" fill="url(#tsuk-moon-aura)" />
-
-                    {/* Glowing lunar disc */}
-                    <circle cx="0" cy="0" r="56" fill="url(#tsuk-moon-glow)" />
+                    <circle cx="0" cy="0" r={SVG_MOON_R * 1.48} fill="url(#tsuk-moon-aura)" />
+                    <circle cx="0" cy="0" r={SVG_MOON_R} fill="url(#tsuk-moon-glow)" />
 
                     {/* Subtle mottled crater texture shadows */}
                     <g clipPath="url(#tsuk-moon-clip)" opacity="0.28">
-                        <ellipse cx="-24" cy="-18" rx="22" ry="15" fill="#7A060B" />
-                        <ellipse cx="26" cy="20" rx="24" ry="16" fill="#7A060B" />
-                        <ellipse cx="-18" cy="26" rx="18" ry="12" fill="#8C090E" />
-                        <ellipse cx="22" cy="-24" rx="15" ry="11" fill="#8C090E" />
+                        <ellipse cx={-SVG_MOON_R * 0.42} cy={-SVG_MOON_R * 0.32} rx={SVG_MOON_R * 0.38} ry={SVG_MOON_R * 0.26} fill="#6E0509" />
+                        <ellipse cx={SVG_MOON_R * 0.45} cy={SVG_MOON_R * 0.35} rx={SVG_MOON_R * 0.42} ry={SVG_MOON_R * 0.28} fill="#6E0509" />
+                        <ellipse cx={-SVG_MOON_R * 0.32} cy={SVG_MOON_R * 0.45} rx={SVG_MOON_R * 0.32} ry={SVG_MOON_R * 0.22} fill="#80080C" />
+                        <ellipse cx={SVG_MOON_R * 0.38} cy={-SVG_MOON_R * 0.42} rx={SVG_MOON_R * 0.26} ry={SVG_MOON_R * 0.2} fill="#80080C" />
                     </g>
 
-                    {/* Rinne Sharingan rings & 9 revolving tomoe */}
-                    <g clipPath="url(#tsuk-moon-clip)" transform="scale(0.56)">
+                    {/* Rinne Sharingan rings & 9 revolving tomoe matching 3D ring proportions */}
+                    <g clipPath="url(#tsuk-moon-clip)" transform={`scale(${moonScale.toFixed(4)})`}>
                         <motion.g
                             animate={{ rotate: 360 }}
                             transition={{ duration: 54, repeat: Infinity, ease: "linear" }}
                             style={{ transformOrigin: "0px 0px" }}
                         >
-                            {/* 3 concentric dark crimson-obsidian rings */}
-                            <circle cx="0" cy="0" r="29" fill="none" stroke="#240407" strokeWidth="2.6" />
-                            <circle cx="0" cy="0" r="57" fill="none" stroke="#240407" strokeWidth="2.9" />
-                            <circle cx="0" cy="0" r="84" fill="none" stroke="#240407" strokeWidth="3.2" />
+                            <circle cx="0" cy="0" r="27.5" fill="none" stroke="#1E0306" strokeWidth="2.9" />
+                            <circle cx="0" cy="0" r="52.5" fill="none" stroke="#1E0306" strokeWidth="3.2" />
+                            <circle cx="0" cy="0" r="77.5" fill="none" stroke="#1E0306" strokeWidth="3.5" />
 
-                            {/* 9 tomoe */}
                             {tomoeSpecs.map((t, i) => (
                                 <path
                                     key={i}
                                     d={TOMOE_LOCAL_PATH}
-                                    fill="#240407"
-                                    transform={buildTomoePath(
+                                    fill="#1E0306"
+                                    transform={buildTomoeTransform(
                                         Math.cos(t.a) * t.r,
                                         Math.sin(t.a) * t.r,
                                         t.a,
@@ -431,17 +420,17 @@ function TsukuyomiSealArtwork({ anchorRef }: { anchorRef: RefObject<HTMLDivEleme
                         </motion.g>
 
                         {/* Solid dark central pupil */}
-                        <circle cx="0" cy="0" r="11" fill="#200306" />
+                        <circle cx="0" cy="0" r="10.8" fill="#180205" />
                     </g>
 
                     {/* Razor crimson outer lunar rim */}
                     <circle
                         cx="0"
                         cy="0"
-                        r="56"
+                        r={SVG_MOON_R}
                         fill="none"
-                        stroke="#FF6357"
-                        strokeWidth="1.4"
+                        stroke="#FF564A"
+                        strokeWidth="1.25"
                         opacity="0.72"
                     />
                 </motion.g>
@@ -455,7 +444,13 @@ export default function TsukuyomiOverlay() {
     const tsukuyomiClicks = useAppStore((state) => state.tsukuyomiClicks);
     const isOnboardingComplete = useAppStore((state) => state.isOnboardingComplete);
     const wakeFromTsukuyomi = useAppStore((state) => state.wakeFromTsukuyomi);
-    const sealAnchorRef = useRef<HTMLDivElement>(null);
+    const isMobile = useIsMobile();
+
+    const [layout, setLayout] = useState<SealScreenLayout>(() =>
+        typeof window !== "undefined"
+            ? computeSealScreenLayout(window.innerWidth, window.innerHeight, window.innerWidth < 768)
+            : computeSealScreenLayout(1280, 720, false),
+    );
 
     const isActive = tsukuyomiPhase !== "idle";
     const isSeal = tsukuyomiPhase === "seal";
@@ -465,6 +460,16 @@ export default function TsukuyomiOverlay() {
         tsukuyomiPhase === "idle" &&
         tsukuyomiClicks > 0 &&
         tsukuyomiClicks < TSUKUYOMI_CLICK_TARGET;
+
+    // Keep 2D seal geometry locked in sync with viewport resize and CameraController
+    useEffect(() => {
+        const update = () => {
+            setLayout(computeSealScreenLayout(window.innerWidth, window.innerHeight, isMobile));
+        };
+        update();
+        window.addEventListener("resize", update);
+        return () => window.removeEventListener("resize", update);
+    }, [isMobile]);
 
     // Escape key wakes cleanly from any active Infinite Tsukuyomi phase
     useEffect(() => {
@@ -563,7 +568,7 @@ export default function TsukuyomiOverlay() {
                 )}
             </AnimatePresence>
 
-            {/* Stage 3: 2D Soul-Body Separation Seal Takeover */}
+            {/* Stage 3: 2D Soul-Body Separation Seal Takeover (pixel-locked to 3D zenith) */}
             <AnimatePresence>
                 {isSeal && (
                     <motion.section
@@ -571,77 +576,90 @@ export default function TsukuyomiOverlay() {
                         role="dialog"
                         aria-modal="true"
                         aria-label="Infinite Tsukuyomi"
-                        initial={{ opacity: 0 }}
+                        initial={{ opacity: 1 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        transition={{ duration: 0.72, ease: [0.16, 1, 0.3, 1] }}
-                        className="fixed inset-0 z-50 pointer-events-auto flex flex-col items-center justify-between overflow-hidden px-5 py-6 sm:py-8 safe-area-top safe-area-bottom"
-                        style={{
-                            background:
-                                "radial-gradient(ellipse 74% 68% at 50% 43%, rgba(28, 8, 9, 0.74) 0%, rgba(11, 9, 10, 0.90) 58%, rgba(7, 6, 7, 0.96) 100%)",
-                        }}
+                        transition={{ duration: 0.48, ease: [0.16, 1, 0.3, 1] }}
+                        className="fixed inset-0 z-50 pointer-events-auto overflow-hidden"
                     >
-                        {/* Live procedural crackling crimson seal & slanted atmospheric rain */}
-                        <ChakraSealCanvas active={isSeal} anchorRef={sealAnchorRef} />
-
-                        {/* Quiet Kanji Seal Header */}
+                        {/* Deep obsidian veil dissolving the 3D background cleanly behind the 2D seal */}
                         <motion.div
-                            initial={{ opacity: 0, y: -8 }}
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            transition={{ duration: 0.68, ease: [0.16, 1, 0.3, 1] }}
+                            aria-hidden="true"
+                            className="fixed inset-0 pointer-events-none"
+                            style={{
+                                background: `radial-gradient(ellipse 72% 66% at 50% ${(layout.anchorV * 100).toFixed(1)}%, rgba(20, 7, 8, 0.90) 0%, rgba(10, 8, 9, 0.95) 55%, rgba(6, 5, 6, 0.98) 100%)`,
+                            }}
+                        />
+
+                        {/* Live procedural crackling crimson seal & slanted atmospheric rain */}
+                        <ChakraSealCanvas active={isSeal} isMobile={isMobile} />
+
+                        {/* Quiet Kanji Seal Header pinned above the top vertical spoke */}
+                        <motion.div
+                            initial={{ opacity: 0, y: -6 }}
                             animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.85, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                            className="relative z-10 flex items-center gap-3 text-vermilion-ink/85"
+                            transition={{ duration: 0.75, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                            className="fixed inset-x-0 top-3.5 sm:top-5 z-20 flex justify-center safe-area-top pointer-events-none"
                         >
-                            <span className="h-px w-6 bg-vermilion-ink/35" aria-hidden="true" />
-                            <span className="font-mono text-[11px] sm:text-xs tracking-[0.34em] pl-[0.34em]">
-                                暁 · 無限月読
-                            </span>
-                            <span className="h-px w-6 bg-vermilion-ink/35" aria-hidden="true" />
+                            <div className="flex items-center gap-3 text-vermilion-ink/85">
+                                <span className="h-px w-6 bg-vermilion-ink/35" aria-hidden="true" />
+                                <span className="font-mono text-[11px] sm:text-xs tracking-[0.34em] pl-[0.34em]">
+                                    暁 · 無限月読
+                                </span>
+                                <span className="h-px w-6 bg-vermilion-ink/35" aria-hidden="true" />
+                            </div>
                         </motion.div>
 
-                        {/* Centerpiece: 8 calligraphic glyphs + Infinite Tsukuyomi Rinne Sharingan Moon */}
-                        <div className="relative z-10 flex items-center justify-center flex-1 w-full">
-                            <TsukuyomiSealArtwork anchorRef={sealAnchorRef} />
-                        </div>
+                        {/* Centerpiece: 8 calligraphic glyphs + Infinite Tsukuyomi Moon locked at exact (cx, cy, outerR) */}
+                        <TsukuyomiSealArtwork layout={layout} />
 
-                        {/* Purely cryptic, poetic lines + quiet Wake control */}
-                        <div className="relative z-10 w-full max-w-xl text-center flex flex-col items-center pb-1 sm:pb-2">
-                            <div className="space-y-2 sm:space-y-2.5">
-                                {POETIC_LINES.map((line, idx) => (
-                                    <motion.p
-                                        key={idx}
-                                        initial={{ opacity: 0, y: 8 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        transition={{
-                                            duration: 0.85,
-                                            delay: 0.95 + idx * 0.42,
-                                            ease: [0.16, 1, 0.3, 1],
-                                        }}
-                                        className={
-                                            idx === POETIC_LINES.length - 1
-                                                ? "font-display text-sm sm:text-base md:text-[17px] font-medium tracking-[-0.01em] text-chalk"
-                                                : "text-xs sm:text-sm md:text-[15px] leading-relaxed text-chalk-muted/90"
-                                        }
-                                    >
-                                        {line}
-                                    </motion.p>
-                                ))}
-                            </div>
+                        {/* Purely cryptic, poetic lines + quiet Wake control positioned cleanly below the seal */}
+                        <div
+                            className="fixed inset-x-0 bottom-0 z-20 flex flex-col items-center justify-center px-5 pb-4 sm:pb-6 safe-area-bottom"
+                            style={{ top: `${layout.copyTop}px` }}
+                        >
+                            <div className="w-full max-w-xl text-center flex flex-col items-center">
+                                <div className="space-y-1.5 sm:space-y-2.5">
+                                    {POETIC_LINES.map((line, idx) => (
+                                        <motion.p
+                                            key={idx}
+                                            initial={{ opacity: 0, y: 8 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            transition={{
+                                                duration: 0.8,
+                                                delay: 0.65 + idx * 0.38,
+                                                ease: [0.16, 1, 0.3, 1],
+                                            }}
+                                            className={
+                                                idx === POETIC_LINES.length - 1
+                                                    ? "font-display text-sm sm:text-base md:text-[17px] font-medium tracking-[-0.01em] text-chalk"
+                                                    : "text-xs sm:text-sm md:text-[15px] leading-relaxed text-chalk-muted/90"
+                                            }
+                                        >
+                                            {line}
+                                        </motion.p>
+                                    ))}
+                                </div>
 
-                            <motion.div
-                                initial={{ opacity: 0, y: 6 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ duration: 0.65, delay: 2.15, ease: [0.16, 1, 0.3, 1] }}
-                                className="mt-5 sm:mt-6"
-                            >
-                                <button
-                                    type="button"
-                                    onClick={wakeFromTsukuyomi}
-                                    className="rm-cta rm-cta-secondary px-5 py-2.5 text-xs tracking-[0.06em]"
+                                <motion.div
+                                    initial={{ opacity: 0, y: 6 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ duration: 0.65, delay: 1.85, ease: [0.16, 1, 0.3, 1] }}
+                                    className="mt-4 sm:mt-5"
                                 >
-                                    <span className="rm-cta-curtain" aria-hidden="true" />
-                                    <span className="rm-cta-content">Wake from the dream</span>
-                                </button>
-                            </motion.div>
+                                    <button
+                                        type="button"
+                                        onClick={wakeFromTsukuyomi}
+                                        className="rm-cta rm-cta-secondary px-5 py-2.5 text-xs tracking-[0.06em]"
+                                    >
+                                        <span className="rm-cta-curtain" aria-hidden="true" />
+                                        <span className="rm-cta-content">Wake from the dream</span>
+                                    </button>
+                                </motion.div>
+                            </div>
                         </div>
                     </motion.section>
                 )}

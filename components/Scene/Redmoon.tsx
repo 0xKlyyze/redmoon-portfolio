@@ -8,6 +8,7 @@ import { damp, damp3 } from "maath/easing";
 import { useAppStore } from "@/store/useAppStore";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { createMoonMaterials, MOON_RADIUS } from "./lib/moonMaterial";
+import { SEAL_MOON_SCALE } from "./lib/tsukuyomiLayout";
 import Embers from "./Embers";
 import OrbitTrail from "./OrbitTrail";
 
@@ -231,11 +232,14 @@ export default function Redmoon() {
         }
 
         if (groupRef.current) {
-            const targetScale = activeTsukuyomi
-                ? 1.08 + absorbPulse * 0.08
-                : hovered
-                  ? 1.05
-                  : 1 + clicks * 0.012;
+            const targetScale =
+                phase === "aligning" || phase === "seal"
+                    ? SEAL_MOON_SCALE
+                    : activeTsukuyomi
+                      ? 1.08 + absorbPulse * 0.08
+                      : hovered
+                        ? 1.05
+                        : 1 + clicks * 0.012;
             damp3(groupRef.current.scale, targetScale, 0.16, dt);
         }
     });
@@ -260,7 +264,8 @@ export default function Redmoon() {
             {/* The moon is the system's sun: warm crimson bounce without crushing non-red rock hues. */}
             <pointLight ref={lightRef} color="#ff6a4f" intensity={LIGHT_INTENSITY} decay={2} />
 
-            <Float speed={isTsukuyomi ? 0.5 : 1.5} rotationIntensity={isTsukuyomi ? 0.02 : 0.1} floatIntensity={isTsukuyomi ? 0.06 : 0.3}>
+            {/* Keep speed non-zero while zeroing floatIntensity so drei resets Float position cleanly to (0,0,0) */}
+            <Float speed={1.5} rotationIntensity={isTsukuyomi ? 0 : 0.1} floatIntensity={isTsukuyomi ? 0 : 0.3}>
                 <mesh ref={coreRef} material={moon.surface}>
                     <sphereGeometry args={[MOON_RADIUS, 96, 64]} />
                 </mesh>

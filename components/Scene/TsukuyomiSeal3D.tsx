@@ -5,6 +5,14 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { damp } from "maath/easing";
 import { useAppStore } from "@/store/useAppStore";
+import {
+    SEAL_INNER_RADIUS,
+    SEAL_MID_RADIUS,
+    SEAL_OUTER_RADIUS,
+    SEAL_SPOKE_DIAG,
+    SEAL_SPOKE_HORIZ,
+    SEAL_SPOKE_VERT,
+} from "./lib/tsukuyomiLayout";
 
 const SEAL_VERTEX = /* glsl */ `
 varying vec2 vPos;
@@ -52,10 +60,10 @@ void main() {
     float r = length(vPos);
     float angle = atan(vPos.y, vPos.x);
 
-    // Three concentric seal circles in world units around the 2.5u Redmoon
-    float rInner = 3.55;
-    float rMid = 9.4;
-    float rOuter = 14.8;
+    // Three concentric seal circles matching tsukuyomiLayout.ts identically
+    float rInner = ${SEAL_INNER_RADIUS.toFixed(2)};
+    float rMid = ${SEAL_MID_RADIUS.toFixed(2)};
+    float rOuter = ${SEAL_OUTER_RADIUS.toFixed(2)};
 
     float j1 = crackle(angle * 4.0, uTime) * 0.22;
     float j2 = crackle(angle * 9.0 + 3.1, uTime * 1.15) * 0.34;
@@ -81,11 +89,11 @@ void main() {
     // Distance perpendicular to the nearest spoke ray
     float perp = abs(sin(dAng)) * r;
 
-    // Horizontal spokes (0, +-PI) extend furthest like Image 1; vertical (+-PI/2) stay unclipped in zenith view
+    // Horizontal spokes (0, +-PI) extend furthest like Image 1; ratios match 2D seal 1:1
     float absIdx = abs(spokeIdx);
     float isHorizontal = step(absIdx, 0.5) + step(3.5, absIdx);
     float isVertical = step(1.5, absIdx) * step(absIdx, 2.5);
-    float maxSpokeR = isHorizontal > 0.5 ? 23.2 : (isVertical > 0.5 ? 17.6 : 16.8);
+    float maxSpokeR = isHorizontal > 0.5 ? ${SEAL_SPOKE_HORIZ.toFixed(2)} : (isVertical > 0.5 ? ${SEAL_SPOKE_VERT.toFixed(2)} : ${SEAL_SPOKE_DIAG.toFixed(2)});
     float spokeReach = mix(rInner, maxSpokeR, smoothstep(0.12, 0.95, uProgress));
 
     float spokeJitter = crackle(r * 0.48 + spokeIdx * 5.3, uTime * 1.2) * 0.28;
@@ -154,13 +162,13 @@ export default function TsukuyomiSeal3D() {
             phase === "aligning"
                 ? 1
                 : phase === "seal"
-                  ? 0.35
+                  ? 0
                   : phase === "awakening"
-                    ? 0.28
+                    ? 0.22
                     : 0;
 
-        damp(progressRef, "current", targetProgress, phase === "aligning" ? 0.55 : 0.35, dt);
-        damp(fadeRef, "current", targetFade, phase === "waking" ? 0.22 : 0.4, dt);
+        damp(progressRef, "current", targetProgress, phase === "aligning" ? 0.5 : 0.35, dt);
+        damp(fadeRef, "current", targetFade, phase === "seal" ? 0.22 : phase === "waking" ? 0.22 : 0.38, dt);
 
         material.uniforms.uTime.value = state.clock.elapsedTime;
         material.uniforms.uProgress.value = progressRef.current;
