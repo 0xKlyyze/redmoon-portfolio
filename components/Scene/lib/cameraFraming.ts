@@ -107,9 +107,9 @@ export function resolveAzimuthDelta(
 }
 
 /**
- * Computes the desired focused camera position outside an asteroid along its radial vector from
- * Redmoon, elevated slightly above the ecliptic plane so Redmoon and orbital trails compose
- * cleanly in the background.
+ * Computes the desired focused camera position outside an asteroid along its 3D radial vector
+ * from Redmoon, elevated slightly along the orthogonal upward axis so Redmoon and orbital trails
+ * compose cleanly in the background on both flat desktop orbits (`y = 0`) and tilted portrait orbits.
  */
 export function computeFocusCameraPosition(
     asteroidPos: THREE.Vector3,
@@ -117,17 +117,39 @@ export function computeFocusCameraPosition(
     elevationAngle: number,
     out: THREE.Vector3,
 ): THREE.Vector3 {
-    const radialLenSq = asteroidPos.x * asteroidPos.x + asteroidPos.z * asteroidPos.z;
-    const radialX = radialLenSq > 1e-6 ? asteroidPos.x / Math.sqrt(radialLenSq) : 0;
-    const radialZ = radialLenSq > 1e-6 ? asteroidPos.z / Math.sqrt(radialLenSq) : 1;
+    const radialLenSq =
+        asteroidPos.x * asteroidPos.x +
+        asteroidPos.y * asteroidPos.y +
+        asteroidPos.z * asteroidPos.z;
+    const radialLen = Math.sqrt(radialLenSq);
 
-    const horizontalOffset = zoomDistance * Math.cos(elevationAngle);
-    const verticalOffset = zoomDistance * Math.sin(elevationAngle);
+    const radialX = radialLen > 1e-6 ? asteroidPos.x / radialLen : 0;
+    const radialY = radialLen > 1e-6 ? asteroidPos.y / radialLen : 0;
+    const radialZ = radialLen > 1e-6 ? asteroidPos.z / radialLen : 1;
+
+    // Project world-up (0, 1, 0) orthogonal to the radial vector so desktop (y = 0) yields
+    // exact (0, 1, 0) while tilted orbits preserve exact zoomDistance and keep Redmoon behind.
+    let upX = -radialX * radialY;
+    let upY = 1 - radialY * radialY;
+    let upZ = -radialZ * radialY;
+    const upLen = Math.hypot(upX, upY, upZ);
+    if (upLen > 1e-4) {
+        upX /= upLen;
+        upY /= upLen;
+        upZ /= upLen;
+    } else {
+        upX = 0;
+        upY = 0;
+        upZ = 1;
+    }
+
+    const radialOffset = zoomDistance * Math.cos(elevationAngle);
+    const elevationOffset = zoomDistance * Math.sin(elevationAngle);
 
     return out.set(
-        asteroidPos.x + radialX * horizontalOffset,
-        asteroidPos.y + verticalOffset,
-        asteroidPos.z + radialZ * horizontalOffset,
+        asteroidPos.x + radialX * radialOffset + upX * elevationOffset,
+        asteroidPos.y + radialY * radialOffset + upY * elevationOffset,
+        asteroidPos.z + radialZ * radialOffset + upZ * elevationOffset,
     );
 }
 
