@@ -116,6 +116,13 @@ export async function POST(request: NextRequest) {
             projectData.screenshots = media.screenshots;
         }
 
+        if (media.hasFeatures && projectData.metadata && typeof projectData.metadata === 'object') {
+            projectData.metadata = {
+                ...(projectData.metadata as Record<string, unknown>),
+                features: media.features,
+            };
+        }
+
         // Remove id if present (Firestore will generate one)
         delete projectData.id;
 

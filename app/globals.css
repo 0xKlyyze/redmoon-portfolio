@@ -298,7 +298,6 @@ html[data-experience="3d"] #experience-cover {
     z-index: 0;
   }
 
-  .rm-cta:hover .rm-cta-curtain,
   .rm-cta:focus-visible .rm-cta-curtain {
     border-radius: 0;
     transform: translate3d(0, 0, 0) scale(1.06);
@@ -322,7 +321,6 @@ html[data-experience="3d"] #experience-cover {
     transition: transform 280ms var(--rm-ease-eclipse);
   }
 
-  .rm-cta:hover .rm-cta-arrow,
   .rm-cta:focus-visible .rm-cta-arrow {
     transform: translate3d(3px, 0, 0);
   }
@@ -338,7 +336,6 @@ html[data-experience="3d"] #experience-cover {
     background-color: var(--rm-chalk);
   }
 
-  .rm-cta-primary:hover,
   .rm-cta-primary:focus-visible {
     color: var(--rm-obsidian);
     border-color: var(--rm-chalk);
@@ -355,7 +352,6 @@ html[data-experience="3d"] #experience-cover {
     background-color: var(--rm-chalk);
   }
 
-  .rm-cta-secondary:hover,
   .rm-cta-secondary:focus-visible {
     color: var(--rm-obsidian);
     border-color: var(--rm-chalk);
@@ -372,10 +368,28 @@ html[data-experience="3d"] #experience-cover {
     background-color: var(--rm-chalk);
   }
 
-  .rm-cta-product:hover,
   .rm-cta-product:focus-visible {
     color: var(--rm-obsidian);
     border-color: var(--rm-chalk);
+  }
+
+  /* Guard Eclipse Wipe hover inversion to fine hover-capable pointers so mobile taps never leave CTAs stuck inverted */
+  @media (hover: hover) and (pointer: fine) {
+    .rm-cta:hover .rm-cta-curtain {
+      border-radius: 0;
+      transform: translate3d(0, 0, 0) scale(1.06);
+    }
+
+    .rm-cta:hover .rm-cta-arrow {
+      transform: translate3d(3px, 0, 0);
+    }
+
+    .rm-cta-primary:hover,
+    .rm-cta-secondary:hover,
+    .rm-cta-product:hover {
+      color: var(--rm-obsidian);
+      border-color: var(--rm-chalk);
+    }
   }
 
   /* ============================================================

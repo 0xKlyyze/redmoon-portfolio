@@ -12,6 +12,13 @@ export interface ProductGalleryImage {
     caption?: string;
 }
 
+export interface ProductFeature {
+    name: string;
+    description: string;
+    icon: string; // lucide icon name
+    images?: ProductGalleryImage[]; // optional 1 or multiple screenshots tied to this feature
+}
+
 // Core Data Schema based on Project Overview
 export interface AsteroidData {
     id: string;
@@ -49,11 +56,7 @@ export interface AsteroidData {
         techStack: string[];
         description: string; // Short description for HUD
         longDescription?: string; // Full markdown description for landing page
-        features?: {
-            name: string;
-            description: string;
-            icon: string; // lucide icon name
-        }[]; // Key features list
+        features?: ProductFeature[]; // Key features list (with optional per-feature screenshots)
         links: {
             // Main Actions
             liveUrl?: string;

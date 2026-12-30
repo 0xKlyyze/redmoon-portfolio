@@ -27,7 +27,8 @@ export function contrastInkForHex(hex: string): "#0B0A0A" | "#FFFFFF" {
 export interface FolioPlateProps {
   children: ReactNode;
   chamfer?: "sm" | "md" | "lg";
-  surface?: "umbra" | "penumbra" | "scrim";
+  surface?: "umbra" | "penumbra" | "scrim" | "elevated";
+  borderStrength?: "default" | "strong";
   interactive?: boolean;
   accentBorder?: string;
   className?: string;
@@ -43,6 +44,7 @@ export function FolioPlate({
   children,
   chamfer = "md",
   surface = "umbra",
+  borderStrength = "default",
   interactive = false,
   accentBorder,
   className = "",
@@ -61,16 +63,21 @@ export function FolioPlate({
   const surfaceClass =
     surface === "penumbra"
       ? "bg-penumbra"
-      : surface === "scrim"
-        ? "bg-[#121010]/[0.96] md:bg-[#0F0D0D]/[0.92] md:backdrop-blur-glass-heavy"
-        : "bg-umbra";
+      : surface === "elevated"
+        ? "bg-[#1C1919]/[0.94] backdrop-blur-md shadow-[inset_0_1px_0_rgba(245,242,236,0.10)]"
+        : surface === "scrim"
+          ? "bg-[#121010]/[0.96] md:bg-[#0F0D0D]/[0.92] md:backdrop-blur-glass-heavy"
+          : "bg-umbra";
+
+  const borderClass =
+    borderStrength === "strong" ? "bg-[var(--rm-rule-strong)]" : "bg-[var(--rm-rule)]";
 
   return (
     <Tag
       className={`min-w-0 max-w-full ${
         interactive
           ? "rm-action-card rm-action-card-surface"
-          : "p-[1px] bg-[var(--rm-rule)] transition-colors duration-300 ease-eclipse"
+          : `p-[1px] ${borderClass} transition-colors duration-300 ease-eclipse`
       } ${outerClip} ${className}`}
       style={accentBorder ? { backgroundColor: accentBorder } : undefined}
     >

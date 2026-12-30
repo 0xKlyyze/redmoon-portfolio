@@ -15,6 +15,10 @@ import {
 } from "lucide-react";
 import type { ProductGalleryImage, ProductHeroVideo } from "@/types";
 
+export interface HudLightboxImage extends ProductGalleryImage {
+    featureName?: string;
+}
+
 export type HudLightboxState =
     | { kind: "image"; index: number }
     | { kind: "video" }
@@ -167,7 +171,7 @@ export function HudHeroVideo({
                     )}
                 </button>
 
-                {/* Quiet controls: hover-only Play/Pause + Expand on desktop; single discreet Expand on touch (tap video toggles playback) */}
+                {/* Quiet controls: hover-only Play/Pause + Expand on desktop; single discreet Expand on touch */}
                 <div className="absolute right-2 bottom-2.5 z-20 flex items-center gap-1.5 opacity-75 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity duration-200">
                     <button
                         type="button"
@@ -259,6 +263,219 @@ function GallerySlideImage({ image, fallbackAlt, priority }: GallerySlideImagePr
     );
 }
 
+interface HudFeatureMediaProps {
+    images: ProductGalleryImage[];
+    featureName: string;
+    productName: string;
+    onOpenLightbox: (localIndex: number) => void;
+}
+
+/**
+ * Inline visual slot attached directly to a single Capability/Feature.
+ * - 1 image: renders a single crisp 16:10 plate with zero carousel chrome.
+ * - 2+ images: renders a swipeable Embla carousel with a compact hairline
+ *   index rail + inline mono counter & prev/next controls directly beneath.
+ */
+export function HudFeatureMedia({
+    images,
+    featureName,
+    productName,
+    onOpenLightbox,
+}: HudFeatureMediaProps) {
+    const [emblaRef, emblaApi] = useEmblaCarousel({
+        loop: images.length > 1,
+        align: "start",
+        dragFree: false,
+    });
+    const [selectedIndex, setSelectedIndex] = useState(0);
+    const pointerStartXRef = useRef<number | null>(null);
+    const didDragRef = useRef(false);
+
+    const imageSignature = images.map((img) => img.url).join("|");
+
+    useEffect(() => {
+        setSelectedIndex(0);
+        if (emblaApi) {
+            emblaApi.reInit();
+            emblaApi.scrollTo(0, true);
+        }
+    }, [emblaApi, imageSignature]);
+
+    useEffect(() => {
+        if (!emblaApi) return;
+        const onSelect = () => {
+            setSelectedIndex(emblaApi.selectedScrollSnap());
+        };
+        onSelect();
+        emblaApi.on("select", onSelect);
+        emblaApi.on("reInit", onSelect);
+        return () => {
+            emblaApi.off("select", onSelect);
+            emblaApi.off("reInit", onSelect);
+        };
+    }, [emblaApi]);
+
+    if (images.length === 0) return null;
+
+    // Single attached screenshot: clean frameless visual with zero extra chrome
+    if (images.length === 1) {
+        const single = images[0];
+        return (
+            <div className="mt-3">
+                <button
+                    type="button"
+                    onClick={() => onOpenLightbox(0)}
+                    aria-label={`Inspect ${single.caption || `${featureName} screenshot`}`}
+                    className="group relative block w-full aspect-[16/10] overflow-hidden rounded-[3px] border border-[var(--rm-rule)] bg-obsidian text-left cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-vermilion-ink"
+                >
+                    <GallerySlideImage
+                        image={single}
+                        fallbackAlt={`${productName} — ${featureName}`}
+                        priority={false}
+                    />
+                    <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute right-2 bottom-2 inline-flex items-center justify-center w-7 h-7 rounded-[3px] bg-obsidian/80 border border-[var(--rm-rule)] text-chalk opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200"
+                    >
+                        <Maximize2 className="w-3.5 h-3.5" />
+                    </span>
+                </button>
+                {single.caption && (
+                    <p className="mt-1.5 text-[11.5px] leading-relaxed text-chalk-quiet">
+                        {single.caption}
+                    </p>
+                )}
+            </div>
+        );
+    }
+
+    const safeIndex = Math.min(selectedIndex, images.length - 1);
+    const activeSlide = images[safeIndex];
+    const counterLabel = `${String(safeIndex + 1).padStart(2, "0")} / ${String(images.length).padStart(2, "0")}`;
+
+    return (
+        <div className="mt-3">
+            {/* Swipeable Carousel Viewport */}
+            <div
+                ref={emblaRef}
+                role="region"
+                aria-roledescription="carousel"
+                aria-label={`${featureName} screenshots`}
+                onPointerDown={(e) => {
+                    pointerStartXRef.current = e.clientX;
+                    didDragRef.current = false;
+                }}
+                onPointerMove={(e) => {
+                    if (
+                        pointerStartXRef.current !== null &&
+                        Math.abs(e.clientX - pointerStartXRef.current) > 8
+                    ) {
+                        didDragRef.current = true;
+                    }
+                }}
+                onPointerUp={() => {
+                    pointerStartXRef.current = null;
+                }}
+                onPointerCancel={() => {
+                    pointerStartXRef.current = null;
+                }}
+                className="overflow-hidden rounded-[3px] border border-[var(--rm-rule)] bg-obsidian touch-pan-y"
+            >
+                <div className="flex">
+                    {images.map((image, idx) => (
+                        <div key={`${image.url}-${idx}`} className="min-w-0 flex-[0_0_100%]">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    if (didDragRef.current) {
+                                        didDragRef.current = false;
+                                        return;
+                                    }
+                                    onOpenLightbox(idx);
+                                }}
+                                aria-label={`Inspect ${image.caption || `${featureName} screenshot ${idx + 1}`}`}
+                                className="group relative block w-full aspect-[16/10] bg-obsidian overflow-hidden text-left cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-vermilion-ink"
+                            >
+                                <GallerySlideImage
+                                    image={image}
+                                    fallbackAlt={`${productName} — ${featureName} (${idx + 1})`}
+                                    priority={idx === 0}
+                                />
+                                <span
+                                    aria-hidden="true"
+                                    className="pointer-events-none absolute right-2 bottom-2 inline-flex items-center justify-center w-7 h-7 rounded-[3px] bg-obsidian/80 border border-[var(--rm-rule)] text-chalk opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200"
+                                >
+                                    <Maximize2 className="w-3.5 h-3.5" />
+                                </span>
+                            </button>
+                        </div>
+                    ))}
+                </div>
+            </div>
+
+            {/* Compact Single-Line Control Strip: Hairline Index Rail + Counter + Prev/Next */}
+            <div className="mt-2 flex items-center gap-3">
+                <div
+                    className="flex-1 flex items-center gap-1.5"
+                    role="tablist"
+                    aria-label={`Choose ${featureName} screenshot`}
+                >
+                    {images.map((image, idx) => {
+                        const isActive = idx === safeIndex;
+                        return (
+                            <button
+                                key={`${image.url}-rail-${idx}`}
+                                type="button"
+                                role="tab"
+                                aria-selected={isActive}
+                                aria-label={`Show ${featureName} image ${idx + 1} of ${images.length}`}
+                                onClick={() => emblaApi?.scrollTo(idx)}
+                                className="group flex-1 py-1.5 focus-visible:outline-none"
+                            >
+                                <span
+                                    className={`block h-[2px] w-full transition-colors duration-200 ${
+                                        isActive
+                                            ? "bg-chalk"
+                                            : "bg-[var(--rm-rule)] group-hover:bg-[var(--rm-rule-strong)]"
+                                    }`}
+                                />
+                            </button>
+                        );
+                    })}
+                </div>
+
+                <div className="flex items-center gap-1 shrink-0">
+                    <span className="mr-1 font-mono text-[10.5px] tabular-data text-chalk-quiet">
+                        {counterLabel}
+                    </span>
+                    <button
+                        type="button"
+                        onClick={() => emblaApi?.scrollPrev()}
+                        aria-label={`Previous ${featureName} screenshot`}
+                        className="inline-flex items-center justify-center w-7 h-7 md:w-6 md:h-6 rounded-[3px] bg-penumbra border border-[var(--rm-rule)] text-chalk-muted hover:text-chalk hover:border-[var(--rm-rule-strong)] transition-colors"
+                    >
+                        <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => emblaApi?.scrollNext()}
+                        aria-label={`Next ${featureName} screenshot`}
+                        className="inline-flex items-center justify-center w-7 h-7 md:w-6 md:h-6 rounded-[3px] bg-penumbra border border-[var(--rm-rule)] text-chalk-muted hover:text-chalk hover:border-[var(--rm-rule-strong)] transition-colors"
+                    >
+                        <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                </div>
+            </div>
+
+            {activeSlide?.caption && (
+                <p className="mt-1 text-[11.5px] leading-relaxed text-chalk-quiet">
+                    {activeSlide.caption}
+                </p>
+            )}
+        </div>
+    );
+}
+
 interface HudMediaGalleryProps {
     images: ProductGalleryImage[];
     productName: string;
@@ -266,9 +483,8 @@ interface HudMediaGalleryProps {
 }
 
 /**
- * Tactile, swipeable product screenshot carousel powered by Embla.
- * Zero pagination dot-slop: pairs tabular mono counter + architectural hairline
- * index segments + quiet click-to-lightbox inspection.
+ * Standalone product screenshot carousel (used as backward-compatible fallback
+ * when a product has top-level `gallery`/`screenshots` not tied to a feature).
  */
 export function HudMediaGallery({
     images,
@@ -317,7 +533,6 @@ export function HudMediaGallery({
 
     return (
         <div className="space-y-2.5">
-            {/* Compact Header Row */}
             <div className="flex items-center justify-between gap-3">
                 <h3 className="font-display text-sm font-semibold tracking-[-0.01em] text-chalk">
                     {hasMultiple ? "Gallery" : "Preview"}
@@ -348,7 +563,6 @@ export function HudMediaGallery({
                 )}
             </div>
 
-            {/* Swipeable Carousel Viewport */}
             <div
                 ref={emblaRef}
                 role="region"
@@ -407,7 +621,6 @@ export function HudMediaGallery({
                 </div>
             </div>
 
-            {/* Hairline Index Rail (architectural alternative to pagination dots) */}
             {hasMultiple && (
                 <div
                     className="flex items-center gap-1.5"
@@ -439,7 +652,6 @@ export function HudMediaGallery({
                 </div>
             )}
 
-            {/* Optional Crisp Caption */}
             {activeSlide?.caption && (
                 <p className="text-xs leading-relaxed text-chalk-muted">
                     {activeSlide.caption}
@@ -453,13 +665,13 @@ interface HudMediaLightboxProps {
     state: HudLightboxState;
     productName: string;
     heroVideo: ProductHeroVideo | null;
-    images: ProductGalleryImage[];
+    images: HudLightboxImage[];
     onChange: (next: HudLightboxState) => void;
     onClose: () => void;
 }
 
 /**
- * Fullscreen portal lightbox for inspecting screenshots at full resolution
+ * Fullscreen portal lightbox for inspecting feature screenshots at full resolution
  * or watching the hero demo video with native scrubber & audio controls.
  */
 export function HudMediaLightbox({
@@ -543,12 +755,22 @@ export function HudMediaLightbox({
                         className="flex items-center justify-between gap-4 max-w-5xl w-full mx-auto pb-3"
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <div className="flex items-baseline gap-3 min-w-0">
-                            <span className="font-display text-sm font-semibold text-chalk truncate">
+                        <div className="flex items-baseline gap-2.5 min-w-0">
+                            <span className="font-display text-sm font-semibold text-chalk shrink-0">
                                 {productName}
                             </span>
+                            {activeImage?.featureName && (
+                                <>
+                                    <span className="text-chalk-quiet/60 text-xs" aria-hidden="true">
+                                        ·
+                                    </span>
+                                    <span className="text-xs sm:text-sm text-chalk-muted truncate">
+                                        {activeImage.featureName}
+                                    </span>
+                                </>
+                            )}
                             {hasMultipleImages && state.kind === "image" && (
-                                <span className="font-mono text-xs tabular-data text-chalk-quiet shrink-0">
+                                <span className="ml-1 font-mono text-xs tabular-data text-chalk-quiet shrink-0">
                                     {String(state.index + 1).padStart(2, "0")} /{" "}
                                     {String(images.length).padStart(2, "0")}
                                 </span>

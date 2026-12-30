@@ -3,7 +3,7 @@
 import { useState, useCallback, FormEvent } from 'react';
 import { motion } from 'framer-motion';
 import { AsteroidData, ProductGalleryImage, ProductHeroVideo } from '@/types';
-import { normalizeGallery, normalizeHeroVideo } from '@/lib/media';
+import { normalizeFeatures, normalizeGallery, normalizeHeroVideo } from '@/lib/media';
 import { useAdmin } from './AdminProvider';
 import ImageUpload from './ImageUpload';
 import ColorPicker from './ColorPicker';
@@ -93,9 +93,14 @@ export default function ProjectForm({ project, onClose }: ProjectFormProps) {
             const cleanedHeroVideo = normalizeHeroVideo({
                 heroVideo: formData.heroVideo,
             });
+            const cleanedFeatures = normalizeFeatures(formData.metadata?.features);
 
             const payload = {
                 ...formData,
+                metadata: {
+                    ...formData.metadata,
+                    features: cleanedFeatures,
+                },
                 heroVideo: cleanedHeroVideo,
                 gallery: cleanedGallery,
                 screenshots: cleanedGallery.map((item) => item.url),
@@ -364,14 +369,12 @@ export default function ProjectForm({ project, onClose }: ProjectFormProps) {
                             />
                         </section>
 
-                        {/* Modular Features Editor (New) */}
+                        {/* Modular Features Editor (with per-feature screenshots) */}
                         <section>
                             <FeatureEditor
-                                // @ts-ignore
                                 features={formData.metadata?.features || []}
-                                // @ts-ignore
                                 onChange={(features) => updateNestedField('metadata', 'features', features)}
-                                brandColor={formData.brandingColors?.primary}
+                                brandColor={formData.visualAsset?.color || formData.brandingColors?.primary}
                             />
                         </section>
 

@@ -18,11 +18,13 @@ import {
     SocialGlyph,
     SpecTag,
 } from "@/components/ds";
-import { normalizeGallery, normalizeHeroVideo } from "@/lib/media";
+import { normalizeFeatures, normalizeGallery, normalizeHeroVideo } from "@/lib/media";
 import {
+    HudFeatureMedia,
     HudHeroVideo,
     HudMediaGallery,
     HudMediaLightbox,
+    type HudLightboxImage,
     type HudLightboxState,
 } from "./HudMedia";
 
@@ -113,12 +115,45 @@ export default function HUD() {
         return () => window.removeEventListener("keydown", onKeyDown);
     }, [data, lightbox, handleStep, isMobileFull, setActiveAsteroid]);
 
-    const features = data?.metadata.features ?? [];
+    const features = useMemo(() => normalizeFeatures(data?.metadata.features), [data]);
     const pricingPlans = data?.pricingPlans ?? [];
     const links = data?.metadata.links;
     const techStack = data?.metadata.techStack ?? [];
     const heroVideo = useMemo(() => normalizeHeroVideo(data), [data]);
     const gallery = useMemo(() => normalizeGallery(data), [data]);
+
+    const { lightboxImages, featureImageOffsets, standaloneGalleryOffset, hasFeatureMedia } = useMemo(() => {
+        const items: HudLightboxImage[] = [];
+        const offsets: number[] = [];
+        let anyFeatureImg = false;
+
+        for (const feature of features) {
+            offsets.push(items.length);
+            const imgs = feature.images ?? [];
+            if (imgs.length > 0) {
+                anyFeatureImg = true;
+                for (const img of imgs) {
+                    items.push({
+                        ...img,
+                        featureName: feature.name,
+                        caption: img.caption || feature.description,
+                    });
+                }
+            }
+        }
+
+        const galleryStart = items.length;
+        for (const img of gallery) {
+            items.push(img);
+        }
+
+        return {
+            lightboxImages: items,
+            featureImageOffsets: offsets,
+            standaloneGalleryOffset: galleryStart,
+            hasFeatureMedia: anyFeatureImg,
+        };
+    }, [features, gallery]);
 
     const socialEntries = useMemo(() => {
         if (!links) return [];
@@ -210,16 +245,7 @@ export default function HUD() {
                     />
                 )}
 
-                {/* Optional Product Screenshots Carousel */}
-                {gallery.length > 0 && (
-                    <HudMediaGallery
-                        images={gallery}
-                        productName={data.name}
-                        onOpenLightbox={(index) => setLightbox({ kind: "image", index })}
-                    />
-                )}
-
-                {/* Capabilities (Clean Typographic Sub-Heading — Zero Crescent) */}
+                {/* Capabilities with Optional Per-Feature Visuals (1 image or swipeable carousel per feature) */}
                 {features.length > 0 && (
                     <div className="space-y-3.5">
                         <SectionHeading
@@ -227,11 +253,24 @@ export default function HUD() {
                             title="Capabilities"
                             note={`${features.length} highlights`}
                         />
-                        <ul className="space-y-3.5">
+                        <ul
+                            className={
+                                hasFeatureMedia
+                                    ? "divide-y divide-[var(--rm-rule-subtle)]"
+                                    : "space-y-3.5"
+                            }
+                        >
                             {features.map((feature, idx) => {
                                 const FeatureIcon = resolveFeatureIcon(feature.icon);
+                                const featureImages = feature.images ?? [];
+                                const baseOffset = featureImageOffsets[idx] ?? 0;
                                 return (
-                                    <li key={idx} className="min-w-0">
+                                    <li
+                                        key={idx}
+                                        className={`min-w-0 ${
+                                            hasFeatureMedia ? "py-4 first:pt-0 last:pb-0" : ""
+                                        }`}
+                                    >
                                         <div className="flex items-center gap-2 text-chalk">
                                             <FeatureIcon
                                                 className="w-3.5 h-3.5 text-chalk-quiet shrink-0"
@@ -244,11 +283,38 @@ export default function HUD() {
                                         <p className="mt-1 text-xs leading-relaxed text-chalk-muted">
                                             {feature.description}
                                         </p>
+                                        {featureImages.length > 0 && (
+                                            <HudFeatureMedia
+                                                images={featureImages}
+                                                featureName={feature.name}
+                                                productName={data.name}
+                                                onOpenLightbox={(localIdx) =>
+                                                    setLightbox({
+                                                        kind: "image",
+                                                        index: baseOffset + localIdx,
+                                                    })
+                                                }
+                                            />
+                                        )}
                                     </li>
                                 );
                             })}
                         </ul>
                     </div>
+                )}
+
+                {/* Optional Standalone Gallery (backward-compatible for legacy product-level screenshots) */}
+                {gallery.length > 0 && (
+                    <HudMediaGallery
+                        images={gallery}
+                        productName={data.name}
+                        onOpenLightbox={(localIdx) =>
+                            setLightbox({
+                                kind: "image",
+                                index: standaloneGalleryOffset + localIdx,
+                            })
+                        }
+                    />
                 )}
 
                 {/* Pricing Plans */}
@@ -322,7 +388,7 @@ export default function HUD() {
                                     exit={{ opacity: 0 }}
                                     transition={{ duration: 0.22 }}
                                     onClick={() => setIsMobileFull(false)}
-                                    className="fixed inset-0 z-40 bg-obsidian/75"
+                                    className="fixed inset-0 z-40 bg-obsidian/50 backdrop-blur-[3px]"
                                     aria-hidden="true"
                                 />
                             )}
@@ -343,18 +409,28 @@ export default function HUD() {
                             dragConstraints={{ top: 0, bottom: 0 }}
                             dragElastic={{ top: 0.04, bottom: 0.5 }}
                             onDragEnd={handleMobileDragEnd}
-                            className={`fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 ${
-                                isMobileFull ? "top-[max(0.75rem,env(safe-area-inset-top))]" : ""
+                            className={`fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 ${
+                                isMobileFull ? "top-[max(1.25rem,env(safe-area-inset-top))]" : ""
                             }`}
                         >
                             <FolioPlate
                                 chamfer="md"
-                                surface="scrim"
-                                className={`shadow-folio ${isMobileFull ? "h-full" : ""}`}
-                                innerClassName={`flex flex-col ${
+                                surface="elevated"
+                                borderStrength="strong"
+                                className={`shadow-[0_24px_64px_-12px_rgba(0,0,0,0.92),0_0_0_1px_rgba(0,0,0,0.65)] ${isMobileFull ? "h-full" : ""}`}
+                                innerClassName={`relative flex flex-col ${
                                     isMobileFull ? "h-full" : "max-h-[48dvh]"
                                 }`}
                             >
+                                {/* Signature 45° product-hue chamfer bevel tick to anchor the floating plate */}
+                                <span
+                                    aria-hidden="true"
+                                    className="pointer-events-none absolute top-0 right-0 z-10 w-[16px] h-[16px] opacity-85"
+                                    style={{
+                                        background: `linear-gradient(225deg, ${data.visualAsset.color} 0%, ${data.visualAsset.color} 52%, transparent 52%)`,
+                                    }}
+                                />
+
                                 {/* Drag-enabled Header — `×` is strictly the top-rightmost corner element */}
                                 <div
                                     onPointerDown={(e) => dragControls.start(e)}
@@ -362,7 +438,7 @@ export default function HUD() {
                                 >
                                     <div className="flex justify-center mb-2">
                                         <span
-                                            className="w-9 h-[3px] rounded-full bg-[var(--rm-rule-strong)]"
+                                            className="w-9 h-[3px] rounded-full bg-chalk/35"
                                             aria-hidden="true"
                                         />
                                     </div>
@@ -433,34 +509,40 @@ export default function HUD() {
                                     </motion.div>
                                 </AnimatePresence>
 
-                                {/* Sticky Action Footer: Primary Launch + Details/Compact toggle */}
-                                <div className="px-4 py-3 border-t border-[var(--rm-rule)] bg-obsidian/80 flex items-center gap-2.5">
-                                    {links?.liveUrl && (
-                                        <ActionLink
-                                            href={links.liveUrl}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            variant="product"
-                                            productColor={data.visualAsset.color}
-                                            size="sm"
-                                            external
-                                            trailingArrow
-                                            className="flex-1 min-w-0 !py-3 !text-xs"
-                                        >
-                                            <span className="truncate">{links.liveLabel || "Launch"}</span>
-                                        </ActionLink>
-                                    )}
+                                {/* Sticky Action Footer: Launch + Details in Standard sheet; clean full-width Launch in Full-Screen */}
+                                {(!isMobileFull || links?.liveUrl) && (
+                                    <div className="px-4 py-3 border-t border-[var(--rm-rule)] bg-umbra/80 flex items-center gap-2.5">
+                                        {links?.liveUrl && (
+                                            <ActionLink
+                                                href={links.liveUrl}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                variant="product"
+                                                productColor={data.visualAsset.color}
+                                                size="sm"
+                                                external
+                                                trailingArrow
+                                                className="flex-1 min-w-0 !py-3 !text-xs"
+                                            >
+                                                <span className="truncate">
+                                                    {links.liveLabel || (isMobileFull ? "Launch application" : "Launch")}
+                                                </span>
+                                            </ActionLink>
+                                        )}
 
-                                    <ActionButton
-                                        variant="secondary"
-                                        size="sm"
-                                        onClick={() => setIsMobileFull((prev) => !prev)}
-                                        className={`${links?.liveUrl ? "shrink-0" : "w-full"} !py-3 !px-3.5 !text-xs`}
-                                        aria-expanded={isMobileFull}
-                                    >
-                                        {isMobileFull ? "Show 3D" : "Details"}
-                                    </ActionButton>
-                                </div>
+                                        {!isMobileFull && (
+                                            <ActionButton
+                                                variant="secondary"
+                                                size="sm"
+                                                onClick={() => setIsMobileFull(true)}
+                                                className={`${links?.liveUrl ? "shrink-0" : "w-full"} !py-3 !px-3.5 !text-xs`}
+                                                aria-expanded={false}
+                                            >
+                                                Details
+                                            </ActionButton>
+                                        )}
+                                    </div>
+                                )}
                             </FolioPlate>
                         </motion.aside>
                     </>
@@ -593,7 +675,7 @@ export default function HUD() {
                     state={lightbox}
                     productName={data.name}
                     heroVideo={heroVideo}
-                    images={gallery}
+                    images={lightboxImages}
                     onChange={setLightbox}
                     onClose={() => setLightbox(null)}
                 />

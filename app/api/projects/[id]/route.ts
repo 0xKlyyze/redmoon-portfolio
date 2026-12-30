@@ -114,6 +114,13 @@ export async function PUT(
             updateData.screenshots = media.screenshots;
         }
 
+        if (media.hasFeatures && updateData.metadata && typeof updateData.metadata === 'object') {
+            updateData.metadata = {
+                ...(updateData.metadata as Record<string, unknown>),
+                features: media.features,
+            };
+        }
+
         // Remove id from update data
         delete updateData.id;
 

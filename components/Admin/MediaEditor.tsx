@@ -29,7 +29,8 @@ export default function MediaEditor({
     const [isDraggingVideo, setIsDraggingVideo] = useState(false);
     const [videoError, setVideoError] = useState<string | null>(null);
 
-    // Gallery Upload State
+    // Gallery Upload State (optional standalone/legacy fallback; primary screenshots live on each Feature)
+    const [showStandaloneGallery, setShowStandaloneGallery] = useState(gallery.length > 0);
     const galleryInputRef = useRef<HTMLInputElement>(null);
     const [galleryUploadStatus, setGalleryUploadStatus] = useState<string | null>(null);
     const [isDraggingGallery, setIsDraggingGallery] = useState(false);
@@ -189,10 +190,10 @@ export default function MediaEditor({
         <div className="space-y-6">
             <div>
                 <h3 className="text-sm font-mono text-orbital-grey uppercase tracking-wider">
-                    HUD Media Showcase
+                    Hero Demo Video
                 </h3>
                 <p className="text-xs text-white/50 mt-1">
-                    Optional hero demo video and screenshot gallery rendered in the desktop HUD and mobile Details view.
+                    Optional muted demo clip rendered at the top of the desktop HUD and mobile Details view. Attach feature screenshots directly under Key Features below.
                 </p>
             </div>
 
@@ -345,198 +346,208 @@ export default function MediaEditor({
                 </div>
             </div>
 
-            {/* 2. Product Screenshots Carousel */}
-            <div className="p-4 bg-black/30 border border-white/10 rounded-lg space-y-4">
-                <div className="flex items-center justify-between gap-2">
+            {/* 2. Optional Standalone Gallery (for extra/legacy screenshots not tied to a feature) */}
+            <div className="p-4 bg-black/25 border border-white/10 rounded-lg space-y-4">
+                <button
+                    type="button"
+                    onClick={() => setShowStandaloneGallery((prev) => !prev)}
+                    className="w-full flex items-center justify-between gap-2 text-left"
+                >
                     <div className="flex items-center gap-2">
                         <Icons.Images className="w-4 h-4 text-orbital-grey" />
-                        <h4 className="text-sm font-semibold text-white">
-                            Product Screenshots
-                        </h4>
-                        <span className="font-mono text-xs text-white/45">
-                            ({gallery.length})
+                        <span className="text-xs font-semibold text-white/85">
+                            Additional Standalone Gallery
+                        </span>
+                        <span className="font-mono text-[11px] text-white/40">
+                            ({gallery.length} · optional)
                         </span>
                     </div>
-                </div>
-
-                {/* Multi-file Dropzone */}
-                <input
-                    ref={galleryInputRef}
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    onChange={(e) => {
-                        if (e.target.files && e.target.files.length > 0) {
-                            handleGalleryFiles(e.target.files);
-                        }
-                        e.target.value = '';
-                    }}
-                    className="hidden"
-                />
-
-                <div
-                    onClick={() => galleryInputRef.current?.click()}
-                    onDrop={(e) => {
-                        e.preventDefault();
-                        setIsDraggingGallery(false);
-                        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-                            handleGalleryFiles(e.dataTransfer.files);
-                        }
-                    }}
-                    onDragOver={(e) => {
-                        e.preventDefault();
-                        setIsDraggingGallery(true);
-                    }}
-                    onDragLeave={() => setIsDraggingGallery(false)}
-                    className={`w-full py-5 px-4 rounded border-2 border-dashed cursor-pointer flex flex-col items-center justify-center gap-1.5 text-center transition-colors ${
-                        isDraggingGallery
-                            ? 'border-tech-blue bg-tech-blue/10'
-                            : 'border-white/20 hover:border-white/40 bg-white/5'
-                    }`}
-                >
-                    {galleryUploadStatus ? (
-                        <div className="flex items-center gap-2 text-orbital-grey">
-                            <Icons.Loader2 className="w-4 h-4 animate-spin" />
-                            <span className="text-xs">{galleryUploadStatus}</span>
-                        </div>
-                    ) : (
-                        <>
-                            <Icons.ImagePlus className="w-5 h-5 text-orbital-grey" />
-                            <span className="text-xs text-orbital-grey">
-                                Drop one or more screenshots here, or click to browse
-                            </span>
-                            <span className="text-[10px] text-white/35">
-                                PNG, WebP, JPG, or AVIF · landscape 16:10 or 16:9 recommended
-                            </span>
-                        </>
-                    )}
-                </div>
-
-                {/* Add by URL */}
-                <div className="flex gap-2">
-                    <input
-                        type="text"
-                        value={manualImageUrl}
-                        onChange={(e) => setManualImageUrl(e.target.value)}
-                        onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                                e.preventDefault();
-                                handleAddManualImage();
-                            }
-                        }}
-                        placeholder="Or paste screenshot URL and click Add..."
-                        className="flex-1 px-3 py-2 bg-white/5 border border-white/20 rounded text-white text-xs focus:border-tech-blue focus:outline-none"
+                    <Icons.ChevronDown
+                        className={`w-4 h-4 text-orbital-grey transition-transform ${
+                            showStandaloneGallery ? 'rotate-180' : ''
+                        }`}
                     />
-                    <button
-                        type="button"
-                        onClick={handleAddManualImage}
-                        disabled={!manualImageUrl.trim()}
-                        className="px-4 py-2 text-xs font-medium rounded border transition-colors disabled:opacity-40"
-                        style={{
-                            borderColor: brandColor,
-                            color: brandColor,
-                            backgroundColor: `${brandColor}15`,
-                        }}
-                    >
-                        Add URL
-                    </button>
-                </div>
+                </button>
 
-                {galleryError && (
-                    <p className="text-xs text-redmoon-crimson">{galleryError}</p>
-                )}
+                {showStandaloneGallery && (
+                    <>
+                        {/* Multi-file Dropzone */}
+                        <input
+                            ref={galleryInputRef}
+                            type="file"
+                            accept="image/*"
+                            multiple
+                            onChange={(e) => {
+                                if (e.target.files && e.target.files.length > 0) {
+                                    handleGalleryFiles(e.target.files);
+                                }
+                                e.target.value = '';
+                            }}
+                            className="hidden"
+                        />
 
-                {/* Ordered Slide List */}
-                {gallery.length > 0 && (
-                    <div className="space-y-3">
-                        {gallery.map((slide, index) => (
-                            <div
-                                key={index}
-                                className="flex flex-col sm:flex-row gap-3 p-3 bg-white/[0.04] border border-white/10 rounded-lg"
-                            >
-                                {/* Preview + Order */}
-                                <div className="relative w-full sm:w-40 aspect-[16/10] shrink-0 rounded overflow-hidden border border-white/15 bg-black">
-                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img
-                                        src={slide.url}
-                                        alt={slide.alt || `Screenshot ${index + 1}`}
-                                        className="w-full h-full object-cover"
-                                    />
-                                    <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/80 font-mono text-[10px] text-white/85">
-                                        {String(index + 1).padStart(2, '0')}
-                                    </span>
+                        <div
+                            onClick={() => galleryInputRef.current?.click()}
+                            onDrop={(e) => {
+                                e.preventDefault();
+                                setIsDraggingGallery(false);
+                                if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                                    handleGalleryFiles(e.dataTransfer.files);
+                                }
+                            }}
+                            onDragOver={(e) => {
+                                e.preventDefault();
+                                setIsDraggingGallery(true);
+                            }}
+                            onDragLeave={() => setIsDraggingGallery(false)}
+                            className={`w-full py-4 px-4 rounded border-2 border-dashed cursor-pointer flex flex-col items-center justify-center gap-1.5 text-center transition-colors ${
+                                isDraggingGallery
+                                    ? 'border-tech-blue bg-tech-blue/10'
+                                    : 'border-white/20 hover:border-white/40 bg-white/5'
+                            }`}
+                        >
+                            {galleryUploadStatus ? (
+                                <div className="flex items-center gap-2 text-orbital-grey">
+                                    <Icons.Loader2 className="w-4 h-4 animate-spin" />
+                                    <span className="text-xs">{galleryUploadStatus}</span>
                                 </div>
+                            ) : (
+                                <>
+                                    <Icons.ImagePlus className="w-4 h-4 text-orbital-grey" />
+                                    <span className="text-xs text-orbital-grey">
+                                        Drop extra product screenshots here, or click to browse
+                                    </span>
+                                </>
+                            )}
+                        </div>
 
-                                {/* Metadata Fields */}
-                                <div className="flex-1 min-w-0 space-y-2">
-                                    <div className="flex items-center justify-between gap-2">
-                                        <input
-                                            type="text"
-                                            value={slide.url}
-                                            onChange={(e) =>
-                                                handleUpdateSlide(index, { url: e.target.value })
-                                            }
-                                            aria-label={`Screenshot ${index + 1} URL`}
-                                            className="flex-1 min-w-0 px-2.5 py-1.5 bg-white/5 border border-white/10 rounded text-white/80 font-mono text-[11px] focus:border-tech-blue focus:outline-none"
-                                        />
+                        {/* Add by URL */}
+                        <div className="flex gap-2">
+                            <input
+                                type="text"
+                                value={manualImageUrl}
+                                onChange={(e) => setManualImageUrl(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                        e.preventDefault();
+                                        handleAddManualImage();
+                                    }
+                                }}
+                                placeholder="Or paste screenshot URL and click Add..."
+                                className="flex-1 px-3 py-2 bg-white/5 border border-white/20 rounded text-white text-xs focus:border-tech-blue focus:outline-none"
+                            />
+                            <button
+                                type="button"
+                                onClick={handleAddManualImage}
+                                disabled={!manualImageUrl.trim()}
+                                className="px-4 py-2 text-xs font-medium rounded border transition-colors disabled:opacity-40"
+                                style={{
+                                    borderColor: brandColor,
+                                    color: brandColor,
+                                    backgroundColor: `${brandColor}15`,
+                                }}
+                            >
+                                Add URL
+                            </button>
+                        </div>
 
-                                        <div className="flex items-center gap-1 shrink-0">
-                                            <button
-                                                type="button"
-                                                onClick={() => handleMoveSlide(index, -1)}
-                                                disabled={index === 0}
-                                                title="Move earlier"
-                                                aria-label={`Move screenshot ${index + 1} earlier`}
-                                                className="p-1.5 rounded bg-white/5 border border-white/10 text-orbital-grey hover:text-white disabled:opacity-30 transition-colors"
-                                            >
-                                                <Icons.ArrowUp className="w-3.5 h-3.5" />
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => handleMoveSlide(index, 1)}
-                                                disabled={index === gallery.length - 1}
-                                                title="Move later"
-                                                aria-label={`Move screenshot ${index + 1} later`}
-                                                className="p-1.5 rounded bg-white/5 border border-white/10 text-orbital-grey hover:text-white disabled:opacity-30 transition-colors"
-                                            >
-                                                <Icons.ArrowDown className="w-3.5 h-3.5" />
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => handleRemoveSlide(index)}
-                                                title="Remove screenshot"
-                                                aria-label={`Remove screenshot ${index + 1}`}
-                                                className="p-1.5 rounded bg-white/5 border border-white/10 text-redmoon-crimson hover:bg-redmoon-crimson/20 transition-colors"
-                                            >
-                                                <Icons.Trash2 className="w-3.5 h-3.5" />
-                                            </button>
+                        {galleryError && (
+                            <p className="text-xs text-redmoon-crimson">{galleryError}</p>
+                        )}
+
+                        {/* Ordered Slide List */}
+                        {gallery.length > 0 && (
+                            <div className="space-y-3">
+                                {gallery.map((slide, index) => (
+                                    <div
+                                        key={index}
+                                        className="flex flex-col sm:flex-row gap-3 p-3 bg-white/[0.04] border border-white/10 rounded-lg"
+                                    >
+                                        {/* Preview + Order */}
+                                        <div className="relative w-full sm:w-40 aspect-[16/10] shrink-0 rounded overflow-hidden border border-white/15 bg-black">
+                                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                                            <img
+                                                src={slide.url}
+                                                alt={slide.alt || `Screenshot ${index + 1}`}
+                                                className="w-full h-full object-cover"
+                                            />
+                                            <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/80 font-mono text-[10px] text-white/85">
+                                                {String(index + 1).padStart(2, '0')}
+                                            </span>
+                                        </div>
+
+                                        {/* Metadata Fields */}
+                                        <div className="flex-1 min-w-0 space-y-2">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <input
+                                                    type="text"
+                                                    value={slide.url}
+                                                    onChange={(e) =>
+                                                        handleUpdateSlide(index, { url: e.target.value })
+                                                    }
+                                                    aria-label={`Screenshot ${index + 1} URL`}
+                                                    className="flex-1 min-w-0 px-2.5 py-1.5 bg-white/5 border border-white/10 rounded text-white/80 font-mono text-[11px] focus:border-tech-blue focus:outline-none"
+                                                />
+
+                                                <div className="flex items-center gap-1 shrink-0">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleMoveSlide(index, -1)}
+                                                        disabled={index === 0}
+                                                        title="Move earlier"
+                                                        aria-label={`Move screenshot ${index + 1} earlier`}
+                                                        className="p-1.5 rounded bg-white/5 border border-white/10 text-orbital-grey hover:text-white disabled:opacity-30 transition-colors"
+                                                    >
+                                                        <Icons.ArrowUp className="w-3.5 h-3.5" />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleMoveSlide(index, 1)}
+                                                        disabled={index === gallery.length - 1}
+                                                        title="Move later"
+                                                        aria-label={`Move screenshot ${index + 1} later`}
+                                                        className="p-1.5 rounded bg-white/5 border border-white/10 text-orbital-grey hover:text-white disabled:opacity-30 transition-colors"
+                                                    >
+                                                        <Icons.ArrowDown className="w-3.5 h-3.5" />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleRemoveSlide(index)}
+                                                        title="Remove screenshot"
+                                                        aria-label={`Remove screenshot ${index + 1}`}
+                                                        className="p-1.5 rounded bg-white/5 border border-white/10 text-redmoon-crimson hover:bg-redmoon-crimson/20 transition-colors"
+                                                    >
+                                                        <Icons.Trash2 className="w-3.5 h-3.5" />
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                                <input
+                                                    type="text"
+                                                    value={slide.caption || ''}
+                                                    onChange={(e) =>
+                                                        handleUpdateSlide(index, { caption: e.target.value })
+                                                    }
+                                                    placeholder="Caption (optional)"
+                                                    className="w-full px-2.5 py-1.5 bg-white/5 border border-white/10 rounded text-white text-xs focus:border-tech-blue focus:outline-none"
+                                                />
+                                                <input
+                                                    type="text"
+                                                    value={slide.alt || ''}
+                                                    onChange={(e) =>
+                                                        handleUpdateSlide(index, { alt: e.target.value })
+                                                    }
+                                                    placeholder="Alt text (optional)"
+                                                    className="w-full px-2.5 py-1.5 bg-white/5 border border-white/10 rounded text-white text-xs focus:border-tech-blue focus:outline-none"
+                                                />
+                                            </div>
                                         </div>
                                     </div>
-
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                        <input
-                                            type="text"
-                                            value={slide.caption || ''}
-                                            onChange={(e) =>
-                                                handleUpdateSlide(index, { caption: e.target.value })
-                                            }
-                                            placeholder="Caption (optional)"
-                                            className="w-full px-2.5 py-1.5 bg-white/5 border border-white/10 rounded text-white text-xs focus:border-tech-blue focus:outline-none"
-                                        />
-                                        <input
-                                            type="text"
-                                            value={slide.alt || ''}
-                                            onChange={(e) =>
-                                                handleUpdateSlide(index, { alt: e.target.value })
-                                            }
-                                            placeholder="Alt text (optional)"
-                                            className="w-full px-2.5 py-1.5 bg-white/5 border border-white/10 rounded text-white text-xs focus:border-tech-blue focus:outline-none"
-                                        />
-                                    </div>
-                                </div>
+                                ))}
                             </div>
-                        ))}
-                    </div>
+                        )}
+                    </>
                 )}
             </div>
         </div>

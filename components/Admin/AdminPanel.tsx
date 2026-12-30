@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useAdmin } from './AdminProvider';
 import { useAppStore } from '@/store/useAppStore';
 import { AsteroidData } from '@/types';
-import { normalizeGallery, normalizeHeroVideo } from '@/lib/media';
+import { countProductImages, normalizeHeroVideo } from '@/lib/media';
 import ProjectForm from './ProjectForm';
 import CompanySettings from './CompanySettings';
 
@@ -173,7 +173,7 @@ export default function AdminPanel() {
                                                     </span>
                                                     {(() => {
                                                         const hasVideo = Boolean(normalizeHeroVideo(project));
-                                                        const shotCount = normalizeGallery(project).length;
+                                                        const shotCount = countProductImages(project);
                                                         if (!hasVideo && shotCount === 0) return null;
                                                         const parts: string[] = [];
                                                         if (hasVideo) parts.push('video');
