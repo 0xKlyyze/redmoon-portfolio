@@ -130,7 +130,7 @@ export default function Redmoon() {
         const activeTsukuyomi = phase === "awakening" || phase === "aligning" || phase === "seal";
 
         if (phase === "awakening") {
-            awakeningClockRef.current += dt;
+            awakeningClockRef.current += Math.min(Math.max(delta, 0), 0.25);
         } else if (phase === "idle" || phase === "waking") {
             awakeningClockRef.current = 0;
         }

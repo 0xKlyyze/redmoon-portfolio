@@ -40,13 +40,15 @@ export default function OrbitGroup({ data, index, totalCount }: OrbitGroupProps)
 
     useFrame((_, delta) => {
         const dt = Math.min(delta, 0.05);
+        // Match CameraController's 0.25s step cap so swallow choreography stays synced even at low FPS
+        const swallowStep = Math.min(Math.max(delta, 0), 0.25);
         const phase = useAppStore.getState().tsukuyomiPhase;
 
-        // Drive continuous swallow clock: advances 0 -> 1.6s during awakening/aligning/seal, reverses smoothly on waking/idle
+        // Drive continuous swallow clock: advances 0 -> 1.65s during awakening/aligning/seal, reverses smoothly on waking/idle
         if (phase === "awakening" || phase === "aligning" || phase === "seal") {
-            swallowClockRef.current = Math.min(swallowClockRef.current + dt, 1.65);
+            swallowClockRef.current = Math.min(swallowClockRef.current + swallowStep, 1.65);
         } else if (swallowClockRef.current > 0) {
-            swallowClockRef.current = Math.max(swallowClockRef.current - dt * 1.45, 0);
+            swallowClockRef.current = Math.max(swallowClockRef.current - swallowStep * 1.45, 0);
         }
 
         const u = THREE.MathUtils.clamp(

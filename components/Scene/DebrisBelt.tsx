@@ -86,13 +86,15 @@ export default function DebrisBelt() {
         const mesh = meshRef.current;
         if (!mesh) return;
         const dt = Math.min(delta, 0.05);
+        // Match CameraController's 0.25s step cap so debris absorption finishes cleanly before Beat 2 close-up
+        const swallowStep = Math.min(Math.max(delta, 0), 0.25);
         const phase = useAppStore.getState().tsukuyomiPhase;
 
         const isSwallowing = phase === "awakening" || phase === "aligning" || phase === "seal";
         if (isSwallowing) {
-            swallowClock.current = Math.min(swallowClock.current + dt, 1.65);
+            swallowClock.current = Math.min(swallowClock.current + swallowStep, 1.65);
         } else if (swallowClock.current > 0) {
-            swallowClock.current = Math.max(swallowClock.current - dt * 1.5, 0);
+            swallowClock.current = Math.max(swallowClock.current - swallowStep * 1.5, 0);
         }
 
         // Hide completely once every fragment has been absorbed into the Moon
