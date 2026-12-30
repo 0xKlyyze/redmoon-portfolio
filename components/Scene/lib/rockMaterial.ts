@@ -184,8 +184,8 @@ if (abs(uArchetype - 1.0) < 0.2) {
     diffuseColor.rgb = mix(diffuseColor.rgb, goldLacquer, kintsugiGoldVein);
 }
 
-// Planar carved logo mask on the +Z cleavage facet (outer shell only)
-float isOuterRockFace = 1.0 - smoothstep(0.85, 1.0, vCrackEdge);
+// Planar carved logo mask on the +Z cleavage facet (exterior front-facing shell only)
+float isOuterRockFace = (gl_FrontFacing ? 1.0 : 0.0) * (1.0 - smoothstep(0.85, 1.0, vCrackEdge));
 vec3 nLocalRock = normalize(vRockNormal);
 float logoFaceMask = smoothstep(0.40, 0.76, nLocalRock.z) * smoothstep(0.20, 0.48, vRockPosition.z) * isOuterRockFace;
 vec2 logoUv = vRockPosition.xy / 1.04 + 0.5;

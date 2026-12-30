@@ -523,15 +523,15 @@ export default function AsteroidOrbitalRig({
     if (resources.kind === "yomimaru") {
         return (
             <group>
-                {/* Resting tapered gold enso ring */}
-                <group rotation={[0.34, 0, -0.22]}>
+                {/* Resting tapered gold enso ring (angled cleanly for radial +X elevated focus camera) */}
+                <group rotation={[0.28, 0, -0.16]}>
                     <group ref={primaryGroupRef}>
                         <mesh geometry={resources.innerGeo} material={resources.innerMat.material} raycast={() => null} />
                     </group>
                 </group>
                 {/* Focus-reactive curved 3D Kanji + Furigana reading ribbon */}
                 {resources.hasRibbonTex && (
-                    <group rotation={[0.30, 0, -0.20]}>
+                    <group rotation={[0.24, 0, -0.14]}>
                         <mesh
                             ref={ribbonRef}
                             visible={false}
