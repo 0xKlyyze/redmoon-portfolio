@@ -16,6 +16,7 @@ import {
   SectionHeading,
   SocialGlyph,
   SpecTag,
+  TextActionLink,
   contrastInkForHex,
   type PricingTierPlan,
 } from "@/components/ds";
@@ -266,7 +267,7 @@ export default function DesignSystemGallery() {
           <div className="flex flex-col items-center gap-10">
             <RedmoonWordmark
               variant={markVariant}
-              className="h-11 sm:h-14 md:h-16 w-auto text-chalk"
+              className="h-9 sm:h-14 md:h-16 w-auto text-chalk"
               label="Redmoon wordmark specimen"
             />
 
@@ -486,10 +487,15 @@ export default function DesignSystemGallery() {
             </div>
           </div>
 
-          {/* Editorial links */}
-          <div className="pt-6 border-t border-[var(--rm-rule-subtle)] flex flex-wrap items-center justify-center gap-8 text-sm">
-            <a href="#ctas" className="rm-link">Editorial link</a>
-            <a href="#ctas" className="rm-link rm-link-accent font-medium">Vermilion action link</a>
+          {/* Editorial & L4 Hover-Wipe action links */}
+          <div className="pt-6 border-t border-[var(--rm-rule-subtle)] flex flex-wrap items-center justify-center gap-x-8 gap-y-4 text-sm">
+            <TextActionLink href="#ctas" tone="primary" external rawAnchor>
+              Primary vermilion action
+            </TextActionLink>
+            <TextActionLink href="#ctas" tone="secondary" rawAnchor>
+              Secondary editorial action
+            </TextActionLink>
+            <a href="#ctas" className="rm-prose-link">Inline prose link</a>
           </div>
         </FolioPlate>
       </section>
@@ -504,7 +510,7 @@ export default function DesignSystemGallery() {
           note="Spring-inverted chalk rails replace translucent pills, and bespoke astronomical phase glyphs replace dots."
         />
 
-        <div className="mt-10 grid gap-5 md:grid-cols-2">
+        <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2">
           {/* Interactive Segmented Switcher */}
           <FolioPlate chamfer="md" surface="umbra" innerClassName="p-6 flex flex-col justify-between gap-6">
             <div className="space-y-4">
@@ -591,10 +597,11 @@ export default function DesignSystemGallery() {
           </div>
 
           <p className="text-xs leading-relaxed text-chalk-muted">
-            Selecting any product opens the floating right-hand architectural folio while framing its 3D asteroid
-            cleanly in the unobstructed left stage (<span className="font-mono text-chalk">desktop u=0.34, v=0.50</span>;{" "}
-            <span className="font-mono text-chalk">mobile u=0.50, v=0.24</span>), with the orbital product dock
-            centered directly underneath the asteroid.
+            Selecting any product opens the floating right-hand architectural folio on desktop (or the floating
+            swipe-to-dismiss sheet on mobile) while framing its 3D asteroid cleanly in open sky (
+            <span className="font-mono text-chalk">desktop u=0.34, v=0.50</span>;{" "}
+            <span className="font-mono text-chalk">mobile u=0.50, v=0.27</span>), paired with the two-row
+            ephemeris plate on mobile.
           </p>
         </FolioPlate>
       </section>
@@ -609,7 +616,7 @@ export default function DesignSystemGallery() {
           note="Single-layer 45° chamfered folio plates with a vermilion corner bevel and lower-right lunar wipe on hover."
         />
 
-        <div className="mt-10 grid gap-4 md:grid-cols-2">
+        <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2">
           <ActionCard
             href="#geometry"
             onClick={(e) => e.preventDefault()}
@@ -645,7 +652,7 @@ export default function DesignSystemGallery() {
           />
         </div>
 
-        <div className="mt-6 grid gap-5 md:grid-cols-2">
+        <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2">
           {SAMPLE_PLANS.map((plan) => (
             <PricingTier
               key={plan.name}

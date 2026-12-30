@@ -72,7 +72,8 @@ const FinishShader = {
 
 function createPipeline(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, isMobile: boolean) {
     // Half float keeps values above 1, which is how the bloom tells emitters from lit surfaces.
-    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: isMobile ? 2 : 4 });
+    // Drop MSAA on mobile to cut half-float resolve bandwidth cleanly.
+    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: isMobile ? 0 : 4 });
     const composer = new EffectComposer(gl, target);
 
     const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), BLOOM_REST, 0.65, 1);
@@ -85,12 +86,16 @@ function createPipeline(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THR
     );
     highPass.uniforms.smoothWidth.value = 0.6;
 
-    const finish = new ShaderPass(FinishShader);
-
     composer.addPass(new RenderPass(scene, camera));
     composer.addPass(bloom);
     composer.addPass(new OutputPass());
-    composer.addPass(finish);
+
+    // Skip per-pixel hash grain / fringe finish shader on mobile GPUs
+    const finish = isMobile ? null : new ShaderPass(FinishShader);
+    if (finish) {
+        composer.addPass(finish);
+    }
+
     return { composer, bloom, finish };
 }
 
@@ -129,7 +134,7 @@ export default function Effects() {
 
         damp(bloom, "strength", sincePulse < 800 ? BLOOM_PULSE : BLOOM_REST, 0.15, dt);
 
-        if (!isMobile) {
+        if (finish) {
             damp(finish.uniforms.uFringe, "value", sincePulse < 800 ? 0.02 * (1 - sincePulse / 800) : 0, 0.1, dt);
 
             damp(shake, "current", sincePulse < 200 ? 0.015 : 0, 0.1, dt);
@@ -137,9 +142,8 @@ export default function Effects() {
                 state.camera.position.x += (Math.random() - 0.5) * shake.current;
                 state.camera.position.y += (Math.random() - 0.5) * shake.current;
             }
+            finish.uniforms.uTime.value = state.clock.elapsedTime;
         }
-
-        finish.uniforms.uTime.value = state.clock.elapsedTime;
         composer.render(dt);
     }, 1);
 

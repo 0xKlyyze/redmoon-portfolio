@@ -140,9 +140,16 @@ export default function Redmoon() {
     return (
         <group
             ref={groupRef}
-            onPointerOver={() => setHover(true)}
-            onPointerOut={() => setHover(false)}
+            onPointerOver={(e) => {
+                if (e.pointerType !== "mouse") return;
+                setHover(true);
+            }}
+            onPointerOut={(e) => {
+                if (e.pointerType !== "mouse") return;
+                setHover(false);
+            }}
             onClick={(e) => {
+                if (e.delta > 10) return;
                 e.stopPropagation();
                 triggerPulse();
             }}

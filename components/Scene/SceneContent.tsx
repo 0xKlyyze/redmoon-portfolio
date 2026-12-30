@@ -13,11 +13,12 @@ import CometBurst from "./CometBurst";
 /**
  * Floating right HUD camera framing: places the focused asteroid centered in
  * the open left stage (`u = 0.34, v = 0.50`) on desktop beside the floating
- * right folio, and cleanly in the upper sky (`u = 0.50, v = 0.24`) on mobile.
+ * right folio, and cleanly in the upper sky (`u = 0.50, v = 0.27`) on mobile
+ * directly above the floating Standard sheet.
  */
 const FLOATING_RIGHT_CAMERA_FRAMING: CameraFramingConfig = {
     desktop: { u: 0.34, v: 0.5 },
-    mobile: { u: 0.5, v: 0.24 },
+    mobile: { u: 0.5, v: 0.27 },
 };
 
 export default function SceneContent() {

@@ -7,7 +7,7 @@ import { EclipseRule, RedmoonWordmark, SocialGlyph } from "@/components/ds";
 export default function SiteFooter() {
   return (
     <footer className="mt-12 pb-14">
-      <div className="mx-auto max-w-3xl px-6 md:px-8">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6 md:px-8">
         <EclipseRule className="mb-14 mt-4" />
 
         {/* Centered Brand Colophon */}
@@ -18,14 +18,14 @@ export default function SiteFooter() {
           <p className="mt-3 text-base font-medium text-chalk-muted">
             {ORG.tagline}.
           </p>
-          <address className="mt-3 font-mono text-[11px] tabular-data not-italic leading-relaxed text-chalk-quiet">
+          <address className="mt-3 font-mono text-[11px] tabular-data not-italic leading-relaxed text-chalk-quiet break-words max-w-full">
             {ORG.legalName} · {formatAddress()} · Registry {ORG.registryCode}
           </address>
         </div>
 
         {/* Balanced Centered 3-Column Directory */}
-        <div className="mt-14 grid gap-10 text-sm sm:grid-cols-3">
-          <nav aria-label="Site">
+        <div className="mt-14 grid grid-cols-1 gap-10 text-sm sm:grid-cols-3">
+          <nav aria-label="Site" className="min-w-0">
             <p className="mb-3.5 font-mono text-[10px] uppercase tracking-[0.2em] text-chalk-quiet">
               Directory
             </p>
@@ -73,7 +73,7 @@ export default function SiteFooter() {
             </ul>
           </nav>
 
-          <nav aria-label="Legal">
+          <nav aria-label="Legal" className="min-w-0">
             <p className="mb-3.5 font-mono text-[10px] uppercase tracking-[0.2em] text-chalk-quiet">
               Legal
             </p>
@@ -98,7 +98,7 @@ export default function SiteFooter() {
             </p>
           </nav>
 
-          <nav aria-label="Contact and profiles">
+          <nav aria-label="Contact and profiles" className="min-w-0">
             <p className="mb-3.5 font-mono text-[10px] uppercase tracking-[0.2em] text-chalk-quiet">
               Contact &amp; Elsewhere
             </p>

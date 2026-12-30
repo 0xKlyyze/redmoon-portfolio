@@ -113,6 +113,7 @@ export default function CameraController({ framing }: CameraControllerProps = {}
 
     const phaseRef = useRef<AnimationPhase>("idle");
     const prevAsteroidRef = useRef<string | null>(null);
+    const targetObjectRef = useRef<THREE.Object3D | null>(null);
     const needsCaptureRef = useRef(false);
     const transitionElapsedRef = useRef(0);
     const transitionDurationRef = useRef(MIN_FOCUS_DURATION);
@@ -141,11 +142,32 @@ export default function CameraController({ framing }: CameraControllerProps = {}
     const scratchPosRef = useRef(new THREE.Vector3());
     const scratchTargetRef = useRef(new THREE.Vector3());
 
-    const orbitDistance = isMobile ? 28 : 20;
-    const defaultHeight = isMobile ? 8 : 5;
-    const zoomDistance = isMobile ? 7 : 5;
+    const orbitDistance = isMobile ? 34 : 20;
+    const defaultHeight = isMobile ? 14 : 5;
+    const zoomDistance = isMobile ? 8.8 : 5;
     const elevationAngle = isMobile ? MOBILE_ELEVATION_ANGLE : DESKTOP_ELEVATION_ANGLE;
     defaultPositionRef.current.set(0, defaultHeight, orbitDistance);
+
+    // Aspect-compensate vertical FOV on narrow portrait viewports so horizontal orbit
+    // span remains comfortable without clipping side asteroids off-screen.
+    useEffect(() => {
+        if (!(camera instanceof THREE.PerspectiveCamera)) return;
+        const aspect = size.height > 0 ? size.width / size.height : 1;
+        const desiredFov =
+            isMobile && aspect < 1
+                ? THREE.MathUtils.clamp(
+                      THREE.MathUtils.radToDeg(
+                          2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(50) / 2) / Math.max(aspect, 0.58)),
+                      ),
+                      52,
+                      66,
+                  )
+                : 50;
+        if (Math.abs(camera.fov - desiredFov) > 0.1) {
+            camera.fov = desiredFov;
+            camera.updateProjectionMatrix();
+        }
+    }, [camera, isMobile, size.width, size.height]);
 
     const syncViewOffset = useCallback(
         (cam: THREE.Camera, width: number, height: number, force = false) => {
@@ -217,18 +239,20 @@ export default function CameraController({ framing }: CameraControllerProps = {}
     // Trigger focusing or zooming-out when asteroid selection changes.
     useEffect(() => {
         if (activeAsteroid && activeAsteroid !== prevAsteroidRef.current) {
+            targetObjectRef.current = scene.getObjectByName(activeAsteroid) ?? null;
             phaseRef.current = "focusing";
             needsCaptureRef.current = true;
             transitionElapsedRef.current = 0;
             setIsTransitioning(true);
         } else if (!activeAsteroid && prevAsteroidRef.current) {
+            targetObjectRef.current = null;
             phaseRef.current = "zooming-out";
             needsCaptureRef.current = true;
             transitionElapsedRef.current = 0;
             setIsTransitioning(true);
         }
         prevAsteroidRef.current = activeAsteroid;
-    }, [activeAsteroid, setIsTransitioning]);
+    }, [activeAsteroid, scene, setIsTransitioning]);
 
     // Re-sync active frustum offset whenever the viewport resizes.
     useEffect(() => {
@@ -337,7 +361,11 @@ export default function CameraController({ framing }: CameraControllerProps = {}
         // ============================================
         if (!activeAsteroid) return;
 
-        const targetObject = scene.getObjectByName(activeAsteroid);
+        let targetObject = targetObjectRef.current;
+        if (!targetObject || targetObject.name !== activeAsteroid || !targetObject.parent) {
+            targetObject = scene.getObjectByName(activeAsteroid) ?? null;
+            targetObjectRef.current = targetObject;
+        }
         if (!targetObject) return;
 
         targetObject.updateWorldMatrix(true, false);

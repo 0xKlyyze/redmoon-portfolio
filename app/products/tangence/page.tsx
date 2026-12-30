@@ -44,8 +44,8 @@ export default function TangencePage() {
           <p className="text-chalk/95">{TANGENCE.description}</p>
           <p>
             Tangence is made and operated by {ORG.legalName}, the company behind Redmoon, and built by{" "}
-            <Link href="/about" className="rm-link">{FOUNDER.name}</Link>. It lives at{" "}
-            <a href={TANGENCE.url} rel="noopener" className="rm-link">tangence.app</a> with its own account,
+            <Link href="/about" className="rm-prose-link">{FOUNDER.name}</Link>. It lives at{" "}
+            <a href={TANGENCE.url} rel="noopener" className="rm-prose-link">tangence.app</a> with its own account,
             pricing, terms and privacy policy.
             {STATUS === "Beta" && <> It is in private beta and opens to everyone on {TANGENCE.launchDate}.</>}
           </p>
@@ -65,10 +65,10 @@ export default function TangencePage() {
           note="When a coding agent can build almost anything you ask for, the hard part is choosing what to ask for. Tangence is built around one loop that keeps your attention on those choices."
         />
 
-        <FolioPlate chamfer="md" surface="umbra" className="mt-8" innerClassName="p-6 md:p-8">
-          <ol className="grid gap-6 sm:grid-cols-2">
+        <FolioPlate chamfer="md" surface="umbra" className="mt-8" innerClassName="p-5 sm:p-6 md:p-8">
+          <ol className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             {TANGENCE.loop.map((step) => (
-              <li key={step.name}>
+              <li key={step.name} className="min-w-0">
                 <h3 className="font-display text-base font-semibold text-chalk">{step.name}</h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-chalk-muted capitalize">{step.what}.</p>
               </li>
@@ -106,13 +106,19 @@ export default function TangencePage() {
 
         <ul className="mt-8 max-w-xl mx-auto divide-y divide-[var(--rm-rule-subtle)] text-sm">
           {TANGENCE.keyPages.map((p) => (
-            <li key={p.url} className="py-3.5 flex items-center justify-between gap-4">
-              <a href={p.url} rel="noopener" className="rm-link font-medium">
-                {p.name}
+            <li key={p.url} className="min-w-0">
+              <a
+                href={p.url}
+                rel="noopener"
+                className="group py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-4 text-chalk hover:text-white transition-colors"
+              >
+                <span className="font-medium group-hover:text-vermilion-ink transition-colors">
+                  {p.name}
+                </span>
+                <span className="font-mono text-xs text-chalk-quiet truncate">
+                  {p.url.replace("https://", "")}
+                </span>
               </a>
-              <span className="font-mono text-xs text-chalk-quiet truncate">
-                {p.url.replace("https://", "")}
-              </span>
             </li>
           ))}
         </ul>
@@ -131,10 +137,10 @@ export default function TangencePage() {
               <a
                 href={url}
                 rel="noopener"
-                className="inline-flex items-center gap-2 text-chalk-muted hover:text-chalk transition-colors"
+                className="inline-flex items-center gap-2 text-chalk-muted hover:text-chalk transition-colors py-1"
               >
                 <SocialGlyph platform={url} className="w-4 h-4 text-chalk-quiet" />
-                <span className="rm-link">{PROFILE_LABELS[url] ?? url}</span>
+                <span>{PROFILE_LABELS[url] ?? url}</span>
               </a>
             </li>
           ))}

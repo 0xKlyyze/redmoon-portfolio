@@ -1,6 +1,7 @@
 "use client";
 
 import { Environment, Lightformer } from "@react-three/drei";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import Starfield from "./Starfield";
 
 /** Background and fog color, before tone mapping (ACESFilmic maps this to obsidian #0B0A0A). */
@@ -12,9 +13,11 @@ export const SCENE_BLACK = "#1b1919";
  * lib/rockMaterial, which has to face each rock from outside its own orbit.
  */
 export default function SpaceEnvironment() {
+    const isMobile = useIsMobile();
+
     return (
         <>
-            <fog attach="fog" args={[SCENE_BLACK, 24, 90]} />
+            <fog attach="fog" args={[SCENE_BLACK, isMobile ? 34 : 24, isMobile ? 115 : 90]} />
 
             {/* Dim generated reflections, just enough for the metallic flecks to catch */}
             <Environment resolution={64} frames={1} environmentIntensity={0.35}>

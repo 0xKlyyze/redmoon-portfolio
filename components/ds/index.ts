@@ -26,6 +26,7 @@ export {
   EclipseRule,
   ActionButton,
   ActionLink,
+  TextActionLink,
   SpecTag,
   PricingTier,
   contrastInkForHex,
@@ -36,5 +37,6 @@ export {
   type SectionHeadingProps,
   type ActionButtonProps,
   type ActionLinkProps,
+  type TextActionLinkProps,
   type PricingTierPlan,
 } from "./FolioPrimitives";

@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { damp, damp3 } from "maath/easing";
 import { AsteroidProps } from "@/types";
 import { useAppStore } from "@/store/useAppStore";
-import { useIsMobile } from "@/hooks/useIsMobile";
+import { useIsCoarsePointer, useIsMobile } from "@/hooks/useIsMobile";
 import { createRng } from "@/utils/random";
 import { getArchetypeRockGeometry, getMorphingAsteroidGeometry } from "./lib/rockGeometry";
 import { createRockMaterial } from "./lib/rockMaterial";
@@ -41,6 +41,7 @@ export default function Asteroid({ data, hovered, onHoverChange }: InteractiveAs
     const emblemRef = useRef<THREE.Mesh>(null);
     const morphRef = useRef(0);
     const isMobile = useIsMobile();
+    const isCoarsePointer = useIsCoarsePointer();
 
     const setActiveAsteroid = useAppStore((state) => state.setActiveAsteroid);
     const activeAsteroid = useAppStore((state) => state.activeAsteroid);
@@ -300,13 +301,20 @@ export default function Asteroid({ data, hovered, onHoverChange }: InteractiveAs
                 <mesh
                     visible={false}
                     onClick={(e) => {
+                        if (e.delta > 10) return;
                         e.stopPropagation();
                         handleSelect();
                     }}
-                    onPointerOver={handleHoverStart}
-                    onPointerOut={handleHoverEnd}
+                    onPointerOver={(e) => {
+                        if (e.pointerType !== "mouse") return;
+                        handleHoverStart();
+                    }}
+                    onPointerOut={(e) => {
+                        if (e.pointerType !== "mouse") return;
+                        handleHoverEnd();
+                    }}
                 >
-                    <sphereGeometry args={[size * 1.35, 16, 12]} />
+                    <sphereGeometry args={[isCoarsePointer ? Math.max(size * 2.15, 1.8) : size * 1.35, 16, 12]} />
                 </mesh>
 
                 {/* The camera controller and CometBurst find this mesh by name. */}

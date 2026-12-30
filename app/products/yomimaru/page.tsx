@@ -7,7 +7,7 @@ import StatusBadge from "@/components/Site/StatusBadge";
 import { yomimaruProductGraph } from "@/lib/seo/jsonld";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { ORG, FOUNDER, YOMIMARU } from "@/lib/seo/entities";
-import { ActionLink, FolioPlate, SectionHeading, SocialGlyph } from "@/components/ds";
+import { ActionLink, FolioPlate, SectionHeading, SocialGlyph, TextActionLink } from "@/components/ds";
 
 export const metadata: Metadata = pageMetadata("/products/yomimaru");
 
@@ -45,8 +45,8 @@ export default function YomimaruPage() {
           <p className="text-chalk/95">{YOMIMARU.description}</p>
           <p>
             Yomimaru is made and operated by {ORG.legalName}, the company behind Redmoon, and was created by{" "}
-            <Link href="/about" className="rm-link">{FOUNDER.name}</Link>. It lives at{" "}
-            <a href={YOMIMARU.url} rel="noopener" className="rm-link">yomimaru.app</a> with its own account,
+            <Link href="/about" className="rm-prose-link">{FOUNDER.name}</Link>. It lives at{" "}
+            <a href={YOMIMARU.url} rel="noopener" className="rm-prose-link">yomimaru.app</a> with its own account,
             pricing, terms and privacy policy.
           </p>
         </div>
@@ -65,13 +65,19 @@ export default function YomimaruPage() {
           note="Yomibunko, Yominews and Yomikana are sections inside Yomimaru, not separate products or companies. They share one account and one team."
         />
 
-        <FolioPlate chamfer="md" surface="umbra" className="mt-8" innerClassName="p-6 md:p-8">
-          <ul className="grid gap-6 sm:grid-cols-3">
+        <FolioPlate chamfer="md" surface="umbra" className="mt-8" innerClassName="p-5 sm:p-6 md:p-8">
+          <ul className="grid grid-cols-1 gap-6 sm:grid-cols-3">
             {YOMIMARU.sections.map((s) => (
-              <li key={s.url}>
-                <a href={s.url} rel="noopener" className="font-display text-base font-semibold rm-link">
+              <li key={s.url} className="min-w-0">
+                <TextActionLink
+                  href={s.url}
+                  rel="noopener"
+                  tone="secondary"
+                  external
+                  className="font-display text-base font-semibold"
+                >
                   {s.name}
-                </a>
+                </TextActionLink>
                 <p className="mt-1.5 text-sm leading-relaxed text-chalk-muted capitalize">{s.what}.</p>
               </li>
             ))}
@@ -84,13 +90,19 @@ export default function YomimaruPage() {
 
         <ul className="mt-8 max-w-xl mx-auto divide-y divide-[var(--rm-rule-subtle)] text-sm">
           {YOMIMARU.keyPages.map((p) => (
-            <li key={p.url} className="py-3.5 flex items-center justify-between gap-4">
-              <a href={p.url} rel="noopener" className="rm-link font-medium">
-                {p.name}
+            <li key={p.url} className="min-w-0">
+              <a
+                href={p.url}
+                rel="noopener"
+                className="group py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-4 text-chalk hover:text-white transition-colors"
+              >
+                <span className="font-medium group-hover:text-vermilion-ink transition-colors">
+                  {p.name}
+                </span>
+                <span className="font-mono text-xs text-chalk-quiet truncate">
+                  {p.url.replace("https://", "")}
+                </span>
               </a>
-              <span className="font-mono text-xs text-chalk-quiet truncate">
-                {p.url.replace("https://", "")}
-              </span>
             </li>
           ))}
         </ul>
@@ -109,10 +121,10 @@ export default function YomimaruPage() {
               <a
                 href={url}
                 rel="noopener"
-                className="inline-flex items-center gap-2 text-chalk-muted hover:text-chalk transition-colors"
+                className="inline-flex items-center gap-2 text-chalk-muted hover:text-chalk transition-colors py-1"
               >
                 <SocialGlyph platform={url} className="w-4 h-4 text-chalk-quiet" />
-                <span className="rm-link">{PROFILE_LABELS[url] ?? url}</span>
+                <span>{PROFILE_LABELS[url] ?? url}</span>
               </a>
             </li>
           ))}

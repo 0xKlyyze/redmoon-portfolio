@@ -3,12 +3,14 @@
 import { useRef, useEffect } from "react";
 import { OrbitControls } from "@react-three/drei";
 import { useAppStore } from "@/store/useAppStore";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 
 export default function Controls() {
     const controlsRef = useRef<OrbitControlsImpl>(null);
     const activeAsteroid = useAppStore((state) => state.activeAsteroid);
     const isTransitioning = useAppStore((state) => state.isTransitioning);
+    const isMobile = useIsMobile();
 
     // Effect: When we select an asteroid, disable user interaction temporarily
     useEffect(() => {
@@ -23,13 +25,15 @@ export default function Controls() {
             enablePan={false}        // Panning breaks the "center of universe" feel
             enableZoom={true}
             enableRotate={true}
-            minDistance={activeAsteroid || isTransitioning ? 3 : 5} // Closer inspection on asteroids; keep clear of Redmoon in overview
-            maxDistance={50}         // Don't fly too far away
-            // Remove polar angle constraints - allow full vertical rotation
-            // so camera can reach asteroids at any position
+            enableDamping={true}
+            dampingFactor={0.08}
+            rotateSpeed={isMobile ? 0.65 : 0.85}
+            zoomSpeed={isMobile ? 0.8 : 1}
+            minDistance={activeAsteroid || isTransitioning ? (isMobile ? 4 : 3) : (isMobile ? 7 : 5)}
+            maxDistance={isMobile ? 58 : 50}
             maxPolarAngle={Math.PI * 0.9}
             minPolarAngle={Math.PI * 0.1}
-            makeDefault              // Makes these controls the default for the scene
+            makeDefault
         />
     );
 }

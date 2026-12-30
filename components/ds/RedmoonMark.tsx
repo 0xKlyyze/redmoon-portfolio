@@ -30,7 +30,7 @@ export function RedmoonWordmark({
       viewBox={showTrademark ? "0 0 960 180" : "0 0 906 180"}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={className}
+      className={`max-w-full ${className}`}
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
@@ -108,7 +108,7 @@ export function RedmoonMonogram({
       viewBox="0 0 256 132"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={className}
+      className={`max-w-full ${className}`}
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}

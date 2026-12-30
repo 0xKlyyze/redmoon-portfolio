@@ -36,7 +36,7 @@ export function SegmentedSwitch<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={`inline-flex items-center gap-1 p-1 rounded-[4px] bg-obsidian border border-[var(--rm-rule)] ${
+      className={`inline-flex items-center gap-1 p-1 rounded-[4px] bg-obsidian border border-[var(--rm-rule)] max-w-full ${
         fullWidth ? "w-full" : ""
       } ${className}`}
     >
@@ -50,8 +50,8 @@ export function SegmentedSwitch<T extends string>({
             aria-selected={isActive}
             onClick={() => onChange(option.id)}
             className={`relative ${
-              fullWidth ? "flex-1" : ""
-            } inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-[3px] text-xs font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vermilion-ink ${
+              fullWidth ? "flex-1 min-w-0" : ""
+            } inline-flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-2 rounded-[3px] text-xs font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vermilion-ink ${
               isActive ? "text-obsidian" : "text-chalk-muted hover:text-chalk"
             }`}
           >

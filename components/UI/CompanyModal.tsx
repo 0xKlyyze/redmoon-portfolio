@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import Link from "next/link";
 import { useAppStore } from "@/store/useAppStore";
 import { motion, AnimatePresence } from "framer-motion";
 import { CompanyInfo } from "@/types";
@@ -19,7 +18,7 @@ import {
     Receipt,
     LifeBuoy,
 } from "lucide-react";
-import { FolioPlate, RedmoonWordmark, SocialGlyph } from "@/components/ds";
+import { FolioPlate, RedmoonWordmark, SocialGlyph, TextActionLink } from "@/components/ds";
 import { SegmentedSwitch } from "@/components/ds/SegmentedSwitch";
 
 type TabId = "overview" | "connect" | "legal";
@@ -150,12 +149,12 @@ export default function CompanyModal() {
                                 ) : (
                                     <>
                                         {/* Header */}
-                                        <div className="px-7 pt-9 pb-6 text-center">
+                                        <div className="px-5 sm:px-7 pt-9 pb-6 text-center">
                                             <h2 id="company-dossier-title" className="sr-only">
                                                 {companyInfo?.companyName || ORG.name} Studio Dossier
                                             </h2>
                                             <div className="flex justify-center">
-                                                <RedmoonWordmark className="h-9 md:h-10 w-auto" />
+                                                <RedmoonWordmark className="h-8 sm:h-9 md:h-10 w-auto" />
                                             </div>
 
                                             <p className="mt-3 text-sm text-chalk-muted">
@@ -170,7 +169,7 @@ export default function CompanyModal() {
                                         </div>
 
                                         {/* Expressive Segmented Switcher */}
-                                        <div className="px-7 pb-5">
+                                        <div className="px-5 sm:px-7 pb-5">
                                             <SegmentedSwitch
                                                 options={TABS}
                                                 value={activeTab}
@@ -182,7 +181,7 @@ export default function CompanyModal() {
                                         </div>
 
                                         {/* Tab Content */}
-                                        <div className="px-7 pb-7 max-h-[42vh] overflow-y-auto custom-scrollbar">
+                                        <div className="px-5 sm:px-7 pb-7 max-h-[42vh] overflow-y-auto custom-scrollbar">
                                             <AnimatePresence mode="wait">
                                                 {activeTab === "overview" && (
                                                     <motion.div
@@ -238,14 +237,12 @@ export default function CompanyModal() {
                                                         )}
 
                                                         <div className="pt-4 border-t border-[var(--rm-rule-subtle)] flex flex-wrap items-center gap-x-6 gap-y-2 text-xs">
-                                                            <Link href="/about" className="rm-link">
+                                                            <TextActionLink href="/about" tone="primary">
                                                                 Full studio profile
-                                                                <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
-                                                            </Link>
-                                                            <Link href="/products" className="rm-link">
+                                                            </TextActionLink>
+                                                            <TextActionLink href="/products" tone="secondary">
                                                                 All products
-                                                                <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
-                                                            </Link>
+                                                            </TextActionLink>
                                                         </div>
                                                     </motion.div>
                                                 )}

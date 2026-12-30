@@ -43,14 +43,23 @@ export default async function LegalPage({ params }: { params: Params }) {
         </p>
       </header>
 
-      <article className="legal-prose mt-12 max-w-2xl mx-auto">
+      <article className="legal-prose mt-12 max-w-2xl mx-auto break-words">
         <Markdown
           components={{
-            h2: ({ children }) => (
-              <h2 className="mt-12 font-display text-xl font-semibold tracking-[-0.02em] text-chalk">
-                {children}
-              </h2>
-            ),
+            h2: ({ children }) => {
+              const id = String(children)
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, "-")
+                .replace(/(^-|-$)/g, "");
+              return (
+                <h2
+                  id={id || undefined}
+                  className="mt-12 scroll-mt-10 font-display text-xl font-semibold tracking-[-0.02em] text-chalk"
+                >
+                  {children}
+                </h2>
+              );
+            },
             h3: ({ children }) => (
               <h3 className="mt-7 font-display text-base font-semibold text-chalk">{children}</h3>
             ),
@@ -68,9 +77,12 @@ export default async function LegalPage({ params }: { params: Params }) {
               </ol>
             ),
             a: ({ href, children }) => (
-              <a href={href} className="rm-link">
+              <a href={href} className="rm-prose-link break-words">
                 {children}
               </a>
+            ),
+            code: ({ children }) => (
+              <code className="font-mono text-[13px] text-chalk break-all">{children}</code>
             ),
             strong: ({ children }) => <strong className="font-semibold text-chalk">{children}</strong>,
           }}

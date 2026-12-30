@@ -9,7 +9,8 @@ import { createRng } from "@/utils/random";
 import { getRockGeometry } from "./lib/rockGeometry";
 import { createRockMaterial } from "./lib/rockMaterial";
 
-const COUNT = 400;
+const DESKTOP_COUNT = 400;
+const MOBILE_COUNT = 120;
 const INNER_RADIUS = 6.2;
 const OUTER_RADIUS = 16;
 
@@ -29,15 +30,26 @@ export default function DebrisBelt() {
     const meshRef = useRef<THREE.InstancedMesh>(null);
     const activeAsteroid = useAppStore((state) => state.activeAsteroid);
     const isMobile = useIsMobile();
+    const count = isMobile ? MOBILE_COUNT : DESKTOP_COUNT;
     const clock = useRef(0);
 
     const geometry = useMemo(() => getRockGeometry("debris", isMobile ? 1 : 3), [isMobile]);
-    const { material } = useMemo(() => createRockMaterial({ color: "#8a7770", detailScale: 0.3, bump: 0.02 }), []);
+    // On mobile, use lightweight MeshStandardMaterial instead of the 27-tap triplanar rock shader
+    const material = useMemo(() => {
+        if (isMobile) {
+            return new THREE.MeshStandardMaterial({
+                color: "#8a7770",
+                roughness: 0.9,
+                metalness: 0.15,
+            });
+        }
+        return createRockMaterial({ color: "#8a7770", detailScale: 0.3, bump: 0.02 }).material;
+    }, [isMobile]);
     useEffect(() => () => material.dispose(), [material]);
 
     const fragments = useMemo<Fragment[]>(() => {
         const rng = createRng("belt");
-        return Array.from({ length: COUNT }, () => {
+        return Array.from({ length: count }, () => {
             // Dense near the inner edge, thinning outward
             const radius = INNER_RADIUS + (OUTER_RADIUS - INNER_RADIUS) * rng() ** 2.2;
             const size = 0.018 + rng() ** 4 * 0.075;
@@ -52,7 +64,7 @@ export default function DebrisBelt() {
                 phase: rng() * Math.PI * 2,
             };
         });
-    }, []);
+    }, [count]);
 
     const scratch = useMemo(
         () => ({ matrix: new THREE.Matrix4(), position: new THREE.Vector3(), rotation: new THREE.Quaternion() }),
@@ -67,7 +79,7 @@ export default function DebrisBelt() {
         const time = clock.current;
         const { matrix, position, rotation } = scratch;
 
-        for (let i = 0; i < COUNT; i++) {
+        for (let i = 0; i < count; i++) {
             const f = fragments[i];
             const angle = f.angle - f.speed * time;
             position.set(
@@ -83,8 +95,9 @@ export default function DebrisBelt() {
 
     return (
         <instancedMesh
+            key={count}
             ref={meshRef}
-            args={[geometry, material, COUNT]}
+            args={[geometry, material, count]}
             frustumCulled={false}
             raycast={() => null}
         />

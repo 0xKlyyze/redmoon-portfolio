@@ -18,6 +18,7 @@ import {
   RedmoonMonogram,
   SectionHeading,
   SocialGlyph,
+  TextActionLink,
 } from "@/components/ds";
 
 /**
@@ -27,10 +28,10 @@ import {
  */
 export default function SemanticLanding() {
   return (
-    <div className="min-h-screen bg-obsidian text-chalk">
+    <div className="min-h-screen bg-obsidian text-chalk overflow-x-clip">
       <SiteHeader />
 
-      <main id="content" className="mx-auto max-w-3xl px-6 py-14 md:px-8 md:py-22">
+      <main id="content" className="mx-auto max-w-3xl px-4 sm:px-6 py-12 sm:py-14 md:px-8 md:py-22">
         {/* Centered Editorial Hero */}
         <section aria-labelledby="intro" className="text-center">
           <div className="flex justify-center mb-6">
@@ -71,15 +72,15 @@ export default function SemanticLanding() {
         <section aria-labelledby="products" className="mt-24">
           <SectionHeading id="products" title="Products" />
 
-          <ul className="mt-10 grid gap-5">
+          <ul className="mt-10 grid grid-cols-1 gap-5">
             {PRODUCTS.map((product) => (
-              <li key={product.slug}>
+              <li key={product.slug} className="min-w-0">
                 <FolioPlate
                   as="article"
                   chamfer="md"
                   surface="umbra"
                   interactive
-                  innerClassName="p-6 md:p-8"
+                  innerClassName="p-5 sm:p-6 md:p-8"
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-3">
                     <h3 className="font-display text-xl md:text-2xl font-semibold tracking-[-0.02em] text-chalk">
@@ -103,13 +104,13 @@ export default function SemanticLanding() {
                   </p>
 
                   <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
-                    <a href={product.url} rel="noopener" className="rm-link rm-link-accent font-medium">
+                    <TextActionLink href={product.url} rel="noopener" tone="primary" external>
                       {ctaLabel(product)}
-                    </a>
+                    </TextActionLink>
                     {product.hasPage && (
-                      <Link href={`/products/${product.slug}`} className="rm-link">
+                      <TextActionLink href={`/products/${product.slug}`} tone="secondary">
                         About {product.name}
-                      </Link>
+                      </TextActionLink>
                     )}
                   </div>
                 </FolioPlate>
@@ -126,9 +127,9 @@ export default function SemanticLanding() {
             chamfer="md"
             surface="umbra"
             className="mt-10"
-            innerClassName="p-6 md:p-8 grid gap-10 md:grid-cols-2"
+            innerClassName="p-5 sm:p-6 md:p-8 grid grid-cols-1 gap-10 md:grid-cols-2"
           >
-            <div>
+            <div className="min-w-0">
               <h3 className="font-display text-base font-semibold text-chalk">Company</h3>
               <dl className="mt-4 space-y-2.5 text-sm text-chalk-muted">
                 <div>
@@ -150,52 +151,62 @@ export default function SemanticLanding() {
                 <div>
                   <dt className="inline text-chalk-quiet">Founder: </dt>
                   <dd className="inline">
-                    <Link href="/about" className="rm-link">
+                    <Link href="/about" className="rm-prose-link">
                       {FOUNDER.name}
                     </Link>
                   </dd>
                 </div>
               </dl>
               <p className="mt-5 text-sm">
-                <Link href="/about" className="rm-link rm-link-accent font-medium">
+                <TextActionLink href="/about" tone="primary">
                   More about Redmoon
-                </Link>
+                </TextActionLink>
               </p>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <h3 className="font-display text-base font-semibold text-chalk">Contact</h3>
               <ul className="mt-4 space-y-3 text-sm text-chalk-muted">
-                <li className="flex items-center gap-2.5">
+                <li className="flex items-center gap-2.5 min-w-0">
                   <SocialGlyph platform="email" className="w-4 h-4 text-chalk-quiet" />
-                  <span>
+                  <span className="min-w-0 break-words">
                     General:{" "}
-                    <a href={`mailto:${ORG.email}`} className="rm-link">
+                    <a
+                      href={`mailto:${ORG.email}`}
+                      className="text-chalk hover:text-vermilion-ink transition-colors"
+                    >
                       {ORG.email}
                     </a>
                   </span>
                 </li>
-                <li className="flex items-center gap-2.5">
+                <li className="flex items-center gap-2.5 min-w-0">
                   <SocialGlyph platform="email" className="w-4 h-4 text-chalk-quiet" />
-                  <span>
+                  <span className="min-w-0 break-words">
                     Support:{" "}
-                    <a href={`mailto:${ORG.supportEmail}`} className="rm-link">
+                    <a
+                      href={`mailto:${ORG.supportEmail}`}
+                      className="text-chalk hover:text-vermilion-ink transition-colors"
+                    >
                       {ORG.supportEmail}
                     </a>
                   </span>
                 </li>
-                <li className="flex items-center gap-2.5">
+                <li className="flex items-center gap-2.5 min-w-0">
                   <SocialGlyph platform="x" className="w-4 h-4 text-chalk-quiet" />
-                  <a href="https://x.com/redmoonsystems" rel="me noopener" className="rm-link">
+                  <a
+                    href="https://x.com/redmoonsystems"
+                    rel="me noopener"
+                    className="text-chalk hover:text-vermilion-ink transition-colors"
+                  >
                     @redmoonsystems
                   </a>
                 </li>
-                <li className="flex items-center gap-2.5">
+                <li className="flex items-center gap-2.5 min-w-0">
                   <SocialGlyph platform="linkedin" className="w-4 h-4 text-chalk-quiet" />
                   <a
                     href="https://www.linkedin.com/company/redmoon-systems/"
                     rel="me noopener"
-                    className="rm-link"
+                    className="text-chalk hover:text-vermilion-ink transition-colors"
                   >
                     Redmoon Systems
                   </a>

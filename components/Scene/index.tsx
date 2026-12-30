@@ -4,15 +4,16 @@ import { Canvas } from "@react-three/fiber";
 import { Suspense } from "react";
 import { ACESFilmicToneMapping } from "three";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { useAppStore } from "@/store/useAppStore";
 import SceneContent from "./SceneContent";
 import { SCENE_BLACK } from "./Environment";
 
 export default function Scene() {
     const isMobile = useIsMobile();
 
-    // Mobile-optimized camera settings - further back to see more
-    const cameraPosition: [number, number, number] = isMobile ? [0, 8, 28] : [0, 5, 20];
-    const cameraFov = isMobile ? 55 : 50; // Slightly wider FOV on mobile to see more
+    // Mobile-optimized elevated orbital overview so all 5 orbits read cleanly on portrait screens
+    const cameraPosition: [number, number, number] = isMobile ? [0, 14, 34] : [0, 5, 20];
+    const cameraFov = isMobile ? 58 : 50;
 
     return (
         <div className="canvas-container bg-deep-void">
@@ -24,7 +25,7 @@ export default function Scene() {
                     far: 1000,
                 }}
                 gl={{
-                    antialias: false,           // Effects renders into its own multisampled target
+                    antialias: false,           // Effects renders into its own target
                     toneMapping: ACESFilmicToneMapping, // Applied by the OutputPass in Effects
                     toneMappingExposure: 1.15,
                     alpha: false,               // Disable alpha for better mobile performance
@@ -33,10 +34,15 @@ export default function Scene() {
                     depth: true,
                     failIfMajorPerformanceCaveat: false, // Don't fail on low-end devices
                 }}
-                dpr={isMobile ? [1, 1.5] : [1, 2]}  // Lower pixel ratio on mobile
+                dpr={isMobile ? [1, 1.25] : [1, 2]}  // Cap mobile fill-rate budget cleanly
                 shadows={false}         // Disabled for performance (MVP)
                 className="h-full w-full"
                 frameloop="always"      // Use "always" instead of "demand" for consistent rendering
+                onPointerMissed={(e) => {
+                    if (e.type !== "click") return;
+                    const { activeAsteroid, setActiveAsteroid } = useAppStore.getState();
+                    if (activeAsteroid) setActiveAsteroid(null);
+                }}
             >
                 {/* Tone maps to the page's #0A0A0A, so the canvas and the UI over it share one black */}
                 <color attach="background" args={[SCENE_BLACK]} />

@@ -1,4 +1,5 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, CSSProperties, ReactNode } from "react";
+import Link from "next/link";
 import { LunarCrescent, RedmoonMonogram } from "./RedmoonMark";
 import { TechGlyph } from "./BrandIcons";
 
@@ -61,12 +62,12 @@ export function FolioPlate({
     surface === "penumbra"
       ? "bg-penumbra"
       : surface === "scrim"
-        ? "bg-[#0F0D0D]/[0.92] backdrop-blur-glass-heavy"
+        ? "bg-[#121010]/[0.96] md:bg-[#0F0D0D]/[0.92] md:backdrop-blur-glass-heavy"
         : "bg-umbra";
 
   return (
     <Tag
-      className={`${
+      className={`min-w-0 max-w-full ${
         interactive
           ? "rm-action-card rm-action-card-surface"
           : "p-[1px] bg-[var(--rm-rule)] transition-colors duration-300 ease-eclipse"
@@ -75,8 +76,8 @@ export function FolioPlate({
     >
       <div
         className={`${
-          interactive ? "rm-action-card-inner" : surfaceClass
-        } ${innerClip} h-full w-full ${innerClassName}`}
+          interactive ? "rm-action-card-inner" : `${surfaceClass} overflow-x-clip`
+        } ${innerClip} h-full w-full ${interactive ? "" : innerClassName}`}
       >
         {interactive && (
           <>
@@ -87,7 +88,11 @@ export function FolioPlate({
             />
           </>
         )}
-        {interactive ? <div className="relative z-10 h-full w-full">{children}</div> : children}
+        {interactive ? (
+          <div className={`relative z-10 h-full w-full min-w-0 ${innerClassName}`}>{children}</div>
+        ) : (
+          children
+        )}
       </div>
     </Tag>
   );
@@ -125,7 +130,7 @@ export function ActionCard({
 
   return (
     <a
-      className={`rm-action-card ${variantClass} ${outerClip} ${className}`}
+      className={`min-w-0 max-w-full rm-action-card ${variantClass} ${outerClip} ${className}`}
       {...props}
     >
       <div
@@ -398,6 +403,79 @@ export function ActionLink({
   );
 }
 
+export interface TextActionLinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> {
+  href: string;
+  /** "primary" uses crisp Vermilion ink (#F24D47); "secondary" uses warm Lunar Chalk with a quiet arrow. */
+  tone?: "primary" | "secondary";
+  /** Renders a diagonal external arrow (↗) instead of a forward arrow (→). */
+  external?: boolean;
+  /** Force a raw <a> tag even for internal paths (default uses Next <Link> for internal routes). */
+  rawAnchor?: boolean;
+}
+
+/**
+ * L4 Hover-Wipe Vermilion Type action link:
+ * Zero static underline at rest; crisp 1px vermilion hairline wipes left-to-right
+ * on hover alongside a subtle directional arrow glide.
+ */
+export function TextActionLink({
+  href,
+  tone = "secondary",
+  external = false,
+  rawAnchor = false,
+  className = "",
+  children,
+  ...props
+}: TextActionLinkProps) {
+  const classes = `rm-text-action ${tone === "primary" ? "rm-text-action-primary" : ""} ${className}`;
+  const arrow = external ? (
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="w-3.5 h-3.5 rm-text-action-arrow rm-text-action-arrow-ext shrink-0"
+      aria-hidden="true"
+    >
+      <path d="M5 11L11 5" />
+      <path d="M6 5h5v5" />
+    </svg>
+  ) : (
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="w-3.5 h-3.5 rm-text-action-arrow shrink-0"
+      aria-hidden="true"
+    >
+      <path d="M3.5 8h9" />
+      <path d="M8.75 4.25L12.5 8l-3.75 3.75" />
+    </svg>
+  );
+
+  const isInternalRoute = !rawAnchor && !external && href.startsWith("/");
+  if (isInternalRoute) {
+    return (
+      <Link href={href} className={classes} {...props}>
+        <span>{children}</span>
+        {arrow}
+      </Link>
+    );
+  }
+
+  return (
+    <a href={href} className={classes} {...props}>
+      <span>{children}</span>
+      {arrow}
+    </a>
+  );
+}
+
 /**
  * Bare monochrome tech/framework specimen item — zero square icon tiles and zero
  * enclosing boxes; crisp bare glyph + inline typography.
@@ -472,7 +550,7 @@ export function PricingTier({
       accentBorder={plan.highlighted ? accentColor : undefined}
       innerClassName={compact ? "p-3.5" : "p-5"}
     >
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <div className="flex items-center gap-2.5">
             <h4 className="font-display text-sm font-semibold text-chalk truncate">

@@ -57,8 +57,8 @@ export default function YomitabiPage() {
           <p className="text-chalk/95">{YOMITABI.description}</p>
           <p>
             Yomitabi is published by {ORG.legalName}, the company behind Redmoon, and written by{" "}
-            <Link href="/about" className="rm-link">{FOUNDER.name}</Link>. It lives at{" "}
-            <a href={YOMITABI.url} rel="noopener" className="rm-link">yomitabi.com</a> with its own about page,
+            <Link href="/about" className="rm-prose-link">{FOUNDER.name}</Link>. It lives at{" "}
+            <a href={YOMITABI.url} rel="noopener" className="rm-prose-link">yomitabi.com</a> with its own about page,
             contact page, terms and privacy policy. It is free to read and needs no account. {languagesSentence()}
           </p>
         </div>
@@ -87,10 +87,10 @@ export default function YomitabiPage() {
           note="Every trip follows the same four rules, the ones Yomitabi's own About page sets out."
         />
 
-        <FolioPlate chamfer="md" surface="umbra" className="mt-8" innerClassName="p-6 md:p-8">
-          <ul className="grid gap-6 sm:grid-cols-2">
+        <FolioPlate chamfer="md" surface="umbra" className="mt-8" innerClassName="p-5 sm:p-6 md:p-8">
+          <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             {YOMITABI.principles.map((rule) => (
-              <li key={rule.name}>
+              <li key={rule.name} className="min-w-0">
                 <h3 className="font-display text-base font-semibold text-chalk">{rule.name}</h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-chalk-muted capitalize">{rule.what}.</p>
               </li>
@@ -123,7 +123,7 @@ export default function YomitabiPage() {
         <SectionHeading id="yomimaru" title="Yomitabi and Yomimaru" />
 
         <p className="mt-6 max-w-2xl mx-auto text-sm md:text-base leading-[1.72] text-chalk-muted">
-          Yomitabi and <Link href="/products/yomimaru" className="rm-link">Yomimaru</Link> are separate sites from
+          Yomitabi and <Link href="/products/yomimaru" className="rm-prose-link">Yomimaru</Link> are separate sites from
           the same company. Yomitabi is the travel journal; Yomimaru is the Japanese reading app. On Yomitabi&apos;s
           English pages you can tap a Japanese word for its meaning, then save the trip&apos;s words to a study list
           in Yomimaru before you go. Cite Yomitabi&apos;s trips as Yomitabi, not Yomimaru.
@@ -133,10 +133,10 @@ export default function YomitabiPage() {
       <section aria-labelledby="facts" className="mt-20">
         <SectionHeading id="facts" title="Quick facts" />
 
-        <FolioPlate chamfer="md" surface="umbra" className="mt-8" innerClassName="p-6 md:p-8">
-          <dl className="grid gap-x-8 gap-y-3.5 text-sm text-chalk-muted md:grid-cols-[max-content_1fr]">
+        <FolioPlate chamfer="md" surface="umbra" className="mt-8" innerClassName="p-5 sm:p-6 md:p-8">
+          <dl className="grid grid-cols-1 gap-x-8 gap-y-3.5 text-sm text-chalk-muted md:grid-cols-[max-content_1fr]">
             <dt className="text-chalk-quiet">Name</dt>
-            <dd className="text-chalk">
+            <dd className="text-chalk min-w-0">
               Yomitabi, <span lang="ja">{YOMITABI.japaneseName}</span>:{" "}
               {YOMITABI.nameParts.map((part, i) => (
                 <span key={part.romaji}>
@@ -147,21 +147,21 @@ export default function YomitabiPage() {
             </dd>
 
             <dt className="text-chalk-quiet">Publisher</dt>
-            <dd>
-              <Link href="/about" className="rm-link">{ORG.legalName}</Link>, Estonia
+            <dd className="min-w-0">
+              <Link href="/about" className="rm-prose-link">{ORG.legalName}</Link>, Estonia
             </dd>
 
             <dt className="text-chalk-quiet">Author</dt>
-            <dd>
-              <Link href="/about" className="rm-link">{FOUNDER.name}</Link>, who lives in Tokyo
+            <dd className="min-w-0">
+              <Link href="/about" className="rm-prose-link">{FOUNDER.name}</Link>, who lives in Tokyo
             </dd>
 
             <dt className="text-chalk-quiet">Languages</dt>
-            <dd>
+            <dd className="min-w-0">
               {YOMITABI_LIVE_EDITIONS.map((edition, i) => (
                 <span key={edition.code}>
                   {i > 0 && ", "}
-                  <a href={edition.hub} hrefLang={edition.code} rel="noopener" className="rm-link">
+                  <a href={edition.hub} hrefLang={edition.code} rel="noopener" className="rm-prose-link">
                     {edition.name}
                   </a>
                 </span>
@@ -172,21 +172,21 @@ export default function YomitabiPage() {
             </dd>
 
             <dt className="text-chalk-quiet">Price</dt>
-            <dd>Free to read, no account</dd>
+            <dd className="min-w-0">Free to read, no account</dd>
 
             <dt className="text-chalk-quiet">Launched</dt>
-            <dd>
+            <dd className="min-w-0">
               {YOMITABI.launched}, with{" "}
-              <a href={YOMITABI.firstTrip.url} rel="noopener" className="rm-link">
+              <a href={YOMITABI.firstTrip.url} rel="noopener" className="rm-prose-link">
                 {YOMITABI.firstTrip.name}
               </a>
             </dd>
 
             <dt className="text-chalk-quiet">Contact</dt>
-            <dd>
+            <dd className="min-w-0">
               <a
                 href={`mailto:${YOMITABI.email}`}
-                className="inline-flex items-center gap-2 rm-link"
+                className="inline-flex items-center gap-2 text-chalk hover:text-vermilion-ink transition-colors break-all"
               >
                 <SocialGlyph platform="email" className="w-3.5 h-3.5 text-chalk-quiet" />
                 <span>{YOMITABI.email}</span>
@@ -201,13 +201,19 @@ export default function YomitabiPage() {
 
         <ul className="mt-8 max-w-xl mx-auto divide-y divide-[var(--rm-rule-subtle)] text-sm">
           {YOMITABI.keyPages.map((p) => (
-            <li key={p.url} className="py-3.5 flex items-center justify-between gap-4">
-              <a href={p.url} rel="noopener" className="rm-link font-medium">
-                {p.name}
+            <li key={p.url} className="min-w-0">
+              <a
+                href={p.url}
+                rel="noopener"
+                className="group py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-4 text-chalk hover:text-white transition-colors"
+              >
+                <span className="font-medium group-hover:text-vermilion-ink transition-colors">
+                  {p.name}
+                </span>
+                <span className="font-mono text-xs text-chalk-quiet truncate">
+                  {p.url.replace("https://", "")}
+                </span>
               </a>
-              <span className="font-mono text-xs text-chalk-quiet truncate">
-                {p.url.replace("https://", "")}
-              </span>
             </li>
           ))}
         </ul>

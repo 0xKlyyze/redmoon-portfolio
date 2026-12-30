@@ -43,6 +43,7 @@
     background-color: var(--rm-obsidian);
     color: var(--rm-chalk);
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
 
   body {
@@ -50,6 +51,7 @@
     background-color: var(--rm-obsidian);
     font-feature-settings: "cv01" 1, "ss01" 1;
     caret-color: var(--rm-vermilion-ink);
+    overflow-x: clip;
   }
 
   h1,
@@ -376,15 +378,98 @@ html[data-experience="3d"] #experience-cover {
     border-color: var(--rm-chalk);
   }
 
-  /* Editorial text link with measured underline sweep */
-  .rm-link {
+  /* ============================================================
+     L4 LINK SYSTEM: HOVER-WIPE VERMILION TYPE + DOTTED PROSE
+     - Standalone action links (.rm-text-action): ZERO static
+       underline at rest; clean vermilion/chalk ink + trailing
+       arrow; crisp 1px vermilion hairline wipes left-to-right on
+       hover with subtle arrow glide.
+     - Inline prose links (.rm-prose-link / .rm-link): display:
+       inline so mid-sentence links wrap naturally on narrow
+       viewports with a quiet dotted underline at rest.
+     ============================================================ */
+  .rm-text-action {
     position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: 0.42rem;
+    padding-block: 0.32rem;
+    margin-block: -0.32rem;
     color: var(--rm-chalk);
-    text-decoration: underline;
-    text-decoration-color: rgba(245, 242, 236, 0.28);
+    font-weight: 500;
+    text-decoration: none;
+    transition: color 220ms var(--rm-ease-eclipse);
+  }
+
+  .rm-text-action::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0.14rem;
+    height: 1px;
+    background-color: var(--rm-vermilion-ink);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 280ms var(--rm-ease-eclipse);
+    pointer-events: none;
+  }
+
+  .rm-text-action:hover,
+  .rm-text-action:focus-visible {
+    color: #FFFFFF;
+  }
+
+  .rm-text-action:hover::after,
+  .rm-text-action:focus-visible::after {
+    transform: scaleX(1);
+  }
+
+  .rm-text-action-arrow {
+    color: var(--rm-chalk-quiet);
+    transition:
+      transform 260ms var(--rm-ease-eclipse),
+      color 220ms var(--rm-ease-eclipse);
+  }
+
+  .rm-text-action:hover .rm-text-action-arrow,
+  .rm-text-action:focus-visible .rm-text-action-arrow {
+    color: var(--rm-vermilion-ink);
+    transform: translate3d(2.5px, 0, 0);
+  }
+
+  .rm-text-action:hover .rm-text-action-arrow-ext,
+  .rm-text-action:focus-visible .rm-text-action-arrow-ext {
+    transform: translate3d(2px, -2px, 0);
+  }
+
+  .rm-text-action-primary {
+    color: var(--rm-vermilion-ink);
+    font-weight: 600;
+  }
+
+  .rm-text-action-primary .rm-text-action-arrow {
+    color: var(--rm-vermilion-ink);
+  }
+
+  .rm-text-action-primary:hover,
+  .rm-text-action-primary:focus-visible {
+    color: #FFFFFF;
+  }
+
+  .rm-text-action-primary:hover .rm-text-action-arrow,
+  .rm-text-action-primary:focus-visible .rm-text-action-arrow {
+    color: #FFFFFF;
+  }
+
+  /* Inline prose link: strictly inline so sentences wrap cleanly on 360px+ viewports */
+  .rm-prose-link,
+  .rm-link {
+    display: inline;
+    color: var(--rm-chalk);
+    text-decoration-line: underline;
+    text-decoration-style: dotted;
+    text-decoration-color: rgba(245, 242, 236, 0.36);
     text-underline-offset: 4px;
     text-decoration-thickness: 1px;
     transition:
@@ -392,19 +477,26 @@ html[data-experience="3d"] #experience-cover {
       text-decoration-color 200ms var(--rm-ease-eclipse);
   }
 
-  .rm-link:hover {
+  .rm-prose-link:hover,
+  .rm-prose-link:focus-visible,
+  .rm-link:hover,
+  .rm-link:focus-visible {
     color: #FFFFFF;
+    text-decoration-style: solid;
     text-decoration-color: var(--rm-vermilion-ink);
   }
 
   .rm-link-accent {
     color: var(--rm-vermilion-ink);
-    text-decoration-color: rgba(242, 77, 71, 0.35);
+    text-decoration-style: dotted;
+    text-decoration-color: rgba(242, 77, 71, 0.42);
   }
 
-  .rm-link-accent:hover {
-    color: var(--rm-chalk);
-    text-decoration-color: var(--rm-chalk);
+  .rm-link-accent:hover,
+  .rm-link-accent:focus-visible {
+    color: #FFFFFF;
+    text-decoration-style: solid;
+    text-decoration-color: var(--rm-vermilion-ink);
   }
 
   /* ============================================================
@@ -460,11 +552,11 @@ html[data-experience="3d"] #experience-cover {
    ============================================================ */
 .canvas-container {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   z-index: 1;
+  touch-action: none;
 }
 
 .ui-layer {
@@ -542,14 +634,18 @@ html[data-experience="3d"] #experience-cover {
   }
 
   .rm-cta-arrow,
-  .rm-action-card-arrow {
+  .rm-action-card-arrow,
+  .rm-text-action::after,
+  .rm-text-action-arrow {
     transition: none;
   }
 
   .rm-cta:hover .rm-cta-arrow,
   .rm-cta:focus-visible .rm-cta-arrow,
   .rm-action-card:hover .rm-action-card-arrow,
-  .rm-action-card:focus-visible .rm-action-card-arrow {
+  .rm-action-card:focus-visible .rm-action-card-arrow,
+  .rm-text-action:hover .rm-text-action-arrow,
+  .rm-text-action:focus-visible .rm-text-action-arrow {
     transform: none;
   }
 }

@@ -7,7 +7,7 @@ import StatusBadge from "@/components/Site/StatusBadge";
 import { productsGraph } from "@/lib/seo/jsonld";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { ORG, PRODUCTS, BETA_PRODUCTS, supportHref, joinAnd, ctaLabel } from "@/lib/seo/entities";
-import { ActionLink, FolioPlate, SocialGlyph } from "@/components/ds";
+import { ActionLink, FolioPlate, SocialGlyph, TextActionLink } from "@/components/ds";
 
 export const metadata: Metadata = pageMetadata("/products");
 
@@ -28,17 +28,17 @@ export default function ProductsPage() {
         </p>
       </header>
 
-      <ul className="mt-14 grid gap-5">
+      <ul className="mt-14 grid grid-cols-1 gap-5">
         {PRODUCTS.map((product) => {
           const support = supportHref(product);
           return (
-            <li key={product.slug} id={product.slug}>
+            <li key={product.slug} id={product.slug} className="min-w-0">
               <FolioPlate
                 as="article"
                 chamfer="md"
                 surface="umbra"
                 interactive
-                innerClassName="p-6 md:p-8"
+                innerClassName="p-5 sm:p-6 md:p-8"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-3">
                   <h2 className="font-display text-xl md:text-2xl font-semibold tracking-[-0.02em] text-chalk">
@@ -74,13 +74,16 @@ export default function ProductsPage() {
                   </ActionLink>
 
                   {product.hasPage && (
-                    <Link href={`/products/${product.slug}`} className="rm-link">
+                    <TextActionLink href={`/products/${product.slug}`} tone="secondary">
                       About {product.name}
-                    </Link>
+                    </TextActionLink>
                   )}
 
                   {support && (
-                    <a href={support} className="inline-flex items-center gap-1.5 rm-link text-chalk-muted">
+                    <a
+                      href={support}
+                      className="inline-flex items-center gap-1.5 text-chalk-muted hover:text-chalk transition-colors py-1"
+                    >
                       <SocialGlyph
                         platform={support.startsWith("mailto:") ? "email" : "globe"}
                         className="w-3.5 h-3.5 text-chalk-quiet"

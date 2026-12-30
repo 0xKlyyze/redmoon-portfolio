@@ -3,6 +3,7 @@
 import { useCallback } from "react";
 import { Html } from "@react-three/drei";
 import * as THREE from "three";
+import { useAppStore } from "@/store/useAppStore";
 
 interface AsteroidLabelProps {
     name: string;
@@ -35,6 +36,9 @@ export default function AsteroidLabel({
     onHoverStart,
     onHoverEnd,
 }: AsteroidLabelProps) {
+    // Hide all 3D tags whenever any asteroid is focused so the sky stays calm and unobstructed
+    const hasActiveAsteroid = useAppStore((state) => Boolean(state.activeAsteroid));
+    const isHidden = isSelected || hasActiveAsteroid;
     const anchorOffset = size * RING_CLEARANCE_RATIO + FLOAT_CLEARANCE_OFFSET;
 
     // Offset along camera-up in world space so the tag stays tightly attached just outside
@@ -51,12 +55,23 @@ export default function AsteroidLabel({
             _worldPos.addScaledVector(_cameraUp, anchorOffset);
             _worldPos.project(camera);
 
+            // Cull labels projected behind the camera plane
+            if (_worldPos.z > 1) {
+                return [-9999, -9999];
+            }
+
             const widthHalf = viewport.width / 2;
             const heightHalf = viewport.height / 2;
-            return [
-                _worldPos.x * widthHalf + widthHalf,
-                -(_worldPos.y * heightHalf) + heightHalf,
-            ];
+            let x = _worldPos.x * widthHalf + widthHalf;
+            let y = -(_worldPos.y * heightHalf) + heightHalf;
+
+            // Keep tags inside safe horizontal bounds on compact phone screens
+            if (viewport.width < 768) {
+                x = Math.min(Math.max(x, 58), viewport.width - 58);
+                y = Math.min(Math.max(y, 76), viewport.height - 132);
+            }
+
+            return [x, y];
         },
         [anchorOffset],
     );
@@ -67,33 +82,34 @@ export default function AsteroidLabel({
             calculatePosition={calculatePosition}
             style={{
                 transform: "translate3d(-50%, calc(-100% - 6px), 0)",
-                pointerEvents: isSelected ? "none" : "auto",
+                pointerEvents: isHidden ? "none" : "auto",
                 userSelect: "none",
             }}
         >
             <div
-                aria-hidden={isSelected}
+                aria-hidden={isHidden}
                 onClick={(e) => {
-                    if (isSelected) return;
+                    if (isHidden) return;
                     e.stopPropagation();
                     onHoverEnd();
                     onSelect();
                 }}
-                onMouseEnter={isSelected ? undefined : onHoverStart}
-                onMouseLeave={isSelected ? undefined : onHoverEnd}
+                onMouseEnter={isHidden ? undefined : onHoverStart}
+                onMouseLeave={isHidden ? undefined : onHoverEnd}
                 style={{
-                    cursor: isSelected ? "default" : "pointer",
-                    pointerEvents: isSelected ? "none" : "auto",
+                    cursor: isHidden ? "default" : "pointer",
+                    pointerEvents: isHidden ? "none" : "auto",
+                    touchAction: "manipulation",
                     padding: "1px",
                     backgroundColor: isHovered ? color : "rgba(245, 242, 236, 0.2)",
                     clipPath: "polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%)",
                     transformOrigin: "bottom center",
-                    transform: isSelected
+                    transform: isHidden
                         ? "translate3d(0, 4px, 0) scale(0.94)"
                         : isHovered
                             ? "translate3d(0, -2px, 0)"
                             : "translate3d(0, 0, 0)",
-                    opacity: isSelected ? 0 : isHovered ? 1 : 0.88,
+                    opacity: isHidden ? 0 : isHovered ? 1 : 0.88,
                     transition:
                         "opacity 240ms cubic-bezier(0.16, 1, 0.3, 1), transform 240ms cubic-bezier(0.16, 1, 0.3, 1), background-color 220ms cubic-bezier(0.16, 1, 0.3, 1)",
                     whiteSpace: "nowrap",

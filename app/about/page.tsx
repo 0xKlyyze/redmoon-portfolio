@@ -54,24 +54,24 @@ export default function AboutPage() {
       <section aria-labelledby="what-we-make" className="mt-20">
         <SectionHeading id="what-we-make" title="What we make" />
         <p className="mt-6 max-w-2xl mx-auto text-sm md:text-base leading-[1.72] text-chalk-muted">
-          <Link href="/products/yomimaru" className="rm-link">{YOMIMARU.name}</Link> is Redmoon&apos;s commercial
+          <Link href="/products/yomimaru" className="rm-prose-link">{YOMIMARU.name}</Link> is Redmoon&apos;s commercial
           product: a Japanese reading app at{" "}
-          <a href={YOMIMARU.url} rel="noopener" className="rm-link">yomimaru.app</a>.{" "}
-          <Link href="/products/yomitabi" className="rm-link">{YOMITABI.name}</Link> is its free travel journal of
+          <a href={YOMIMARU.url} rel="noopener" className="rm-prose-link">yomimaru.app</a>.{" "}
+          <Link href="/products/yomitabi" className="rm-prose-link">{YOMITABI.name}</Link> is its free travel journal of
           Japan, written by the founder, at{" "}
-          <a href={YOMITABI.url} rel="noopener" className="rm-link">yomitabi.com</a>.{" "}
-          <Link href="/products/tangence" className="rm-link">{TANGENCE.name}</Link> (formerly{" "}
+          <a href={YOMITABI.url} rel="noopener" className="rm-prose-link">yomitabi.com</a>.{" "}
+          <Link href="/products/tangence" className="rm-prose-link">{TANGENCE.name}</Link> (formerly{" "}
           {TANGENCE.formerName}) is a task manager for solo founders who build with AI coding agents, at{" "}
-          <a href={TANGENCE.url} rel="noopener" className="rm-link">tangence.app</a>.{" "}
+          <a href={TANGENCE.url} rel="noopener" className="rm-prose-link">tangence.app</a>.{" "}
           {joinAnd(BETA_PRODUCTS.map((p) => p.name))} are in beta. See{" "}
-          <Link href="/products" className="rm-link">all products</Link>.
+          <Link href="/products" className="rm-prose-link">all products</Link>.
         </p>
       </section>
 
       <section aria-labelledby="founder" className="mt-20">
         <SectionHeading id="founder" title="Founder" />
 
-        <FolioPlate chamfer="md" surface="umbra" className="mt-8" innerClassName="p-6 md:p-8">
+        <FolioPlate chamfer="md" surface="umbra" className="mt-8" innerClassName="p-5 sm:p-6 md:p-8">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 id="maxime-pitaval" className="font-display text-xl font-semibold text-chalk">
               {FOUNDER.name}
@@ -91,10 +91,10 @@ export default function AboutPage() {
                 <a
                   href={p.url}
                   rel="me noopener"
-                  className="inline-flex items-center gap-2 text-chalk-muted hover:text-chalk transition-colors"
+                  className="inline-flex items-center gap-2 text-chalk-muted hover:text-chalk transition-colors py-1"
                 >
                   <SocialGlyph platform={p.platform} className="w-4 h-4 text-chalk-quiet" />
-                  <span className="rm-link">{p.label}</span>
+                  <span>{p.label}</span>
                 </a>
               </li>
             ))}
@@ -105,37 +105,37 @@ export default function AboutPage() {
       <section aria-labelledby="company-details" className="mt-20">
         <SectionHeading id="company-details" title="Company details" />
 
-        <FolioPlate chamfer="md" surface="umbra" className="mt-8" innerClassName="p-6 md:p-8">
-          <dl className="grid gap-x-8 gap-y-3.5 text-sm text-chalk-muted md:grid-cols-[max-content_1fr]">
+        <FolioPlate chamfer="md" surface="umbra" className="mt-8" innerClassName="p-5 sm:p-6 md:p-8">
+          <dl className="grid grid-cols-1 gap-x-8 gap-y-3.5 text-sm text-chalk-muted md:grid-cols-[max-content_1fr]">
             <dt className="text-chalk-quiet">Brand name</dt>
-            <dd className="text-chalk">{ORG.name}</dd>
+            <dd className="text-chalk min-w-0">{ORG.name}</dd>
 
             <dt className="text-chalk-quiet">Legal name</dt>
-            <dd className="text-chalk">{ORG.legalName}</dd>
+            <dd className="text-chalk min-w-0">{ORG.legalName}</dd>
 
             <dt className="text-chalk-quiet">Legal form</dt>
-            <dd>{ORG.legalForm}</dd>
+            <dd className="min-w-0">{ORG.legalForm}</dd>
 
             <dt className="text-chalk-quiet">Registry code</dt>
-            <dd>
+            <dd className="min-w-0">
               <span className="font-mono tabular-data text-chalk">{ORG.registryCode}</span> (
-              <a href={ORG.registerUrl} rel="noopener" className="rm-link">
+              <a href={ORG.registerUrl} rel="noopener" className="rm-prose-link">
                 Estonian e-Business Register
               </a>
               )
             </dd>
 
             <dt className="text-chalk-quiet">EUID</dt>
-            <dd className="font-mono tabular-data">{ORG.euid}</dd>
+            <dd className="font-mono tabular-data min-w-0 break-all">{ORG.euid}</dd>
 
             <dt className="text-chalk-quiet">Registered</dt>
-            <dd>13 May 2026</dd>
+            <dd className="min-w-0">13 May 2026</dd>
 
             <dt className="text-chalk-quiet">Registered address</dt>
-            <dd>{formatAddress()}</dd>
+            <dd className="min-w-0">{formatAddress()}</dd>
 
             <dt className="text-chalk-quiet">VAT</dt>
-            <dd>Not liable to VAT</dd>
+            <dd className="min-w-0">Not liable to VAT</dd>
           </dl>
         </FolioPlate>
       </section>
@@ -145,32 +145,39 @@ export default function AboutPage() {
 
         <div className="mt-8 max-w-2xl mx-auto space-y-6">
           <ul className="space-y-3 text-sm text-chalk-muted">
-            <li className="flex items-center gap-3">
+            <li className="flex items-center gap-3 min-w-0">
               <SocialGlyph platform="email" className="w-4 h-4 text-chalk-quiet" />
-              <span>
+              <span className="min-w-0 break-words">
                 General enquiries:{" "}
-                <a href={`mailto:${ORG.email}`} className="rm-link">{ORG.email}</a>
+                <a href={`mailto:${ORG.email}`} className="text-chalk hover:text-vermilion-ink transition-colors">
+                  {ORG.email}
+                </a>
               </span>
             </li>
-            <li className="flex items-center gap-3">
+            <li className="flex items-center gap-3 min-w-0">
               <SocialGlyph platform="email" className="w-4 h-4 text-chalk-quiet" />
-              <span>
+              <span className="min-w-0 break-words">
                 Support:{" "}
-                <a href={`mailto:${ORG.supportEmail}`} className="rm-link">{ORG.supportEmail}</a>
+                <a href={`mailto:${ORG.supportEmail}`} className="text-chalk hover:text-vermilion-ink transition-colors">
+                  {ORG.supportEmail}
+                </a>
               </span>
             </li>
-            <li className="flex items-center gap-3">
+            <li className="flex items-center gap-3 min-w-0">
               <SocialGlyph platform="phone" className="w-4 h-4 text-chalk-quiet" />
-              <span>
+              <span className="min-w-0 break-words">
                 Phone:{" "}
-                <a href={`tel:${ORG.telephone}`} className="rm-link font-mono tabular-data">
+                <a
+                  href={`tel:${ORG.telephone}`}
+                  className="text-chalk hover:text-vermilion-ink transition-colors font-mono tabular-data"
+                >
                   {ORG.telephone}
                 </a>
               </span>
             </li>
-            <li className="flex items-start gap-3">
+            <li className="flex items-start gap-3 min-w-0">
               <SocialGlyph platform="location" className="w-4 h-4 text-chalk-quiet mt-0.5" />
-              <span>
+              <span className="min-w-0">
                 Post: {ORG.legalName}, {formatAddress()}
               </span>
             </li>
@@ -178,19 +185,19 @@ export default function AboutPage() {
 
           <p className="text-sm leading-[1.7] text-chalk-muted">
             Official Redmoon profiles:{" "}
-            <a href="https://x.com/redmoonsystems" rel="me noopener" className="rm-link">
+            <a href="https://x.com/redmoonsystems" rel="me noopener" className="rm-prose-link">
               X @redmoonsystems
             </a>
             {", "}
-            <a href="https://www.linkedin.com/company/redmoon-systems/" rel="me noopener" className="rm-link">
+            <a href="https://www.linkedin.com/company/redmoon-systems/" rel="me noopener" className="rm-prose-link">
               LinkedIn
             </a>
             {" and "}
-            <a href="https://www.crunchbase.com/organization/redmoon" rel="noopener" className="rm-link">
+            <a href="https://www.crunchbase.com/organization/redmoon" rel="noopener" className="rm-prose-link">
               Crunchbase
             </a>
             ; the company&apos;s{" "}
-            <a href={WIKIDATA_ITEM} rel="noopener" className="rm-link">
+            <a href={WIKIDATA_ITEM} rel="noopener" className="rm-prose-link">
               Wikidata item
             </a>{" "}
             is Q141451530. Any other account using the Redmoon name is not us.
