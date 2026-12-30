@@ -136,11 +136,11 @@ export default function Effects() {
 
         const targetBloom =
             tsukPhase === "awakening"
-                ? 1.15
+                ? 0.44
                 : tsukPhase === "aligning"
-                  ? 0.85
+                  ? 0.52
                   : tsukPhase === "seal"
-                    ? 0.65
+                    ? 0.38
                     : sincePulse < 800
                       ? BLOOM_PULSE
                       : BLOOM_REST;
@@ -149,7 +149,7 @@ export default function Effects() {
         if (finish) {
             const targetFringe =
                 tsukPhase === "awakening"
-                    ? 0.012
+                    ? 0.005
                     : sincePulse < 800
                       ? 0.02 * (1 - sincePulse / 800)
                       : 0;

@@ -39,7 +39,7 @@ function OrbitingLogoRing({
     useFrame((_, delta) => {
         const dt = Math.min(delta, 0.05);
         const targetOpacity = dimmed ? 0 : hovered ? 0.9 : 0.55;
-        damp(opacityRef, "current", targetOpacity, 0.25, dt);
+        damp(opacityRef, "current", targetOpacity, dimmed ? 0.09 : 0.25, dt);
 
         if (groupRef.current) {
             groupRef.current.visible = opacityRef.current > 0.01;
@@ -134,8 +134,8 @@ export default function Redmoon() {
 
         const targetEnergy = activeTsukuyomi
             ? phase === "awakening"
-                ? 2.1
-                : 1.45
+                ? 0.85
+                : 0.65
             : pulsing
               ? 2
               : hovered

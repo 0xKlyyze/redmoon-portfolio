@@ -5,7 +5,7 @@ import { ASTEROIDS } from '@/data/asteroids';
 export type TsukuyomiPhase = 'idle' | 'awakening' | 'aligning' | 'seal' | 'waking';
 
 export const TSUKUYOMI_CLICK_TARGET = 5;
-export const TSUKUYOMI_CLICK_WINDOW_MS = 6500;
+export const TSUKUYOMI_CLICK_WINDOW_MS = 8000;
 
 interface AppState {
     // Selection State

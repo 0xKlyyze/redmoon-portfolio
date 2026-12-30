@@ -483,40 +483,42 @@ export default function TsukuyomiOverlay() {
             {/* Progressive discovery resonance cue (clicks 1..4 on the Redmoon) */}
             <AnimatePresence>
                 {showResonanceCue && (
-                    <motion.div
-                        key="tsukuyomi-resonance-cue"
-                        initial={{ opacity: 0, y: -6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -6 }}
-                        transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-                        className="fixed top-[66px] md:top-[82px] left-1/2 -translate-x-1/2 z-40 pointer-events-none flex flex-col items-center gap-2 px-4"
-                        aria-live="polite"
-                    >
-                        <div className="flex items-center gap-2">
-                            {Array.from({ length: TSUKUYOMI_CLICK_TARGET }, (_, i) => {
-                                const filled = i < tsukuyomiClicks;
-                                return (
-                                    <span
-                                        key={i}
-                                        className={`block rounded-full transition-all duration-300 ${
-                                            filled
-                                                ? "w-2 h-2 bg-vermilion-ink shadow-[0_0_8px_rgba(242,77,71,0.8)]"
-                                                : "w-1.5 h-1.5 border border-[var(--rm-rule-strong)] bg-transparent"
-                                        }`}
-                                    />
-                                );
-                            })}
-                        </div>
-                        <motion.p
-                            key={tsukuyomiClicks}
-                            initial={{ opacity: 0, y: 3 }}
+                    <div className="fixed inset-x-0 top-[66px] md:top-[82px] z-40 pointer-events-none flex justify-center px-4">
+                        <motion.div
+                            key="tsukuyomi-resonance-cue"
+                            initial={{ opacity: 0, y: -6 }}
                             animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.25 }}
-                            className="font-mono text-[11px] tracking-[0.08em] text-chalk-muted/90 whitespace-nowrap"
+                            exit={{ opacity: 0, y: -6 }}
+                            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                            className="flex flex-col items-center gap-2 text-center"
+                            aria-live="polite"
                         >
-                            {RESONANCE_WHISPERS[tsukuyomiClicks]}
-                        </motion.p>
-                    </motion.div>
+                            <div className="flex items-center gap-2">
+                                {Array.from({ length: TSUKUYOMI_CLICK_TARGET }, (_, i) => {
+                                    const filled = i < tsukuyomiClicks;
+                                    return (
+                                        <span
+                                            key={i}
+                                            className={`block rounded-full transition-all duration-300 ${
+                                                filled
+                                                    ? "w-2 h-2 bg-vermilion-ink shadow-[0_0_8px_rgba(242,77,71,0.8)]"
+                                                    : "w-1.5 h-1.5 border border-[var(--rm-rule-strong)] bg-transparent"
+                                            }`}
+                                        />
+                                    );
+                                })}
+                            </div>
+                            <motion.p
+                                key={tsukuyomiClicks}
+                                initial={{ opacity: 0, y: 3 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.25 }}
+                                className="font-mono text-[11px] tracking-[0.08em] text-chalk-muted/90 whitespace-nowrap"
+                            >
+                                {RESONANCE_WHISPERS[tsukuyomiClicks]}
+                            </motion.p>
+                        </motion.div>
+                    </div>
                 )}
             </AnimatePresence>
 
@@ -525,15 +527,15 @@ export default function TsukuyomiOverlay() {
                 {tsukuyomiPhase === "awakening" && (
                     <motion.div
                         key="tsukuyomi-flash"
-                        initial={{ opacity: 0.42 }}
+                        initial={{ opacity: 0.26 }}
                         animate={{ opacity: 0 }}
                         exit={{ opacity: 0 }}
-                        transition={{ duration: 1.15, ease: [0.16, 1, 0.3, 1] }}
+                        transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
                         aria-hidden="true"
                         className="fixed inset-0 z-40 pointer-events-none"
                         style={{
                             background:
-                                "radial-gradient(circle at 50% 50%, rgba(255, 196, 178, 0.52) 0%, rgba(228, 25, 28, 0.34) 48%, rgba(11, 10, 10, 0) 100%)",
+                                "radial-gradient(circle at 50% 50%, rgba(255, 180, 160, 0.36) 0%, rgba(228, 25, 28, 0.26) 48%, rgba(11, 10, 10, 0) 100%)",
                         }}
                     />
                 )}
