@@ -597,28 +597,27 @@ export default function HUD() {
                        - Full-Screen (`isMobileFull`): genuinely full-screen (`fixed inset-0`)
                          edge-to-edge editorial view with swipe-down dismissal & top-right `×`
                        ================================================================ */
-                    <>
-                        <motion.aside
-                            key="hud-mobile-floating-sheet"
-                            role="dialog"
-                            aria-modal={isMobileFull || undefined}
-                            aria-label={`${data.name} product folio`}
-                            initial={{ opacity: 0, y: 36 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: 32 }}
-                            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                            drag="y"
-                            dragControls={dragControls}
-                            dragListener={false}
-                            dragConstraints={{ top: 0, bottom: 0 }}
-                            dragElastic={{ top: 0.03, bottom: 0.5 }}
-                            onDragEnd={handleMobileDragEnd}
-                            className={
-                                isMobileFull
-                                    ? "fixed inset-0 z-50 bg-umbra flex flex-col overflow-hidden"
-                                    : "fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50"
-                            }
-                        >
+                    <motion.aside
+                        key="hud-mobile-floating-sheet"
+                        role="dialog"
+                        aria-modal={isMobileFull || undefined}
+                        aria-label={`${data.name} product folio`}
+                        initial={{ opacity: 0, y: 36, pointerEvents: "none" }}
+                        animate={{ opacity: 1, y: 0, pointerEvents: "auto" }}
+                        exit={{ opacity: 0, y: 32, pointerEvents: "none" }}
+                        transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                        drag="y"
+                        dragControls={dragControls}
+                        dragListener={false}
+                        dragConstraints={{ top: 0, bottom: 0 }}
+                        dragElastic={{ top: 0.03, bottom: 0.5 }}
+                        onDragEnd={handleMobileDragEnd}
+                        className={
+                            isMobileFull
+                                ? "fixed inset-0 z-50 bg-umbra flex flex-col overflow-hidden pointer-events-auto"
+                                : "fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 pointer-events-auto"
+                        }
+                    >
                             {isMobileFull ? (
                                 <>
                                     {/* True Full-Screen Drag-Enabled Top Bar */}
@@ -864,8 +863,7 @@ export default function HUD() {
                                     </div>
                                 </FolioPlate>
                             )}
-                        </motion.aside>
-                    </>
+                    </motion.aside>
                 ) : (
                     /* ================================================================
                        DESKTOP FLOATING RIGHT ARCHITECTURAL FOLIO

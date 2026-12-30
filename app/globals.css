@@ -607,14 +607,12 @@ html[data-scene="ready"] #experience-cover {
   touch-action: none;
 }
 
+/* Interactive children explicitly opt into pointer-events-auto so
+   full-width pass-through containers (pointer-events-none) are never overridden. */
 .ui-layer {
   position: relative;
   z-index: 50;
   pointer-events: none;
-}
-
-.ui-layer > * {
-  pointer-events: auto;
 }
 
 /* Safe area insets for notched phones */

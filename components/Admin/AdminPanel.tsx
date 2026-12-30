@@ -63,9 +63,10 @@ export default function AdminPanel() {
             <AnimatePresence>
                 {isOpen && (
                     <motion.div
-                        initial={{ opacity: 0, x: -400 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -400 }}
+                        key="admin-panel-drawer"
+                        initial={{ opacity: 0, x: -400, pointerEvents: 'none' }}
+                        animate={{ opacity: 1, x: 0, pointerEvents: 'auto' }}
+                        exit={{ opacity: 0, x: -400, pointerEvents: 'none' }}
                         transition={{ type: 'spring', damping: 25, stiffness: 200 }}
                         className="fixed left-0 top-0 h-full w-full md:w-[420px] z-[100] glass-panel border-r border-white/10 flex flex-col pointer-events-auto shadow-2xl"
                     >
@@ -242,6 +243,7 @@ export default function AdminPanel() {
             <AnimatePresence>
                 {(editingProject || isCreating) && (
                     <ProjectForm
+                        key={editingProject ? `edit-${editingProject.id}` : 'create-project'}
                         project={editingProject}
                         onClose={handleFormClose}
                     />
@@ -252,6 +254,7 @@ export default function AdminPanel() {
             <AnimatePresence>
                 {isCompanySettingsOpen && (
                     <CompanySettings
+                        key="company-settings-modal"
                         onClose={() => setIsCompanySettingsOpen(false)}
                     />
                 )}

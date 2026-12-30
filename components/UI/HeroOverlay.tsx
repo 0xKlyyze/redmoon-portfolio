@@ -82,6 +82,7 @@ export default function HeroOverlay() {
         <AnimatePresence>
             {phase !== "complete" && (
                 <motion.div
+                    key="hero-overlay"
                     initial={{ opacity: 1, pointerEvents: "auto" }}
                     animate={{
                         opacity: phase === "transitioning" ? 0 : 1,

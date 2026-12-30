@@ -96,17 +96,19 @@ export default function CompanyModal() {
     return (
         <AnimatePresence>
             {isOpen && (
-                <>
-                    {/* Clean obsidian backdrop — no floating dots or blur haze */}
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.24 }}
-                        onClick={() => setOpen(false)}
-                        className="fixed inset-0 bg-obsidian/80 backdrop-blur-sm z-[60]"
-                    />
-
+                /* Single keyed backdrop + dialog layer so AnimatePresence never tracks an unkeyed fragment,
+                   backdrop clicks dismiss reliably, and exiting overlays immediately stop intercepting input. */
+                <motion.div
+                    key="company-modal"
+                    initial={{ opacity: 0, pointerEvents: "none" }}
+                    animate={{ opacity: 1, pointerEvents: "auto" }}
+                    exit={{ opacity: 0, pointerEvents: "none" }}
+                    transition={{ duration: 0.24 }}
+                    onClick={(e) => {
+                        if (e.target === e.currentTarget) setOpen(false);
+                    }}
+                    className="fixed inset-0 z-[60] flex items-center justify-center p-4 md:p-8 bg-obsidian/80 backdrop-blur-sm pointer-events-auto"
+                >
                     {/* Centered Studio Dossier */}
                     <motion.div
                         role="dialog"
@@ -116,9 +118,8 @@ export default function CompanyModal() {
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 12, scale: 0.985 }}
                         transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                        className="fixed inset-0 z-[70] flex items-center justify-center p-4 md:p-8 pointer-events-none"
+                        className="w-full max-w-lg"
                     >
-                        <div className="pointer-events-auto w-full max-w-lg">
                             <FolioPlate
                                 chamfer="lg"
                                 surface="umbra"
@@ -386,9 +387,8 @@ export default function CompanyModal() {
                                     </>
                                 )}
                             </FolioPlate>
-                        </div>
                     </motion.div>
-                </>
+                </motion.div>
             )}
         </AnimatePresence>
     );

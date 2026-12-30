@@ -50,11 +50,12 @@ export default function Navigation() {
     };
 
     return (
-        <AnimatePresence>
-            {isOnboardingComplete && (
-                <>
-                    {/* Quiet architectural top rail */}
+        <>
+            {/* Quiet architectural top rail */}
+            <AnimatePresence>
+                {isOnboardingComplete && (
                     <motion.header
+                        key="orbital-header"
                         initial={{ opacity: 0, y: -8 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0 }}
@@ -105,13 +106,15 @@ export default function Navigation() {
                             </nav>
                         </div>
                     </motion.header>
+                )}
+            </AnimatePresence>
 
-                    {/* DESKTOP Floating Bottom Orbital Index Dock
-                        - Overview: centered across the full viewport
-                        - Focused: shifts cleanly into the open left stage beneath the framed
-                          asteroid (u = 0.34), guaranteeing zero overlap with the right HUD */}
-                    <AnimatePresence>
-                        {asteroids.length > 0 && (
+            {/* DESKTOP Floating Bottom Orbital Index Dock
+                - Overview: centered across the full viewport
+                - Focused: shifts cleanly into the open left stage beneath the framed
+                  asteroid (u = 0.34), guaranteeing zero overlap with the right HUD */}
+            <AnimatePresence>
+                {isOnboardingComplete && asteroids.length > 0 && (
                             <motion.nav
                                 key="desktop-orbital-dock"
                                 aria-label="Orbiting products"
@@ -180,7 +183,7 @@ export default function Navigation() {
                         Zero horizontal scroll, >=44px touch targets, 45° product-hue corner ticks,
                         and automatic "+K" overflow tile when more than 6 products exist. */}
                     <AnimatePresence>
-                        {asteroids.length > 0 && !activeAsteroid && !isAllSheetOpen && (
+                        {isOnboardingComplete && asteroids.length > 0 && !activeAsteroid && !isAllSheetOpen && (
                             <motion.nav
                                 key="mobile-s1-ephemeris"
                                 aria-label="Orbiting products"
@@ -295,21 +298,22 @@ export default function Navigation() {
 
                     {/* MOBILE "+K" Floating All-Products Sheet (triggered when > 6 products) */}
                     <AnimatePresence>
-                        {isAllSheetOpen && !activeAsteroid && (
-                            <>
-                                <motion.div
-                                    key="mobile-all-products-scrim"
-                                    initial={{ opacity: 0 }}
-                                    animate={{ opacity: 1 }}
-                                    exit={{ opacity: 0 }}
-                                    transition={{ duration: 0.2 }}
+                        {isOnboardingComplete && isAllSheetOpen && !activeAsteroid && (
+                            <motion.div
+                                key="mobile-all-products-overlay"
+                                initial={{ opacity: 0, pointerEvents: "none" }}
+                                animate={{ opacity: 1, pointerEvents: "auto" }}
+                                exit={{ opacity: 0, pointerEvents: "none" }}
+                                transition={{ duration: 0.2 }}
+                                className="md:hidden fixed inset-0 z-50 pointer-events-auto"
+                            >
+                                <div
                                     onClick={() => setAllSheetOpen(false)}
-                                    className="md:hidden fixed inset-0 z-40 bg-obsidian/65"
+                                    className="absolute inset-0 bg-obsidian/65"
                                     aria-hidden="true"
                                 />
 
                                 <motion.div
-                                    key="mobile-all-products-sheet"
                                     role="dialog"
                                     aria-modal="true"
                                     aria-label="All orbiting products"
@@ -323,7 +327,7 @@ export default function Navigation() {
                                     dragConstraints={{ top: 0, bottom: 0 }}
                                     dragElastic={{ top: 0.05, bottom: 0.5 }}
                                     onDragEnd={handleAllSheetDragEnd}
-                                    className="md:hidden fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50"
+                                    className="absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10"
                                 >
                                     <FolioPlate
                                         chamfer="md"
@@ -401,11 +405,9 @@ export default function Navigation() {
                                         </ul>
                                     </FolioPlate>
                                 </motion.div>
-                            </>
+                            </motion.div>
                         )}
                     </AnimatePresence>
-                </>
-            )}
-        </AnimatePresence>
+        </>
     );
 }

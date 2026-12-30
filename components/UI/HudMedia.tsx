@@ -760,14 +760,14 @@ export function HudMediaLightbox({
                             ? `${productName} demo video`
                             : `${productName} gallery preview`
                     }
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
+                    initial={{ opacity: 0, pointerEvents: "none" }}
+                    animate={{ opacity: 1, pointerEvents: "auto" }}
+                    exit={{ opacity: 0, pointerEvents: "none" }}
                     transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
                     onClick={(e) => {
                         if (e.target === e.currentTarget) onClose();
                     }}
-                    className="fixed inset-0 z-[90] flex flex-col bg-obsidian/[0.94] backdrop-blur-md p-4 sm:p-6 md:p-8 safe-area-top safe-area-bottom"
+                    className="fixed inset-0 z-[90] flex flex-col bg-obsidian/[0.94] backdrop-blur-md p-4 sm:p-6 md:p-8 safe-area-top safe-area-bottom pointer-events-auto"
                 >
                     {/* Top Bar */}
                     <div
@@ -840,7 +840,6 @@ export function HudMediaLightbox({
                             key={state.kind === "video" ? "lightbox-video" : `lightbox-img-${state.index}`}
                             initial={{ opacity: 0, scale: 0.985 }}
                             animate={{ opacity: 1, scale: 1 }}
-                            exit={{ opacity: 0, scale: 0.985 }}
                             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
                             className="relative max-w-full max-h-full flex items-center justify-center"
                         >
