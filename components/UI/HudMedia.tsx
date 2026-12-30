@@ -355,65 +355,91 @@ export function HudFeatureMedia({
 
     return (
         <div className="mt-3">
-            {/* Swipeable Carousel Viewport */}
-            <div
-                ref={emblaRef}
-                role="region"
-                aria-roledescription="carousel"
-                aria-label={`${featureName} screenshots`}
-                onPointerDown={(e) => {
-                    pointerStartXRef.current = e.clientX;
-                    didDragRef.current = false;
-                }}
-                onPointerMove={(e) => {
-                    if (
-                        pointerStartXRef.current !== null &&
-                        Math.abs(e.clientX - pointerStartXRef.current) > 8
-                    ) {
-                        didDragRef.current = true;
-                    }
-                }}
-                onPointerUp={() => {
-                    pointerStartXRef.current = null;
-                }}
-                onPointerCancel={() => {
-                    pointerStartXRef.current = null;
-                }}
-                className="overflow-hidden rounded-[3px] border border-[var(--rm-rule)] bg-obsidian touch-pan-y"
-            >
-                <div className="flex">
-                    {images.map((image, idx) => (
-                        <div key={`${image.url}-${idx}`} className="min-w-0 flex-[0_0_100%]">
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    if (didDragRef.current) {
-                                        didDragRef.current = false;
-                                        return;
-                                    }
-                                    onOpenLightbox(idx);
-                                }}
-                                aria-label={`Inspect ${image.caption || `${featureName} screenshot ${idx + 1}`}`}
-                                className="group relative block w-full aspect-[16/10] bg-obsidian overflow-hidden text-left cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-vermilion-ink"
-                            >
-                                <GallerySlideImage
-                                    image={image}
-                                    fallbackAlt={`${productName} — ${featureName} (${idx + 1})`}
-                                    priority={idx === 0}
-                                />
-                                <span
-                                    aria-hidden="true"
-                                    className="pointer-events-none absolute right-2 bottom-2 inline-flex items-center justify-center w-7 h-7 rounded-[3px] bg-obsidian/80 border border-[var(--rm-rule)] text-chalk opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200"
+            {/* Swipeable Carousel Viewport with Hover-Only Inside Arrows */}
+            <div className="group/carousel relative">
+                <div
+                    ref={emblaRef}
+                    role="region"
+                    aria-roledescription="carousel"
+                    aria-label={`${featureName} screenshots`}
+                    onPointerDown={(e) => {
+                        pointerStartXRef.current = e.clientX;
+                        didDragRef.current = false;
+                    }}
+                    onPointerMove={(e) => {
+                        if (
+                            pointerStartXRef.current !== null &&
+                            Math.abs(e.clientX - pointerStartXRef.current) > 8
+                        ) {
+                            didDragRef.current = true;
+                        }
+                    }}
+                    onPointerUp={() => {
+                        pointerStartXRef.current = null;
+                    }}
+                    onPointerCancel={() => {
+                        pointerStartXRef.current = null;
+                    }}
+                    className="overflow-hidden rounded-[3px] border border-[var(--rm-rule)] bg-obsidian touch-pan-y"
+                >
+                    <div className="flex">
+                        {images.map((image, idx) => (
+                            <div key={`${image.url}-${idx}`} className="min-w-0 flex-[0_0_100%]">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        if (didDragRef.current) {
+                                            didDragRef.current = false;
+                                            return;
+                                        }
+                                        onOpenLightbox(idx);
+                                    }}
+                                    aria-label={`Inspect ${image.caption || `${featureName} screenshot ${idx + 1}`}`}
+                                    className="group relative block w-full aspect-[16/10] bg-obsidian overflow-hidden text-left cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-vermilion-ink"
                                 >
-                                    <Maximize2 className="w-3.5 h-3.5" />
-                                </span>
-                            </button>
-                        </div>
-                    ))}
+                                    <GallerySlideImage
+                                        image={image}
+                                        fallbackAlt={`${productName} — ${featureName} (${idx + 1})`}
+                                        priority={idx === 0}
+                                    />
+                                    <span
+                                        aria-hidden="true"
+                                        className="pointer-events-none absolute right-2 bottom-2 inline-flex items-center justify-center w-7 h-7 rounded-[3px] bg-obsidian/80 border border-[var(--rm-rule)] text-chalk opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200"
+                                    >
+                                        <Maximize2 className="w-3.5 h-3.5" />
+                                    </span>
+                                </button>
+                            </div>
+                        ))}
+                    </div>
                 </div>
+
+                {/* Hover-Revealed Prev/Next Arrows Inside the Frame */}
+                <button
+                    type="button"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        emblaApi?.scrollPrev();
+                    }}
+                    aria-label={`Previous ${featureName} screenshot`}
+                    className="absolute left-2 top-1/2 -translate-y-1/2 z-20 inline-flex items-center justify-center w-8 h-8 rounded-[3px] bg-obsidian/75 backdrop-blur-sm border border-[var(--rm-rule-strong)] text-chalk-muted hover:text-chalk hover:bg-obsidian/90 opacity-0 group-hover/carousel:opacity-100 group-focus-within/carousel:opacity-100 focus-visible:opacity-100 transition-all duration-200"
+                >
+                    <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                </button>
+                <button
+                    type="button"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        emblaApi?.scrollNext();
+                    }}
+                    aria-label={`Next ${featureName} screenshot`}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 z-20 inline-flex items-center justify-center w-8 h-8 rounded-[3px] bg-obsidian/75 backdrop-blur-sm border border-[var(--rm-rule-strong)] text-chalk-muted hover:text-chalk hover:bg-obsidian/90 opacity-0 group-hover/carousel:opacity-100 group-focus-within/carousel:opacity-100 focus-visible:opacity-100 transition-all duration-200"
+                >
+                    <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                </button>
             </div>
 
-            {/* Compact Single-Line Control Strip: Hairline Index Rail + Counter + Prev/Next */}
+            {/* Minimal Hairline Index Rail + Quiet Mono Counter (no arrows below) */}
             <div className="mt-2 flex items-center gap-3">
                 <div
                     className="flex-1 flex items-center gap-1.5"
@@ -444,27 +470,9 @@ export function HudFeatureMedia({
                     })}
                 </div>
 
-                <div className="flex items-center gap-1 shrink-0">
-                    <span className="mr-1 font-mono text-[10.5px] tabular-data text-chalk-quiet">
-                        {counterLabel}
-                    </span>
-                    <button
-                        type="button"
-                        onClick={() => emblaApi?.scrollPrev()}
-                        aria-label={`Previous ${featureName} screenshot`}
-                        className="inline-flex items-center justify-center w-7 h-7 md:w-6 md:h-6 rounded-[3px] bg-penumbra border border-[var(--rm-rule)] text-chalk-muted hover:text-chalk hover:border-[var(--rm-rule-strong)] transition-colors"
-                    >
-                        <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => emblaApi?.scrollNext()}
-                        aria-label={`Next ${featureName} screenshot`}
-                        className="inline-flex items-center justify-center w-7 h-7 md:w-6 md:h-6 rounded-[3px] bg-penumbra border border-[var(--rm-rule)] text-chalk-muted hover:text-chalk hover:border-[var(--rm-rule-strong)] transition-colors"
-                    >
-                        <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-                    </button>
-                </div>
+                <span className="font-mono text-[10.5px] tabular-data text-chalk-quiet shrink-0">
+                    {counterLabel}
+                </span>
             </div>
 
             {activeSlide?.caption && (
@@ -538,62 +546,91 @@ export function HudMediaGallery({
             </h3>
 
             <div>
-                <div
-                    ref={emblaRef}
-                    role="region"
-                    aria-roledescription="carousel"
-                    aria-label={`${productName} screenshots`}
-                    onPointerDown={(e) => {
-                        pointerStartXRef.current = e.clientX;
-                        didDragRef.current = false;
-                    }}
-                    onPointerMove={(e) => {
-                        if (
-                            pointerStartXRef.current !== null &&
-                            Math.abs(e.clientX - pointerStartXRef.current) > 8
-                        ) {
-                            didDragRef.current = true;
-                        }
-                    }}
-                    onPointerUp={() => {
-                        pointerStartXRef.current = null;
-                    }}
-                    onPointerCancel={() => {
-                        pointerStartXRef.current = null;
-                    }}
-                    className="overflow-hidden rounded-[3px] border border-[var(--rm-rule)] bg-obsidian touch-pan-y"
-                >
-                    <div className="flex">
-                        {images.map((image, idx) => (
-                            <div key={`${image.url}-${idx}`} className="min-w-0 flex-[0_0_100%]">
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        if (didDragRef.current) {
-                                            didDragRef.current = false;
-                                            return;
-                                        }
-                                        onOpenLightbox(idx);
-                                    }}
-                                    aria-label={`Inspect ${image.caption || `${productName} screenshot ${idx + 1}`}`}
-                                    className="group relative block w-full aspect-[16/10] bg-obsidian overflow-hidden text-left cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-vermilion-ink"
-                                >
-                                    <GallerySlideImage
-                                        image={image}
-                                        fallbackAlt={`${productName} screenshot ${idx + 1}`}
-                                        priority={idx === 0}
-                                    />
-
-                                    <span
-                                        aria-hidden="true"
-                                        className="pointer-events-none absolute right-2 bottom-2 inline-flex items-center justify-center w-7 h-7 rounded-[3px] bg-obsidian/80 border border-[var(--rm-rule)] text-chalk opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200"
+                <div className="group/carousel relative">
+                    <div
+                        ref={emblaRef}
+                        role="region"
+                        aria-roledescription="carousel"
+                        aria-label={`${productName} screenshots`}
+                        onPointerDown={(e) => {
+                            pointerStartXRef.current = e.clientX;
+                            didDragRef.current = false;
+                        }}
+                        onPointerMove={(e) => {
+                            if (
+                                pointerStartXRef.current !== null &&
+                                Math.abs(e.clientX - pointerStartXRef.current) > 8
+                            ) {
+                                didDragRef.current = true;
+                            }
+                        }}
+                        onPointerUp={() => {
+                            pointerStartXRef.current = null;
+                        }}
+                        onPointerCancel={() => {
+                            pointerStartXRef.current = null;
+                        }}
+                        className="overflow-hidden rounded-[3px] border border-[var(--rm-rule)] bg-obsidian touch-pan-y"
+                    >
+                        <div className="flex">
+                            {images.map((image, idx) => (
+                                <div key={`${image.url}-${idx}`} className="min-w-0 flex-[0_0_100%]">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            if (didDragRef.current) {
+                                                didDragRef.current = false;
+                                                return;
+                                            }
+                                            onOpenLightbox(idx);
+                                        }}
+                                        aria-label={`Inspect ${image.caption || `${productName} screenshot ${idx + 1}`}`}
+                                        className="group relative block w-full aspect-[16/10] bg-obsidian overflow-hidden text-left cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-vermilion-ink"
                                     >
-                                        <Maximize2 className="w-3.5 h-3.5" />
-                                    </span>
-                                </button>
-                            </div>
-                        ))}
+                                        <GallerySlideImage
+                                            image={image}
+                                            fallbackAlt={`${productName} screenshot ${idx + 1}`}
+                                            priority={idx === 0}
+                                        />
+
+                                        <span
+                                            aria-hidden="true"
+                                            className="pointer-events-none absolute right-2 bottom-2 inline-flex items-center justify-center w-7 h-7 rounded-[3px] bg-obsidian/80 border border-[var(--rm-rule)] text-chalk opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200"
+                                        >
+                                            <Maximize2 className="w-3.5 h-3.5" />
+                                        </span>
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
                     </div>
+
+                    {hasMultiple && (
+                        <>
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    emblaApi?.scrollPrev();
+                                }}
+                                aria-label="Previous screenshot"
+                                className="absolute left-2 top-1/2 -translate-y-1/2 z-20 inline-flex items-center justify-center w-8 h-8 rounded-[3px] bg-obsidian/75 backdrop-blur-sm border border-[var(--rm-rule-strong)] text-chalk-muted hover:text-chalk hover:bg-obsidian/90 opacity-0 group-hover/carousel:opacity-100 group-focus-within/carousel:opacity-100 focus-visible:opacity-100 transition-all duration-200"
+                            >
+                                <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    emblaApi?.scrollNext();
+                                }}
+                                aria-label="Next screenshot"
+                                className="absolute right-2 top-1/2 -translate-y-1/2 z-20 inline-flex items-center justify-center w-8 h-8 rounded-[3px] bg-obsidian/75 backdrop-blur-sm border border-[var(--rm-rule-strong)] text-chalk-muted hover:text-chalk hover:bg-obsidian/90 opacity-0 group-hover/carousel:opacity-100 group-focus-within/carousel:opacity-100 focus-visible:opacity-100 transition-all duration-200"
+                            >
+                                <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                            </button>
+                        </>
+                    )}
                 </div>
 
                 {hasMultiple && (
@@ -627,27 +664,9 @@ export function HudMediaGallery({
                             })}
                         </div>
 
-                        <div className="flex items-center gap-1 shrink-0">
-                            <span className="mr-1 font-mono text-[10.5px] tabular-data text-chalk-quiet">
-                                {counterLabel}
-                            </span>
-                            <button
-                                type="button"
-                                onClick={() => emblaApi?.scrollPrev()}
-                                aria-label="Previous screenshot"
-                                className="inline-flex items-center justify-center w-7 h-7 md:w-6 md:h-6 rounded-[3px] bg-penumbra border border-[var(--rm-rule)] text-chalk-muted hover:text-chalk hover:border-[var(--rm-rule-strong)] transition-colors"
-                            >
-                                <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => emblaApi?.scrollNext()}
-                                aria-label="Next screenshot"
-                                className="inline-flex items-center justify-center w-7 h-7 md:w-6 md:h-6 rounded-[3px] bg-penumbra border border-[var(--rm-rule)] text-chalk-muted hover:text-chalk hover:border-[var(--rm-rule-strong)] transition-colors"
-                            >
-                                <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-                            </button>
-                        </div>
+                        <span className="font-mono text-[10.5px] tabular-data text-chalk-quiet shrink-0">
+                            {counterLabel}
+                        </span>
                     </div>
                 )}
 

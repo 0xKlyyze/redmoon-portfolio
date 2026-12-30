@@ -63,9 +63,12 @@ export default function HUD() {
     const [lightbox, setLightbox] = useState<HudLightboxState>(null);
     const [showCompactHeader, setShowCompactHeader] = useState(false);
     const [showStickyCta, setShowStickyCta] = useState(false);
+    const [isBodyScrolled, setIsBodyScrolled] = useState(false);
+    const [hasBodyScrollOverflow, setHasBodyScrollOverflow] = useState(false);
     const dragControls = useDragControls();
 
     const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+    const scrollContentRef = useRef<HTMLDivElement | null>(null);
     const heroTitleRef = useRef<HTMLHeadingElement | null>(null);
     const heroCtaRef = useRef<HTMLDivElement | null>(null);
     const detailsAnchorRef = useRef<HTMLDivElement | null>(null);
@@ -89,9 +92,47 @@ export default function HUD() {
         scrollAnimRef.current = null;
         setShowCompactHeader(false);
         setShowStickyCta(false);
+        setIsBodyScrolled(false);
         if (scrollContainerRef.current) {
             scrollContainerRef.current.scrollTop = 0;
         }
+    }, [data?.id, isMobileFull, isMobile]);
+
+    // Observe whether the body scroll container actually overflows (for conditional mobile footer hairline)
+    useEffect(() => {
+        const container = scrollContainerRef.current;
+        if (!container) {
+            setHasBodyScrollOverflow(false);
+            return;
+        }
+
+        const measure = () => {
+            const overflows = container.scrollHeight > container.clientHeight + 2;
+            setHasBodyScrollOverflow((prev) => (prev === overflows ? prev : overflows));
+        };
+
+        measure();
+        const rafId = window.requestAnimationFrame(measure);
+        const timerId = window.setTimeout(measure, 260);
+
+        if (typeof ResizeObserver === "undefined") {
+            return () => {
+                window.cancelAnimationFrame(rafId);
+                window.clearTimeout(timerId);
+            };
+        }
+
+        const observer = new ResizeObserver(measure);
+        observer.observe(container);
+        if (scrollContentRef.current) {
+            observer.observe(scrollContentRef.current);
+        }
+
+        return () => {
+            window.cancelAnimationFrame(rafId);
+            window.clearTimeout(timerId);
+            observer.disconnect();
+        };
     }, [data?.id, isMobileFull, isMobile]);
 
     // Stop any in-flight smooth scroll on unmount
@@ -218,6 +259,12 @@ export default function HUD() {
         if (!container) return;
         const containerTop = container.getBoundingClientRect().top;
 
+        const nextScrolled = container.scrollTop > 2;
+        setIsBodyScrolled((prev) => (prev === nextScrolled ? prev : nextScrolled));
+
+        const nextOverflow = container.scrollHeight > container.clientHeight + 2;
+        setHasBodyScrollOverflow((prev) => (prev === nextOverflow ? prev : nextOverflow));
+
         if (heroTitleRef.current) {
             const titleBottom = heroTitleRef.current.getBoundingClientRect().bottom;
             const nextCompact = titleBottom < containerTop + 8;
@@ -332,7 +379,7 @@ export default function HUD() {
                     )}
 
                     {data.metadata.description && (
-                        <p className="mt-3.5 text-[13.5px] leading-[1.68] text-chalk-muted max-w-[38ch]">
+                        <p className="w-full mt-4 text-left text-[13.5px] leading-[1.68] text-chalk-muted">
                             {data.metadata.description}
                         </p>
                     )}
@@ -615,26 +662,24 @@ export default function HUD() {
                                     }}
                                 />
 
-                                {/* Drag-enabled Header: slim bar in Full-Screen; compact identity header in Standard */}
+                                {/* Drag-enabled Header: seamless with sheet; hairline appears only when scrolled */}
                                 {isMobileFull ? (
                                     <div
                                         onPointerDown={(e) => dragControls.start(e)}
-                                        className={`touch-none select-none shrink-0 px-4 pt-2 pb-1.5 border-b transition-colors duration-200 ${
+                                        className={`touch-none select-none shrink-0 relative pl-4 pr-14 pt-2 pb-1.5 border-b transition-colors duration-200 ${
                                             showCompactHeader
                                                 ? "border-[var(--rm-rule)]"
                                                 : "border-transparent"
                                         }`}
                                     >
-                                        <div className="flex justify-center mb-1">
+                                        <div className="flex justify-center mb-1 pl-10">
                                             <span
                                                 className="w-9 h-[3px] rounded-full bg-chalk/35"
                                                 aria-hidden="true"
                                             />
                                         </div>
 
-                                        <div className="flex items-center justify-between gap-2 h-9">
-                                            <div className="w-9 shrink-0" aria-hidden="true" />
-
+                                        <div className="flex items-center justify-center h-8 pl-10">
                                             <motion.div
                                                 initial={false}
                                                 animate={{
@@ -643,69 +688,81 @@ export default function HUD() {
                                                 }}
                                                 transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
                                                 aria-hidden={!showCompactHeader}
-                                                className="min-w-0 flex-1 flex items-center justify-center gap-2 pointer-events-none"
+                                                className="min-w-0 flex items-center justify-center gap-2 pointer-events-none"
                                             >
                                                 <span className="font-display text-sm font-semibold text-chalk truncate">
                                                     {data.name}
                                                 </span>
                                                 <LunarStatus status={data.status} className="shrink-0" />
                                             </motion.div>
-
-                                            <button
-                                                type="button"
-                                                onClick={() => setActiveAsteroid(null)}
-                                                onPointerDown={(e) => e.stopPropagation()}
-                                                aria-label="Close product folio"
-                                                className="inline-flex items-center justify-center w-11 h-11 -mr-1.5 -my-1 rounded-[3px] text-chalk-muted hover:text-chalk active:bg-penumbra transition-colors shrink-0"
-                                            >
-                                                <Icons.X className="w-4 h-4" />
-                                            </button>
                                         </div>
+
+                                        {/* Concentric 45° chamfered close button nested cleanly inside the outer md chamfer */}
+                                        <button
+                                            type="button"
+                                            onClick={() => setActiveAsteroid(null)}
+                                            onPointerDown={(e) => e.stopPropagation()}
+                                            aria-label="Close product folio"
+                                            className="group absolute top-0 right-0 z-20 inline-flex items-start justify-end w-12 h-12 pt-2 pr-2 focus-visible:outline-none"
+                                        >
+                                            <span className="p-[1px] bg-[var(--rm-rule-strong)] group-hover:bg-chalk/45 group-active:bg-chalk/60 rm-chamfer-sm transition-colors">
+                                                <span className="w-8 h-8 bg-basalt/90 group-active:bg-basalt rm-chamfer-sm-inner inline-flex items-center justify-center text-chalk-muted group-hover:text-chalk transition-colors">
+                                                    <Icons.X className="w-3.5 h-3.5 -translate-x-[1px] translate-y-[1px]" />
+                                                </span>
+                                            </span>
+                                        </button>
                                     </div>
                                 ) : (
                                     <div
                                         onPointerDown={(e) => dragControls.start(e)}
-                                        className="touch-none select-none shrink-0 px-4 pt-2.5 pb-3.5 border-b border-[var(--rm-rule)]"
+                                        className={`touch-none select-none shrink-0 relative pl-4 pr-14 pt-2.5 pb-2.5 border-b transition-colors duration-200 ${
+                                            isBodyScrolled
+                                                ? "border-[var(--rm-rule)]"
+                                                : "border-transparent"
+                                        }`}
                                     >
-                                        <div className="flex justify-center mb-2">
+                                        <div className="flex justify-center mb-2 pl-10">
                                             <span
                                                 className="w-9 h-[3px] rounded-full bg-chalk/35"
                                                 aria-hidden="true"
                                             />
                                         </div>
 
-                                        <div className="flex items-start justify-between gap-2.5">
-                                            <div className="flex items-start gap-3 min-w-0 flex-1 pt-0.5">
-                                                <Image
-                                                    src={data.visualAsset.logo}
-                                                    alt=""
-                                                    width={28}
-                                                    height={28}
-                                                    className="w-7 h-7 object-contain shrink-0 mt-0.5"
-                                                />
-                                                <div className="min-w-0 flex-1">
-                                                    <div className="flex items-center gap-2 flex-wrap">
-                                                        <h2 className="font-display text-lg font-semibold tracking-[-0.02em] text-chalk leading-tight">
-                                                            {data.name}
-                                                        </h2>
-                                                        <LunarStatus status={data.status} />
-                                                    </div>
-                                                    <p className="text-xs text-chalk-muted mt-1 leading-snug line-clamp-2">
-                                                        {data.tagline}
-                                                    </p>
+                                        <div className="flex items-start gap-3 min-w-0 pt-0.5">
+                                            <Image
+                                                src={data.visualAsset.logo}
+                                                alt=""
+                                                width={28}
+                                                height={28}
+                                                className="w-7 h-7 object-contain shrink-0 mt-0.5"
+                                            />
+                                            <div className="min-w-0 flex-1">
+                                                <div className="flex items-center gap-2 flex-wrap">
+                                                    <h2 className="font-display text-lg font-semibold tracking-[-0.02em] text-chalk leading-tight">
+                                                        {data.name}
+                                                    </h2>
+                                                    <LunarStatus status={data.status} />
                                                 </div>
+                                                <p className="text-xs text-chalk-muted mt-1 leading-snug line-clamp-2">
+                                                    {data.tagline}
+                                                </p>
                                             </div>
-
-                                            <button
-                                                type="button"
-                                                onClick={() => setActiveAsteroid(null)}
-                                                onPointerDown={(e) => e.stopPropagation()}
-                                                aria-label="Close product folio"
-                                                className="inline-flex items-center justify-center w-11 h-11 -mr-1.5 -mt-1.5 rounded-[3px] text-chalk-muted hover:text-chalk active:bg-penumbra transition-colors shrink-0"
-                                            >
-                                                <Icons.X className="w-4 h-4" />
-                                            </button>
                                         </div>
+
+                                        {/* Concentric 45° chamfered close button nested cleanly inside the outer md chamfer */}
+                                        <button
+                                            type="button"
+                                            onClick={() => setActiveAsteroid(null)}
+                                            onPointerDown={(e) => e.stopPropagation()}
+                                            aria-label="Close product folio"
+                                            className="group absolute top-0 right-0 z-20 inline-flex items-start justify-end w-12 h-12 pt-2 pr-2 focus-visible:outline-none"
+                                        >
+                                            <span className="p-[1px] bg-[var(--rm-rule-strong)] group-hover:bg-chalk/45 group-active:bg-chalk/60 rm-chamfer-sm transition-colors">
+                                                <span className="w-8 h-8 bg-basalt/90 group-active:bg-basalt rm-chamfer-sm-inner inline-flex items-center justify-center text-chalk-muted group-hover:text-chalk transition-colors">
+                                                    <Icons.X className="w-3.5 h-3.5 -translate-x-[1px] translate-y-[1px]" />
+                                                </span>
+                                            </span>
+                                        </button>
                                     </div>
                                 )}
 
@@ -717,6 +774,7 @@ export default function HUD() {
                                 >
                                     <AnimatePresence mode="wait">
                                         <motion.div
+                                            ref={scrollContentRef}
                                             key={`${data.id}-${isMobileFull ? "full" : "std"}`}
                                             initial={{ opacity: 0, y: 5 }}
                                             animate={{ opacity: 1, y: 0 }}
@@ -725,7 +783,7 @@ export default function HUD() {
                                             className={`px-4 ${
                                                 isMobileFull
                                                     ? `pt-1 ${hasAnyBelowHeroSection && links?.liveUrl ? "pb-24" : "pb-8"}`
-                                                    : "py-3.5 space-y-3"
+                                                    : "pt-1.5 pb-3.5 space-y-3"
                                             }`}
                                         >
                                             {isMobileFull ? (
@@ -749,9 +807,15 @@ export default function HUD() {
                                     </AnimatePresence>
                                 </div>
 
-                                {/* Standard Sheet Sticky Footer: Launch ↗ + Details */}
+                                {/* Standard Sheet Footer: unified sheet surface; hairline ONLY if body scrolls */}
                                 {!isMobileFull && (
-                                    <div className="shrink-0 px-4 py-3 border-t border-[var(--rm-rule)] bg-umbra/80 flex items-center gap-2.5">
+                                    <div
+                                        className={`shrink-0 px-4 py-3 flex items-center gap-2.5 border-t transition-colors duration-200 ${
+                                            hasBodyScrollOverflow
+                                                ? "border-[var(--rm-rule)]"
+                                                : "border-transparent"
+                                        }`}
+                                    >
                                         {links?.liveUrl && (
                                             <ActionLink
                                                 href={links.liveUrl}
@@ -782,7 +846,7 @@ export default function HUD() {
                                     </div>
                                 )}
 
-                                {/* Full-Screen Scroll-Revealed Sticky CTA (hidden at scroll 0) */}
+                                {/* Full-Screen Scroll-Revealed Sticky CTA (same elevated surface; hairline only when scrollable) */}
                                 <AnimatePresence>
                                     {isMobileFull && showStickyCta && links?.liveUrl && (
                                         <motion.div
@@ -791,7 +855,11 @@ export default function HUD() {
                                             animate={{ opacity: 1, y: 0 }}
                                             exit={{ opacity: 0, y: 16 }}
                                             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                                            className="absolute inset-x-0 bottom-0 z-20 px-4 py-3 border-t border-[var(--rm-rule)] bg-umbra/90 backdrop-blur-md"
+                                            className={`absolute inset-x-0 bottom-0 z-20 px-4 py-3 bg-[#1C1919]/[0.94] backdrop-blur-md border-t ${
+                                                hasBodyScrollOverflow
+                                                    ? "border-[var(--rm-rule)]"
+                                                    : "border-transparent"
+                                            }`}
                                         >
                                             <ActionLink
                                                 href={links.liveUrl}
@@ -834,9 +902,9 @@ export default function HUD() {
                             className="h-full shadow-folio"
                             innerClassName="relative flex flex-col h-full overflow-hidden"
                         >
-                            {/* Slim Top Control Rail (~48px): stepper left, scroll-revealed identity center, `×` right */}
+                            {/* Slim Top Control Rail (~52px): stepper left, scroll-revealed identity center, concentric chamfered `×` nested in top-right */}
                             <div
-                                className={`px-6 h-12 shrink-0 flex items-center justify-between gap-2.5 border-b transition-colors duration-200 ${
+                                className={`relative pl-6 pr-14 h-[52px] shrink-0 flex items-center justify-between gap-2.5 border-b transition-colors duration-200 ${
                                     showCompactHeader
                                         ? "border-[var(--rm-rule)]"
                                         : "border-transparent"
@@ -886,13 +954,16 @@ export default function HUD() {
                                     <LunarStatus status={data.status} className="shrink-0" />
                                 </motion.div>
 
+                                {/* Concentric 45° chamfered close plate matching the outer 22px lg chamfer */}
                                 <button
                                     type="button"
                                     onClick={() => setActiveAsteroid(null)}
                                     aria-label="Close product folio"
-                                    className="inline-flex items-center justify-center w-8 h-8 rounded-[3px] bg-penumbra border border-[var(--rm-rule)] text-chalk-muted hover:text-chalk hover:border-[var(--rm-rule-strong)] transition-colors shrink-0"
+                                    className="group absolute top-2 right-2 z-20 p-[1px] bg-[var(--rm-rule)] hover:bg-[var(--rm-rule-strong)] rm-chamfer-md transition-colors duration-200 focus-visible:outline-none focus-visible:bg-vermilion-ink"
                                 >
-                                    <Icons.X className="w-4 h-4" />
+                                    <span className="w-9 h-9 bg-penumbra group-hover:bg-basalt rm-chamfer-md-inner inline-flex items-center justify-center text-chalk-muted group-hover:text-chalk transition-colors duration-200">
+                                        <Icons.X className="w-3.5 h-3.5 -translate-x-[1.5px] translate-y-[1.5px]" />
+                                    </span>
                                 </button>
                             </div>
 
@@ -904,6 +975,7 @@ export default function HUD() {
                             >
                                 <AnimatePresence mode="wait">
                                     <motion.div
+                                        ref={scrollContentRef}
                                         key={data.id}
                                         initial={{ opacity: 0, y: 6 }}
                                         animate={{ opacity: 1, y: 0 }}
