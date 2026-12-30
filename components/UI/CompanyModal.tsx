@@ -125,14 +125,16 @@ export default function CompanyModal() {
                                 className="shadow-folio"
                                 innerClassName="relative flex flex-col"
                             >
-                                {/* Close control */}
+                                {/* Concentric 45° chamfered close plate matching the outer 22px lg chamfer */}
                                 <button
                                     type="button"
                                     onClick={() => setOpen(false)}
                                     aria-label="Close about Redmoon"
-                                    className="absolute top-4 right-5 z-20 inline-flex items-center justify-center w-9 h-9 rounded-[3px] bg-penumbra border border-[var(--rm-rule)] text-chalk-muted hover:text-chalk hover:border-[var(--rm-rule-strong)] transition-colors"
+                                    className="group absolute top-2 right-2 z-20 p-[1px] bg-[var(--rm-rule)] hover:bg-[var(--rm-rule-strong)] rm-chamfer-md transition-colors duration-200 focus-visible:outline-none focus-visible:bg-vermilion-ink"
                                 >
-                                    <X className="w-4 h-4" />
+                                    <span className="w-9 h-9 bg-penumbra group-hover:bg-basalt rm-chamfer-md-inner inline-flex items-center justify-center text-chalk-muted group-hover:text-chalk transition-colors duration-200">
+                                        <X className="w-3.5 h-3.5 -translate-x-[1.5px] translate-y-[1.5px]" />
+                                    </span>
                                 </button>
 
                                 {isLoading ? (
