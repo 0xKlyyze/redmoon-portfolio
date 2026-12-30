@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useAdmin } from './AdminProvider';
 import { useAppStore } from '@/store/useAppStore';
 import { AsteroidData } from '@/types';
+import { normalizeGallery, normalizeHeroVideo } from '@/lib/media';
 import ProjectForm from './ProjectForm';
 import CompanySettings from './CompanySettings';
 
@@ -163,12 +164,27 @@ export default function AdminPanel() {
                                                 <p className="text-xs text-orbital-grey mt-1 truncate">
                                                     {project.tagline}
                                                 </p>
-                                                <span className={`inline-block mt-2 px-2 py-0.5 text-[10px] font-mono rounded ${project.status === 'Live' ? 'bg-neon-green/20 text-neon-green' :
-                                                    project.status === 'Beta' ? 'bg-solar-yellow/20 text-solar-yellow' :
-                                                        'bg-sunset-orange/20 text-sunset-orange'
-                                                    }`}>
-                                                    {project.status}
-                                                </span>
+                                                <div className="mt-2 flex items-center gap-2 flex-wrap">
+                                                    <span className={`inline-block px-2 py-0.5 text-[10px] font-mono rounded ${project.status === 'Live' ? 'bg-neon-green/20 text-neon-green' :
+                                                        project.status === 'Beta' ? 'bg-solar-yellow/20 text-solar-yellow' :
+                                                            'bg-sunset-orange/20 text-sunset-orange'
+                                                        }`}>
+                                                        {project.status}
+                                                    </span>
+                                                    {(() => {
+                                                        const hasVideo = Boolean(normalizeHeroVideo(project));
+                                                        const shotCount = normalizeGallery(project).length;
+                                                        if (!hasVideo && shotCount === 0) return null;
+                                                        const parts: string[] = [];
+                                                        if (hasVideo) parts.push('video');
+                                                        if (shotCount > 0) parts.push(`${shotCount} ${shotCount === 1 ? 'image' : 'images'}`);
+                                                        return (
+                                                            <span className="text-[10px] font-mono text-white/45">
+                                                                {parts.join(' · ')}
+                                                            </span>
+                                                        );
+                                                    })()}
+                                                </div>
                                             </div>
                                             <div className="flex gap-2 ml-3">
                                                 <button

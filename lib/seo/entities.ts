@@ -23,6 +23,8 @@
  * 14 September 2026 (see content/company-copy.md).
  */
 
+import type { ProductGalleryImage, ProductHeroVideo } from "../../types";
+
 export const SITE_ORIGIN = "https://redmoon.red";
 
 export const ORG_ID = `${SITE_ORIGIN}/#organization`;
@@ -297,6 +299,10 @@ export interface ProductEntry {
   cta?: string;
   /** Hex color used by the 3D scene fallback data. */
   color: string;
+  /** Optional hero demo video for static fallback data. */
+  heroVideo?: ProductHeroVideo;
+  /** Optional product gallery images for static fallback data. */
+  gallery?: ProductGalleryImage[];
 }
 
 export const PRODUCTS: readonly ProductEntry[] = [

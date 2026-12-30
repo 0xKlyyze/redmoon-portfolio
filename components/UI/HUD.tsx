@@ -18,6 +18,13 @@ import {
     SocialGlyph,
     SpecTag,
 } from "@/components/ds";
+import { normalizeGallery, normalizeHeroVideo } from "@/lib/media";
+import {
+    HudHeroVideo,
+    HudMediaGallery,
+    HudMediaLightbox,
+    type HudLightboxState,
+} from "./HudMedia";
 
 /**
  * Resolves a Lucide icon name from Firestore safely without ever rendering Sparkles.
@@ -52,6 +59,7 @@ export default function HUD() {
     const isMobile = useIsMobile();
 
     const [isMobileFull, setIsMobileFull] = useState(false);
+    const [lightbox, setLightbox] = useState<HudLightboxState>(null);
     const dragControls = useDragControls();
 
     const activeIndex = useMemo(
@@ -60,9 +68,10 @@ export default function HUD() {
     );
     const data = activeIndex >= 0 ? asteroids[activeIndex] : undefined;
 
-    // Reset mobile expanded state whenever the selected asteroid changes or clears
+    // Reset mobile expanded & lightbox state whenever the selected asteroid changes or clears
     useEffect(() => {
         setIsMobileFull(false);
+        setLightbox(null);
     }, [activeAsteroid]);
 
     const handleStep = useCallback(
@@ -76,8 +85,18 @@ export default function HUD() {
 
     // Keyboard navigation while a product folio is open: Esc collapses/closes, Left/Right steps orbits
     useEffect(() => {
-        if (!data) return;
+        if (!data || lightbox) return;
         const onKeyDown = (e: KeyboardEvent) => {
+            const target = e.target as HTMLElement | null;
+            if (
+                target &&
+                (target.tagName === "INPUT" ||
+                    target.tagName === "TEXTAREA" ||
+                    target.tagName === "SELECT" ||
+                    target.isContentEditable)
+            ) {
+                return;
+            }
             if (e.key === "Escape") {
                 if (isMobileFull) {
                     setIsMobileFull(false);
@@ -92,12 +111,14 @@ export default function HUD() {
         };
         window.addEventListener("keydown", onKeyDown);
         return () => window.removeEventListener("keydown", onKeyDown);
-    }, [data, handleStep, isMobileFull, setActiveAsteroid]);
+    }, [data, lightbox, handleStep, isMobileFull, setActiveAsteroid]);
 
     const features = data?.metadata.features ?? [];
     const pricingPlans = data?.pricingPlans ?? [];
     const links = data?.metadata.links;
     const techStack = data?.metadata.techStack ?? [];
+    const heroVideo = useMemo(() => normalizeHeroVideo(data), [data]);
+    const gallery = useMemo(() => normalizeGallery(data), [data]);
 
     const socialEntries = useMemo(() => {
         if (!links) return [];
@@ -141,6 +162,16 @@ export default function HUD() {
         if (!data) return null;
         return (
             <>
+                {/* Optional Hero Demo Video */}
+                {heroVideo && (
+                    <HudHeroVideo
+                        video={heroVideo}
+                        productName={data.name}
+                        pausedByOverlay={lightbox !== null}
+                        onExpand={() => setLightbox({ kind: "video" })}
+                    />
+                )}
+
                 {/* Overview & Bare Monochrome Tech Stack */}
                 <div>
                     <p className="text-sm leading-[1.68] text-chalk-muted">
@@ -176,6 +207,15 @@ export default function HUD() {
                                 className="w-5 h-5"
                             />
                         }
+                    />
+                )}
+
+                {/* Optional Product Screenshots Carousel */}
+                {gallery.length > 0 && (
+                    <HudMediaGallery
+                        images={gallery}
+                        productName={data.name}
+                        onOpenLightbox={(index) => setLightbox({ kind: "image", index })}
                     />
                 )}
 
@@ -260,9 +300,10 @@ export default function HUD() {
     };
 
     return (
-        <AnimatePresence>
-            {data && (
-                isMobile ? (
+        <>
+            <AnimatePresence>
+                {data && (
+                    isMobile ? (
                     /* ================================================================
                        MOBILE FLOATING SHEET (Standard by default + Full-Screen Details)
                        - Floating inset (`inset-x-3 bottom-3`), never edge-to-edge
@@ -545,6 +586,18 @@ export default function HUD() {
                     </motion.aside>
                 )
             )}
-        </AnimatePresence>
+            </AnimatePresence>
+
+            {data && (
+                <HudMediaLightbox
+                    state={lightbox}
+                    productName={data.name}
+                    heroVideo={heroVideo}
+                    images={gallery}
+                    onChange={setLightbox}
+                    onClose={() => setLightbox(null)}
+                />
+            )}
+        </>
     );
 }

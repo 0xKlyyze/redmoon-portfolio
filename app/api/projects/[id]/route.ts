@@ -1,11 +1,13 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { doc, getDoc } from 'firebase/firestore';
+import { FieldValue } from 'firebase-admin/firestore';
 import { db, isFirebaseConfigured } from '@/lib/firebase';
 import { adminDb, isAdminConfigured, ADMIN_NOT_CONFIGURED_MESSAGE } from '@/lib/firebase-admin';
 import { checkAdminAccess } from '@/lib/admin';
 import { AsteroidData } from '@/types';
 import { ASTEROIDS } from '@/data/asteroids';
+import { sanitizeProjectMediaInput } from '@/lib/media';
 
 const COLLECTION_NAME = 'projects';
 
@@ -95,11 +97,22 @@ export async function PUT(
 
         const body = await request.json();
 
-        // Update timestamp
-        const updateData = {
+        const media = sanitizeProjectMediaInput(body);
+
+        // Update timestamp and normalized media fields
+        const updateData: Record<string, unknown> = {
             ...body,
             updatedAt: new Date().toISOString(),
         };
+
+        if (media.hasHeroVideo) {
+            updateData.heroVideo = media.heroVideo ?? FieldValue.delete();
+        }
+
+        if (media.hasGallery) {
+            updateData.gallery = media.gallery;
+            updateData.screenshots = media.screenshots;
+        }
 
         // Remove id from update data
         delete updateData.id;

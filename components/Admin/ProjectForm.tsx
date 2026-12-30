@@ -2,12 +2,14 @@
 
 import { useState, useCallback, FormEvent } from 'react';
 import { motion } from 'framer-motion';
-import { AsteroidData } from '@/types';
+import { AsteroidData, ProductGalleryImage, ProductHeroVideo } from '@/types';
+import { normalizeGallery, normalizeHeroVideo } from '@/lib/media';
 import { useAdmin } from './AdminProvider';
 import ImageUpload from './ImageUpload';
 import ColorPicker from './ColorPicker';
 import FeatureEditor from './FeatureEditor';
 import PricingEditor from './PricingEditor';
+import MediaEditor from './MediaEditor';
 
 interface ProjectFormProps {
     project: AsteroidData | null;
@@ -44,6 +46,8 @@ const DEFAULT_PROJECT: Partial<AsteroidData> = {
     pricing: {
         currency: 'USD',
     },
+    heroVideo: null,
+    gallery: [],
     screenshots: [],
 };
 
@@ -51,9 +55,16 @@ export default function ProjectForm({ project, onClose }: ProjectFormProps) {
     const { adminPin } = useAdmin();
     const isEditing = Boolean(project);
 
-    const [formData, setFormData] = useState<Partial<AsteroidData>>(
-        project ? { ...project } : { ...DEFAULT_PROJECT }
-    );
+    const [formData, setFormData] = useState<Partial<AsteroidData>>(() => {
+        if (!project) return { ...DEFAULT_PROJECT };
+        const initialGallery = normalizeGallery(project);
+        return {
+            ...project,
+            heroVideo: normalizeHeroVideo(project),
+            gallery: initialGallery,
+            screenshots: initialGallery.map((item) => item.url),
+        };
+    });
     const [techStackInput, setTechStackInput] = useState('');
 
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -75,10 +86,25 @@ export default function ProjectForm({ project, onClose }: ProjectFormProps) {
                 headers['x-admin-pin'] = adminPin;
             }
 
+            const cleanedGallery = normalizeGallery({
+                gallery: formData.gallery,
+                screenshots: formData.screenshots,
+            });
+            const cleanedHeroVideo = normalizeHeroVideo({
+                heroVideo: formData.heroVideo,
+            });
+
+            const payload = {
+                ...formData,
+                heroVideo: cleanedHeroVideo,
+                gallery: cleanedGallery,
+                screenshots: cleanedGallery.map((item) => item.url),
+            };
+
             const response = await fetch(url, {
                 method,
                 headers,
-                body: JSON.stringify(formData),
+                body: JSON.stringify(payload),
             });
 
             const data = await response.json();
@@ -127,6 +153,18 @@ export default function ProjectForm({ project, onClose }: ProjectFormProps) {
         const currentStack = formData.metadata?.techStack || [];
         updateNestedField('metadata', 'techStack', currentStack.filter((_, i) => i !== index));
     }, [formData.metadata?.techStack, updateNestedField]);
+
+    const handleHeroVideoChange = useCallback((video: ProductHeroVideo | null) => {
+        setFormData(prev => ({ ...prev, heroVideo: video }));
+    }, []);
+
+    const handleGalleryChange = useCallback((gallery: ProductGalleryImage[]) => {
+        setFormData(prev => ({
+            ...prev,
+            gallery,
+            screenshots: gallery.map(item => item.url).filter(Boolean),
+        }));
+    }, []);
 
     const updateLink = useCallback((key: keyof NonNullable<AsteroidData['metadata']['links']>, value: string) => {
         const currentLinks = formData.metadata?.links || {};
@@ -313,6 +351,17 @@ export default function ProjectForm({ project, onClose }: ProjectFormProps) {
                                     </span>
                                 ))}
                             </div>
+                        </section>
+
+                        {/* HUD Media Showcase (Hero Demo Video + Screenshots Carousel) */}
+                        <section>
+                            <MediaEditor
+                                heroVideo={formData.heroVideo}
+                                gallery={formData.gallery || []}
+                                onHeroVideoChange={handleHeroVideoChange}
+                                onGalleryChange={handleGalleryChange}
+                                brandColor={formData.visualAsset?.color || formData.brandingColors?.primary}
+                            />
                         </section>
 
                         {/* Modular Features Editor (New) */}

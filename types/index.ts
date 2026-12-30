@@ -1,5 +1,17 @@
 export type RockArchetype = 'standard' | 'kintsugi' | 'sandstone' | 'crystal' | 'metallic';
 
+export interface ProductHeroVideo {
+    url: string;
+    poster?: string;
+    caption?: string;
+}
+
+export interface ProductGalleryImage {
+    url: string;
+    alt?: string;
+    caption?: string;
+}
+
 // Core Data Schema based on Project Overview
 export interface AsteroidData {
     id: string;
@@ -80,7 +92,13 @@ export interface AsteroidData {
         features?: string[]; // What's included
     };
 
-    // Gallery images (Firebase Storage URLs)
+    // Optional hero demo video shown at the top of the HUD body
+    heroVideo?: ProductHeroVideo | null;
+
+    // Optional ordered gallery screenshots / illustrations for the HUD carousel
+    gallery?: ProductGalleryImage[];
+
+    // Legacy gallery images (Firebase Storage URLs, kept for backward compatibility)
     screenshots?: string[];
 
     // Timestamps

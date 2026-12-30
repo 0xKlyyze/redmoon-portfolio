@@ -40,5 +40,12 @@ export function toAsteroidData(product: ProductEntry, index: number): AsteroidDa
         supportEmail: product.supportEmail,
       },
     },
+    ...(product.heroVideo ? { heroVideo: product.heroVideo } : {}),
+    ...(product.gallery && product.gallery.length > 0
+      ? {
+          gallery: product.gallery,
+          screenshots: product.gallery.map((item) => item.url),
+        }
+      : {}),
   };
 }

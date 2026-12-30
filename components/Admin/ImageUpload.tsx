@@ -55,6 +55,7 @@ export default function ImageUpload({ value, onChange, folder = 'uploads' }: Ima
         if (file) {
             handleUpload(file);
         }
+        e.target.value = '';
     }, [handleUpload]);
 
     const handleDrop = useCallback((e: React.DragEvent) => {

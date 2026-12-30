@@ -6,6 +6,7 @@ import { adminDb, isAdminConfigured, ADMIN_NOT_CONFIGURED_MESSAGE } from '@/lib/
 import { checkAdminAccess } from '@/lib/admin';
 import { AsteroidData } from '@/types';
 import { ASTEROIDS } from '@/data/asteroids';
+import { sanitizeProjectMediaInput } from '@/lib/media';
 
 const COLLECTION_NAME = 'projects';
 
@@ -93,12 +94,27 @@ export async function POST(request: NextRequest) {
             }
         }
 
-        // Add timestamps
-        const projectData = {
+        const media = sanitizeProjectMediaInput(body);
+
+        // Add timestamps and normalized media fields
+        const projectData: Record<string, unknown> = {
             ...body,
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
         };
+
+        if (media.hasHeroVideo) {
+            if (media.heroVideo) {
+                projectData.heroVideo = media.heroVideo;
+            } else {
+                delete projectData.heroVideo;
+            }
+        }
+
+        if (media.hasGallery) {
+            projectData.gallery = media.gallery;
+            projectData.screenshots = media.screenshots;
+        }
 
         // Remove id if present (Firestore will generate one)
         delete projectData.id;
