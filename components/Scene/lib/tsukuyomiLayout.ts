@@ -50,9 +50,8 @@ export interface SealScreenLayout {
 export function computeSceneFov(width: number, height: number, isMobile: boolean): number {
     const aspect = height > 0 ? width / height : 1;
     if (isMobile && aspect < 1) {
-        const raw =
-            (2 * Math.atan(Math.tan((50 * Math.PI) / 360) / Math.max(aspect, 0.58)) * 180) / Math.PI;
-        return Math.min(Math.max(raw, 52), 66);
+        const t = Math.min(Math.max((aspect - 0.45) / (0.85 - 0.45), 0), 1);
+        return 64 + (56 - 64) * t;
     }
     return 50;
 }

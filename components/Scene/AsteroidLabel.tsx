@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import { Html } from "@react-three/drei";
 import * as THREE from "three";
 import { useAppStore } from "@/store/useAppStore";
+import { useIsMobile } from "@/hooks/useIsMobile";
 
 interface AsteroidLabelProps {
     name: string;
@@ -20,6 +21,12 @@ interface AsteroidLabelProps {
 // Ring outer radius in Asteroid.tsx / OrbitalRigs.tsx is ~size * 1.72, plus Float vertical bobbing (~0.025).
 const RING_CLEARANCE_RATIO = 1.78;
 const FLOAT_CLEARANCE_OFFSET = 0.05;
+
+// Mobile safe-viewport inset thresholds and smooth fade margin (px)
+const MOBILE_SAFE_EDGE_X = 28;
+const MOBILE_SAFE_TOP_Y = 68;
+const MOBILE_SAFE_BOTTOM_Y = 138;
+const MOBILE_EDGE_FADE_BAND = 28;
 
 const _worldPos = new THREE.Vector3();
 const _cameraUp = new THREE.Vector3();
@@ -39,8 +46,21 @@ export default function AsteroidLabel({
     // Hide all 3D tags whenever any asteroid is focused or Infinite Tsukuyomi is active
     const hasActiveAsteroid = useAppStore((state) => Boolean(state.activeAsteroid));
     const isTsukuyomiActive = useAppStore((state) => state.tsukuyomiPhase !== "idle");
+    const isMobile = useIsMobile();
     const isHidden = isSelected || hasActiveAsteroid || isTsukuyomiActive;
     const anchorOffset = size * RING_CLEARANCE_RATIO + FLOAT_CLEARANCE_OFFSET;
+
+    const edgeFadeRef = useRef<HTMLDivElement>(null);
+    const lastEdgeAlphaRef = useRef<number>(-1);
+
+    const applyEdgeFade = useCallback((alpha: number) => {
+        const node = edgeFadeRef.current;
+        if (!node) return;
+        if (Math.abs(alpha - lastEdgeAlphaRef.current) <= 0.005) return;
+        lastEdgeAlphaRef.current = alpha;
+        node.style.opacity = alpha.toFixed(3);
+        node.style.pointerEvents = alpha < 0.08 ? "none" : "auto";
+    }, []);
 
     // Offset along camera-up in world space so the tag stays tightly attached just outside
     // the ring edge at every orbital angle, pitch, and distance without overlapping the rock.
@@ -58,23 +78,46 @@ export default function AsteroidLabel({
 
             // Cull labels projected behind the camera plane
             if (_worldPos.z > 1) {
+                applyEdgeFade(0);
                 return [-9999, -9999];
             }
 
             const widthHalf = viewport.width / 2;
             const heightHalf = viewport.height / 2;
-            let x = _worldPos.x * widthHalf + widthHalf;
-            let y = -(_worldPos.y * heightHalf) + heightHalf;
+            const x = _worldPos.x * widthHalf + widthHalf;
+            const y = -(_worldPos.y * heightHalf) + heightHalf;
 
-            // Keep tags inside safe horizontal bounds on compact phone screens
+            // On compact mobile screens, keep tags anchored to their true projected asteroid
+            // and smoothly fade opacity/pointer-events near or outside safe viewport bounds.
             if (viewport.width < 768) {
-                x = Math.min(Math.max(x, 58), viewport.width - 58);
-                y = Math.min(Math.max(y, 76), viewport.height - 132);
+                const leftAlpha = THREE.MathUtils.smoothstep(
+                    x,
+                    MOBILE_SAFE_EDGE_X,
+                    MOBILE_SAFE_EDGE_X + MOBILE_EDGE_FADE_BAND,
+                );
+                const rightAlpha = THREE.MathUtils.smoothstep(
+                    viewport.width - x,
+                    MOBILE_SAFE_EDGE_X,
+                    MOBILE_SAFE_EDGE_X + MOBILE_EDGE_FADE_BAND,
+                );
+                const topAlpha = THREE.MathUtils.smoothstep(
+                    y,
+                    MOBILE_SAFE_TOP_Y,
+                    MOBILE_SAFE_TOP_Y + MOBILE_EDGE_FADE_BAND,
+                );
+                const bottomAlpha = THREE.MathUtils.smoothstep(
+                    viewport.height - y,
+                    MOBILE_SAFE_BOTTOM_Y,
+                    MOBILE_SAFE_BOTTOM_Y + MOBILE_EDGE_FADE_BAND,
+                );
+                applyEdgeFade(Math.min(leftAlpha, rightAlpha, topAlpha, bottomAlpha));
+            } else {
+                applyEdgeFade(1);
             }
 
             return [x, y];
         },
-        [anchorOffset],
+        [anchorOffset, applyEdgeFade],
     );
 
     return (
@@ -87,87 +130,89 @@ export default function AsteroidLabel({
                 userSelect: "none",
             }}
         >
-            <div
-                aria-hidden={isHidden}
-                onClick={(e) => {
-                    if (isHidden) return;
-                    e.stopPropagation();
-                    onHoverEnd();
-                    onSelect();
-                }}
-                onMouseEnter={isHidden ? undefined : onHoverStart}
-                onMouseLeave={isHidden ? undefined : onHoverEnd}
-                style={{
-                    cursor: isHidden ? "default" : "pointer",
-                    pointerEvents: isHidden ? "none" : "auto",
-                    touchAction: "manipulation",
-                    padding: "1px",
-                    backgroundColor: isHovered ? color : "rgba(245, 242, 236, 0.2)",
-                    clipPath: "polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%)",
-                    transformOrigin: "bottom center",
-                    transform: isHidden
-                        ? "translate3d(0, 4px, 0) scale(0.94)"
-                        : isHovered
-                            ? "translate3d(0, -2px, 0)"
-                            : "translate3d(0, 0, 0)",
-                    opacity: isHidden ? 0 : isHovered ? 1 : 0.88,
-                    transition:
-                        "opacity 240ms cubic-bezier(0.16, 1, 0.3, 1), transform 240ms cubic-bezier(0.16, 1, 0.3, 1), background-color 220ms cubic-bezier(0.16, 1, 0.3, 1)",
-                    whiteSpace: "nowrap",
-                }}
-            >
+            <div ref={edgeFadeRef}>
                 <div
+                    aria-hidden={isHidden}
+                    onClick={(e) => {
+                        if (isHidden) return;
+                        e.stopPropagation();
+                        onHoverEnd();
+                        onSelect();
+                    }}
+                    onMouseEnter={isHidden ? undefined : onHoverStart}
+                    onMouseLeave={isHidden ? undefined : onHoverEnd}
                     style={{
-                        position: "relative",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "8px",
-                        padding: "5px 12px 5px 9px",
-                        backgroundColor: isHovered ? "rgba(18, 16, 16, 0.96)" : "rgba(11, 10, 10, 0.9)",
-                        clipPath: "polygon(0 0, calc(100% - 7.5px) 0, 100% 7.5px, 100% 100%, 0 100%)",
+                        cursor: isHidden ? "default" : "pointer",
+                        pointerEvents: isHidden ? "none" : "inherit",
+                        touchAction: "manipulation",
+                        padding: "1px",
+                        backgroundColor: isHovered ? color : "rgba(245, 242, 236, 0.2)",
+                        clipPath: "polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%)",
+                        transformOrigin: "bottom center",
+                        transform: isHidden
+                            ? "translate3d(0, 4px, 0) scale(0.94)"
+                            : isHovered
+                                ? "translate3d(0, -2px, 0)"
+                                : "translate3d(0, 0, 0)",
+                        opacity: isHidden ? 0 : isHovered ? 1 : 0.88,
+                        transition:
+                            "opacity 240ms cubic-bezier(0.16, 1, 0.3, 1), transform 240ms cubic-bezier(0.16, 1, 0.3, 1), background-color 220ms cubic-bezier(0.16, 1, 0.3, 1)",
+                        whiteSpace: "nowrap",
                     }}
                 >
-                    {/* Crisp 45-degree upper-right product-hue bevel matching FolioPlate cards */}
-                    <span
-                        aria-hidden="true"
+                    <div
                         style={{
-                            position: "absolute",
-                            top: 0,
-                            right: 0,
-                            width: "10px",
-                            height: "10px",
-                            background: `linear-gradient(225deg, ${color} 0%, ${color} 52%, transparent 52%)`,
-                            opacity: isHovered ? 1 : 0.65,
-                            transition: "opacity 220ms cubic-bezier(0.16, 1, 0.3, 1)",
-                            pointerEvents: "none",
-                        }}
-                    />
-
-                    {/* Bare product emblem — no tinted square tile or glow */}
-                    <img
-                        src={logo}
-                        alt=""
-                        style={{
-                            width: "15px",
-                            height: "15px",
-                            objectFit: "contain",
-                            display: "block",
-                            flexShrink: 0,
-                        }}
-                    />
-
-                    <span
-                        style={{
-                            fontFamily: "var(--font-sans), system-ui, sans-serif",
-                            fontSize: "12.5px",
-                            fontWeight: 500,
-                            letterSpacing: "0.01em",
-                            color: "#F5F2EC",
-                            lineHeight: 1,
+                            position: "relative",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: isMobile ? "6px" : "8px",
+                            padding: isMobile ? "4px 10px 4px 8px" : "5px 12px 5px 9px",
+                            backgroundColor: isHovered ? "rgba(18, 16, 16, 0.96)" : "rgba(11, 10, 10, 0.9)",
+                            clipPath: "polygon(0 0, calc(100% - 7.5px) 0, 100% 7.5px, 100% 100%, 0 100%)",
                         }}
                     >
-                        {name}
-                    </span>
+                        {/* Crisp 45-degree upper-right product-hue bevel matching FolioPlate cards */}
+                        <span
+                            aria-hidden="true"
+                            style={{
+                                position: "absolute",
+                                top: 0,
+                                right: 0,
+                                width: "10px",
+                                height: "10px",
+                                background: `linear-gradient(225deg, ${color} 0%, ${color} 52%, transparent 52%)`,
+                                opacity: isHovered ? 1 : 0.65,
+                                transition: "opacity 220ms cubic-bezier(0.16, 1, 0.3, 1)",
+                                pointerEvents: "none",
+                            }}
+                        />
+
+                        {/* Bare product emblem — no tinted square tile or glow */}
+                        <img
+                            src={logo}
+                            alt=""
+                            style={{
+                                width: isMobile ? "14px" : "15px",
+                                height: isMobile ? "14px" : "15px",
+                                objectFit: "contain",
+                                display: "block",
+                                flexShrink: 0,
+                            }}
+                        />
+
+                        <span
+                            style={{
+                                fontFamily: "var(--font-sans), system-ui, sans-serif",
+                                fontSize: isMobile ? "11.5px" : "12.5px",
+                                fontWeight: 500,
+                                letterSpacing: "0.01em",
+                                color: "#F5F2EC",
+                                lineHeight: 1,
+                            }}
+                        >
+                            {name}
+                        </span>
+                    </div>
                 </div>
             </div>
         </Html>

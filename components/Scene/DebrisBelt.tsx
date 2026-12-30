@@ -1,11 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { damp } from "maath/easing";
 import { useAppStore } from "@/store/useAppStore";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { createRng } from "@/utils/random";
+import {
+    PORTRAIT_DEBRIS_INNER_RADIUS,
+    PORTRAIT_DEBRIS_OUTER_RADIUS,
+    PORTRAIT_ORRERY_TILT_Z,
+} from "./lib/portraitOrrery";
 import { getRockGeometry } from "./lib/rockGeometry";
 import { createRockMaterial } from "./lib/rockMaterial";
 
@@ -28,12 +34,26 @@ interface Fragment {
 
 /** A belt of tumbling fragments between the moon and the outer orbits, all in one draw call. */
 export default function DebrisBelt() {
+    const tiltGroupRef = useRef<THREE.Group>(null);
+    const hasInitTiltRef = useRef(false);
     const meshRef = useRef<THREE.InstancedMesh>(null);
     const activeAsteroid = useAppStore((state) => state.activeAsteroid);
     const isMobile = useIsMobile();
+    const viewportSize = useThree((state) => state.size);
+    const isPortraitMobile = isMobile && viewportSize.width < viewportSize.height;
     const count = isMobile ? MOBILE_COUNT : DESKTOP_COUNT;
+    const innerRadius = isPortraitMobile ? PORTRAIT_DEBRIS_INNER_RADIUS : INNER_RADIUS;
+    const outerRadius = isPortraitMobile ? PORTRAIT_DEBRIS_OUTER_RADIUS : OUTER_RADIUS;
     const clock = useRef(0);
     const swallowClock = useRef(0);
+
+    useLayoutEffect(() => {
+        if (hasInitTiltRef.current || !tiltGroupRef.current) return;
+        const phase = useAppStore.getState().tsukuyomiPhase;
+        const alignFlat = phase === "aligning" || phase === "seal";
+        tiltGroupRef.current.rotation.z = isPortraitMobile && !alignFlat ? PORTRAIT_ORRERY_TILT_Z : 0;
+        hasInitTiltRef.current = true;
+    }, [isPortraitMobile]);
 
     const geometry = useMemo(() => getRockGeometry("debris", isMobile ? 1 : 3), [isMobile]);
     // On mobile, use lightweight MeshStandardMaterial instead of the 27-tap triplanar rock shader
@@ -53,9 +73,9 @@ export default function DebrisBelt() {
         const rng = createRng("belt");
         return Array.from({ length: count }, () => {
             // Dense near the inner edge, thinning outward
-            const radius = INNER_RADIUS + (OUTER_RADIUS - INNER_RADIUS) * rng() ** 2.2;
+            const radius = innerRadius + (outerRadius - innerRadius) * rng() ** 2.2;
             const size = 0.018 + rng() ** 4 * 0.075;
-            const radialFrac = (radius - INNER_RADIUS) / (OUTER_RADIUS - INNER_RADIUS);
+            const radialFrac = (radius - innerRadius) / (outerRadius - innerRadius);
             const phase = rng() * Math.PI * 2;
             return {
                 angle: rng() * Math.PI * 2,
@@ -70,7 +90,7 @@ export default function DebrisBelt() {
                 stagger: radialFrac * 0.32 + rng() * 0.12,
             };
         });
-    }, [count]);
+    }, [count, innerRadius, outerRadius]);
 
     const scratch = useMemo(
         () => ({
@@ -89,6 +109,12 @@ export default function DebrisBelt() {
         // Match CameraController's 0.25s step cap so debris absorption finishes cleanly before Beat 2 close-up
         const swallowStep = Math.min(Math.max(delta, 0), 0.25);
         const phase = useAppStore.getState().tsukuyomiPhase;
+
+        if (tiltGroupRef.current) {
+            const alignFlat = phase === "aligning" || phase === "seal";
+            const targetTiltZ = isPortraitMobile && !alignFlat ? PORTRAIT_ORRERY_TILT_Z : 0;
+            damp(tiltGroupRef.current.rotation, "z", targetTiltZ, 0.45, dt);
+        }
 
         const isSwallowing = phase === "awakening" || phase === "aligning" || phase === "seal";
         if (isSwallowing) {
@@ -127,12 +153,14 @@ export default function DebrisBelt() {
     });
 
     return (
-        <instancedMesh
-            key={count}
-            ref={meshRef}
-            args={[geometry, material, count]}
-            frustumCulled={false}
-            raycast={() => null}
-        />
+        <group ref={tiltGroupRef}>
+            <instancedMesh
+                key={count}
+                ref={meshRef}
+                args={[geometry, material, count]}
+                frustumCulled={false}
+                raycast={() => null}
+            />
+        </group>
     );
 }
