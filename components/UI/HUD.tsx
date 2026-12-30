@@ -602,29 +602,13 @@ export default function HUD() {
                 {data && (
                     isMobile ? (
                     /* ================================================================
-                       MOBILE FLOATING SHEET (Standard by default + Full-Screen Details)
-                       - Floating inset (`inset-x-4`), never edge-to-edge
-                       - Zero upper-sky scrim in Standard mode so the 3D asteroid stays
-                         bright and directly touch-orbitable above the sheet
-                       - Swipe-down handle/header to close
-                       - `×` strictly isolated as the top-rightmost element
+                       MOBILE HUD (Floating Standard Sheet + True Full-Screen Details)
+                       - Standard (`!isMobileFull`): floating chamfered sheet (`inset-x-4`),
+                         zero upper-sky scrim so the 3D asteroid stays bright & orbitable
+                       - Full-Screen (`isMobileFull`): genuinely full-screen (`fixed inset-0`)
+                         edge-to-edge editorial view with swipe-down dismissal & top-right `×`
                        ================================================================ */
                     <>
-                        <AnimatePresence>
-                            {isMobileFull && (
-                                <motion.div
-                                    key="hud-mobile-full-scrim"
-                                    initial={{ opacity: 0 }}
-                                    animate={{ opacity: 1 }}
-                                    exit={{ opacity: 0 }}
-                                    transition={{ duration: 0.22 }}
-                                    onClick={() => setIsMobileFull(false)}
-                                    className="fixed inset-0 z-40 bg-obsidian/50 backdrop-blur-[3px]"
-                                    aria-hidden="true"
-                                />
-                            )}
-                        </AnimatePresence>
-
                         <motion.aside
                             key="hud-mobile-floating-sheet"
                             role="dialog"
@@ -633,53 +617,38 @@ export default function HUD() {
                             initial={{ opacity: 0, y: 36 }}
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, y: 32 }}
-                            transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
+                            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
                             drag="y"
                             dragControls={dragControls}
                             dragListener={false}
                             dragConstraints={{ top: 0, bottom: 0 }}
-                            dragElastic={{ top: 0.04, bottom: 0.5 }}
+                            dragElastic={{ top: 0.03, bottom: 0.5 }}
                             onDragEnd={handleMobileDragEnd}
-                            className={`fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 ${
-                                isMobileFull ? "top-[max(1.25rem,env(safe-area-inset-top))]" : ""
-                            }`}
+                            className={
+                                isMobileFull
+                                    ? "fixed inset-0 z-50 bg-umbra flex flex-col overflow-hidden"
+                                    : "fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50"
+                            }
                         >
-                            <FolioPlate
-                                chamfer="md"
-                                surface="elevated"
-                                borderStrength="strong"
-                                className={`shadow-[0_24px_64px_-12px_rgba(0,0,0,0.92),0_0_0_1px_rgba(0,0,0,0.65)] ${isMobileFull ? "h-full" : ""}`}
-                                innerClassName={`relative flex flex-col overflow-hidden ${
-                                    isMobileFull ? "h-full" : "max-h-[48dvh]"
-                                }`}
-                            >
-                                {/* Signature 45° product-hue chamfer bevel tick to anchor the floating plate */}
-                                <span
-                                    aria-hidden="true"
-                                    className="pointer-events-none absolute top-0 right-0 z-10 w-[16px] h-[16px] opacity-85"
-                                    style={{
-                                        background: `linear-gradient(225deg, ${data.visualAsset.color} 0%, ${data.visualAsset.color} 52%, transparent 52%)`,
-                                    }}
-                                />
-
-                                {/* Drag-enabled Header: seamless with sheet; hairline appears only when scrolled */}
-                                {isMobileFull ? (
+                            {isMobileFull ? (
+                                <>
+                                    {/* True Full-Screen Drag-Enabled Top Bar */}
                                     <div
                                         onPointerDown={(e) => dragControls.start(e)}
-                                        className={`touch-none select-none shrink-0 relative pl-4 pr-14 pt-2 pb-1.5 border-b transition-colors duration-200 ${
+                                        className={`touch-none select-none shrink-0 relative pl-5 pr-14 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 border-b transition-colors duration-200 ${
                                             showCompactHeader
                                                 ? "border-[var(--rm-rule)]"
                                                 : "border-transparent"
                                         }`}
                                     >
-                                        <div className="flex justify-center mb-1 pl-10">
+                                        <div className="flex justify-center mb-1 pl-9">
                                             <span
-                                                className="w-9 h-[3px] rounded-full bg-chalk/35"
+                                                className="w-9 h-[3px] rounded-full bg-chalk/30"
                                                 aria-hidden="true"
                                             />
                                         </div>
 
-                                        <div className="flex items-center justify-center h-8 pl-10">
+                                        <div className="flex items-center justify-center h-9 pl-9">
                                             <motion.div
                                                 initial={false}
                                                 animate={{
@@ -697,22 +666,94 @@ export default function HUD() {
                                             </motion.div>
                                         </div>
 
-                                        {/* Concentric 45° chamfered close button nested cleanly inside the outer md chamfer */}
                                         <button
                                             type="button"
                                             onClick={() => setActiveAsteroid(null)}
                                             onPointerDown={(e) => e.stopPropagation()}
                                             aria-label="Close product folio"
-                                            className="group absolute top-0 right-0 z-20 inline-flex items-start justify-end w-12 h-12 pt-2 pr-2 focus-visible:outline-none"
+                                            className="absolute top-[max(0.5rem,env(safe-area-inset-top))] right-2 z-20 inline-flex items-center justify-center w-11 h-11 rounded-[3px] text-chalk-muted hover:text-chalk active:bg-penumbra transition-colors"
                                         >
-                                            <span className="p-[1px] bg-[var(--rm-rule-strong)] group-hover:bg-chalk/45 group-active:bg-chalk/60 rm-chamfer-sm transition-colors">
-                                                <span className="w-8 h-8 bg-basalt/90 group-active:bg-basalt rm-chamfer-sm-inner inline-flex items-center justify-center text-chalk-muted group-hover:text-chalk transition-colors">
-                                                    <Icons.X className="w-3.5 h-3.5 -translate-x-[1px] translate-y-[1px]" />
-                                                </span>
-                                            </span>
+                                            <Icons.X className="w-4 h-4" />
                                         </button>
                                     </div>
-                                ) : (
+
+                                    {/* Full-Screen Scrollable Editorial Body */}
+                                    <div
+                                        ref={scrollContainerRef}
+                                        onScroll={handleBodyScroll}
+                                        className="flex-1 min-h-0 overflow-y-auto custom-scrollbar"
+                                    >
+                                        <AnimatePresence mode="wait">
+                                            <motion.div
+                                                ref={scrollContentRef}
+                                                key={`${data.id}-full`}
+                                                initial={{ opacity: 0, y: 5 }}
+                                                animate={{ opacity: 1, y: 0 }}
+                                                exit={{ opacity: 0, y: -4 }}
+                                                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                                                className={`px-5 pt-2 ${
+                                                    hasAnyBelowHeroSection && links?.liveUrl
+                                                        ? "pb-[calc(6rem+env(safe-area-inset-bottom))]"
+                                                        : "pb-[max(2rem,env(safe-area-inset-bottom))]"
+                                                }`}
+                                            >
+                                                {renderFullDetailsBody()}
+                                            </motion.div>
+                                        </AnimatePresence>
+                                    </div>
+
+                                    {/* Full-Screen Scroll-Revealed Sticky CTA (unified umbra surface; hairline only when scrollable) */}
+                                    <AnimatePresence>
+                                        {showStickyCta && links?.liveUrl && (
+                                            <motion.div
+                                                key="hud-mobile-sticky-cta"
+                                                initial={{ opacity: 0, y: 16 }}
+                                                animate={{ opacity: 1, y: 0 }}
+                                                exit={{ opacity: 0, y: 16 }}
+                                                transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                                                className={`absolute inset-x-0 bottom-0 z-20 px-5 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-umbra/95 backdrop-blur-md border-t ${
+                                                    hasBodyScrollOverflow
+                                                        ? "border-[var(--rm-rule)]"
+                                                        : "border-transparent"
+                                                }`}
+                                            >
+                                                <ActionLink
+                                                    href={links.liveUrl}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    variant="product"
+                                                    productColor={data.visualAsset.color}
+                                                    size="md"
+                                                    external
+                                                    trailingArrow
+                                                    className="w-full"
+                                                >
+                                                    <span className="truncate">
+                                                        {links.liveLabel || "Launch application"}
+                                                    </span>
+                                                </ActionLink>
+                                            </motion.div>
+                                        )}
+                                    </AnimatePresence>
+                                </>
+                            ) : (
+                                <FolioPlate
+                                    chamfer="md"
+                                    surface="elevated"
+                                    borderStrength="strong"
+                                    className="shadow-[0_24px_64px_-12px_rgba(0,0,0,0.92),0_0_0_1px_rgba(0,0,0,0.65)]"
+                                    innerClassName="relative flex flex-col overflow-hidden max-h-[48dvh]"
+                                >
+                                    {/* Signature 45° product-hue chamfer bevel tick to anchor the floating sheet */}
+                                    <span
+                                        aria-hidden="true"
+                                        className="pointer-events-none absolute top-0 right-0 z-10 w-[16px] h-[16px] opacity-85"
+                                        style={{
+                                            background: `linear-gradient(225deg, ${data.visualAsset.color} 0%, ${data.visualAsset.color} 52%, transparent 52%)`,
+                                        }}
+                                    />
+
+                                    {/* Drag-enabled Compact Header: seamless with sheet; hairline appears only when scrolled */}
                                     <div
                                         onPointerDown={(e) => dragControls.start(e)}
                                         className={`touch-none select-none shrink-0 relative pl-4 pr-14 pt-2.5 pb-2.5 border-b transition-colors duration-200 ${
@@ -764,51 +805,39 @@ export default function HUD() {
                                             </span>
                                         </button>
                                     </div>
-                                )}
 
-                                {/* Scrollable Sheet Body */}
-                                <div
-                                    ref={scrollContainerRef}
-                                    onScroll={handleBodyScroll}
-                                    className="flex-1 min-h-0 overflow-y-auto custom-scrollbar"
-                                >
-                                    <AnimatePresence mode="wait">
-                                        <motion.div
-                                            ref={scrollContentRef}
-                                            key={`${data.id}-${isMobileFull ? "full" : "std"}`}
-                                            initial={{ opacity: 0, y: 5 }}
-                                            animate={{ opacity: 1, y: 0 }}
-                                            exit={{ opacity: 0, y: -4 }}
-                                            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                                            className={`px-4 ${
-                                                isMobileFull
-                                                    ? `pt-1 ${hasAnyBelowHeroSection && links?.liveUrl ? "pb-24" : "pb-8"}`
-                                                    : "pt-1.5 pb-3.5 space-y-3"
-                                            }`}
-                                        >
-                                            {isMobileFull ? (
-                                                renderFullDetailsBody()
-                                            ) : (
-                                                <>
-                                                    <p className="text-[13px] leading-[1.62] text-chalk-muted line-clamp-3">
-                                                        {data.metadata.description}
-                                                    </p>
+                                    {/* Scrollable Compact Sheet Body */}
+                                    <div
+                                        ref={scrollContainerRef}
+                                        onScroll={handleBodyScroll}
+                                        className="flex-1 min-h-0 overflow-y-auto custom-scrollbar"
+                                    >
+                                        <AnimatePresence mode="wait">
+                                            <motion.div
+                                                ref={scrollContentRef}
+                                                key={`${data.id}-std`}
+                                                initial={{ opacity: 0, y: 5 }}
+                                                animate={{ opacity: 1, y: 0 }}
+                                                exit={{ opacity: 0, y: -4 }}
+                                                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                                                className="px-4 pt-1.5 pb-3.5 space-y-3"
+                                            >
+                                                <p className="text-[13px] leading-[1.62] text-chalk-muted line-clamp-3">
+                                                    {data.metadata.description}
+                                                </p>
 
-                                                    {techStack.length > 0 && (
-                                                        <div className="flex flex-wrap gap-x-3.5 gap-y-1.5">
-                                                            {techStack.slice(0, 4).map((tech) => (
-                                                                <SpecTag key={tech} name={tech} />
-                                                            ))}
-                                                        </div>
-                                                    )}
-                                                </>
-                                            )}
-                                        </motion.div>
-                                    </AnimatePresence>
-                                </div>
+                                                {techStack.length > 0 && (
+                                                    <div className="flex flex-wrap gap-x-3.5 gap-y-1.5">
+                                                        {techStack.slice(0, 4).map((tech) => (
+                                                            <SpecTag key={tech} name={tech} />
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </motion.div>
+                                        </AnimatePresence>
+                                    </div>
 
-                                {/* Standard Sheet Footer: unified sheet surface; hairline ONLY if body scrolls */}
-                                {!isMobileFull && (
+                                    {/* Standard Sheet Footer: unified sheet surface; hairline ONLY if body scrolls */}
                                     <div
                                         className={`shrink-0 px-4 py-3 flex items-center gap-2.5 border-t transition-colors duration-200 ${
                                             hasBodyScrollOverflow
@@ -844,42 +873,8 @@ export default function HUD() {
                                             Details
                                         </ActionButton>
                                     </div>
-                                )}
-
-                                {/* Full-Screen Scroll-Revealed Sticky CTA (same elevated surface; hairline only when scrollable) */}
-                                <AnimatePresence>
-                                    {isMobileFull && showStickyCta && links?.liveUrl && (
-                                        <motion.div
-                                            key="hud-mobile-sticky-cta"
-                                            initial={{ opacity: 0, y: 16 }}
-                                            animate={{ opacity: 1, y: 0 }}
-                                            exit={{ opacity: 0, y: 16 }}
-                                            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                                            className={`absolute inset-x-0 bottom-0 z-20 px-4 py-3 bg-[#1C1919]/[0.94] backdrop-blur-md border-t ${
-                                                hasBodyScrollOverflow
-                                                    ? "border-[var(--rm-rule)]"
-                                                    : "border-transparent"
-                                            }`}
-                                        >
-                                            <ActionLink
-                                                href={links.liveUrl}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                variant="product"
-                                                productColor={data.visualAsset.color}
-                                                size="md"
-                                                external
-                                                trailingArrow
-                                                className="w-full"
-                                            >
-                                                <span className="truncate">
-                                                    {links.liveLabel || "Launch application"}
-                                                </span>
-                                            </ActionLink>
-                                        </motion.div>
-                                    )}
-                                </AnimatePresence>
-                            </FolioPlate>
+                                </FolioPlate>
+                            )}
                         </motion.aside>
                     </>
                 ) : (
