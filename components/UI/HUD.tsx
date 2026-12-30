@@ -317,35 +317,45 @@ export default function HUD() {
                                 {/* Drag-enabled Header — `×` is strictly the top-rightmost corner element */}
                                 <div
                                     onPointerDown={(e) => dragControls.start(e)}
-                                    className="touch-none select-none px-4 pt-2.5 pb-3.5 border-b border-[var(--rm-rule)]"
+                                    className="touch-none select-none px-4 pt-2 pb-3 border-b border-[var(--rm-rule)]"
                                 >
-                                    <div className="flex justify-center mb-2">
+                                    <div className="flex justify-center mb-1.5">
                                         <span
                                             className="w-9 h-[3px] rounded-full bg-[var(--rm-rule-strong)]"
                                             aria-hidden="true"
                                         />
                                     </div>
 
-                                    <div className="flex items-start justify-between gap-2.5">
-                                        <div className="flex items-start gap-3 min-w-0 flex-1 pt-0.5">
-                                            <Image
-                                                src={data.visualAsset.logo}
-                                                alt=""
-                                                width={28}
-                                                height={28}
-                                                className="w-7 h-7 object-contain shrink-0 mt-0.5"
-                                            />
-                                            <div className="min-w-0 flex-1">
-                                                <div className="flex items-center gap-2 flex-wrap">
-                                                    <h2 className="font-display text-lg font-semibold tracking-[-0.02em] text-chalk leading-tight">
-                                                        {data.name}
-                                                    </h2>
-                                                    <LunarStatus status={data.status} />
-                                                </div>
-                                                <p className="text-xs text-chalk-muted mt-1 leading-snug line-clamp-2">
-                                                    {data.tagline}
-                                                </p>
-                                            </div>
+                                    {/* Compact control rail: Prev/Next orbit stepper + index on left, isolated `×` on top-right */}
+                                    <div className="flex items-center justify-between gap-2 mb-2.5">
+                                        <div className="flex items-center gap-1.5">
+                                            {asteroids.length > 1 && (
+                                                <>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleStep(-1)}
+                                                        onPointerDown={(e) => e.stopPropagation()}
+                                                        aria-label="Previous orbiting product"
+                                                        className="inline-flex items-center justify-center w-8 h-8 rounded-[3px] bg-penumbra border border-[var(--rm-rule)] text-chalk-muted hover:text-chalk active:bg-basalt transition-colors touch-manipulation"
+                                                    >
+                                                        <Icons.ArrowLeft className="w-3.5 h-3.5" />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleStep(1)}
+                                                        onPointerDown={(e) => e.stopPropagation()}
+                                                        aria-label="Next orbiting product"
+                                                        className="inline-flex items-center justify-center w-8 h-8 rounded-[3px] bg-penumbra border border-[var(--rm-rule)] text-chalk-muted hover:text-chalk active:bg-basalt transition-colors touch-manipulation"
+                                                    >
+                                                        <Icons.ArrowRight className="w-3.5 h-3.5" />
+                                                    </button>
+                                                </>
+                                            )}
+                                            {indexLabel && (
+                                                <span className="ml-1 font-mono text-[11px] tabular-data text-chalk-quiet">
+                                                    {indexLabel}
+                                                </span>
+                                            )}
                                         </div>
 
                                         <button
@@ -353,10 +363,31 @@ export default function HUD() {
                                             onClick={() => setActiveAsteroid(null)}
                                             onPointerDown={(e) => e.stopPropagation()}
                                             aria-label="Close product folio"
-                                            className="inline-flex items-center justify-center w-11 h-11 -mr-1.5 -mt-1.5 rounded-[3px] text-chalk-muted hover:text-chalk active:bg-penumbra transition-colors shrink-0"
+                                            className="inline-flex items-center justify-center w-9 h-9 -mr-1 rounded-[3px] text-chalk-muted hover:text-chalk active:bg-penumbra transition-colors shrink-0 touch-manipulation"
                                         >
                                             <Icons.X className="w-4 h-4" />
                                         </button>
+                                    </div>
+
+                                    <div className="flex items-start gap-3 min-w-0">
+                                        <Image
+                                            src={data.visualAsset.logo}
+                                            alt=""
+                                            width={28}
+                                            height={28}
+                                            className="w-7 h-7 object-contain shrink-0 mt-0.5"
+                                        />
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex items-center gap-2 flex-wrap">
+                                                <h2 className="font-display text-lg font-semibold tracking-[-0.02em] text-chalk leading-tight">
+                                                    {data.name}
+                                                </h2>
+                                                <LunarStatus status={data.status} />
+                                            </div>
+                                            <p className="text-xs text-chalk-muted mt-1 leading-snug line-clamp-2">
+                                                {data.tagline}
+                                            </p>
+                                        </div>
                                     </div>
                                 </div>
 

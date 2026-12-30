@@ -7,13 +7,21 @@ import { useIsMobile } from "@/hooks/useIsMobile";
 import { useAppStore } from "@/store/useAppStore";
 import SceneContent from "./SceneContent";
 import { SCENE_BLACK } from "./Environment";
+import { getOverviewCameraPreset } from "./lib/cameraFraming";
 
 export default function Scene() {
     const isMobile = useIsMobile();
 
-    // Mobile-optimized elevated orbital overview so all 5 orbits read cleanly on portrait screens
-    const cameraPosition: [number, number, number] = isMobile ? [0, 14, 34] : [0, 5, 20];
-    const cameraFov = isMobile ? 58 : 50;
+    // Hero-First closer portrait overview on mobile (matching CameraController with zero mount jump);
+    // desktop stays strictly at [0, 5, 20] and 50° FOV.
+    const initialAspect =
+        typeof window !== "undefined" && window.innerHeight > 0
+            ? window.innerWidth / window.innerHeight
+            : 0.5;
+    const { position: cameraPosition, fov: cameraFov } = getOverviewCameraPreset(
+        isMobile,
+        initialAspect,
+    );
 
     return (
         <div className="canvas-container bg-deep-void">

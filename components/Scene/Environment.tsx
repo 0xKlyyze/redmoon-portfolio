@@ -17,7 +17,7 @@ export default function SpaceEnvironment() {
 
     return (
         <>
-            <fog attach="fog" args={[SCENE_BLACK, isMobile ? 34 : 24, isMobile ? 115 : 90]} />
+            <fog attach="fog" args={[SCENE_BLACK, isMobile ? 24 : 24, isMobile ? 96 : 90]} />
 
             {/* Dim generated reflections, just enough for the metallic flecks to catch */}
             <Environment resolution={64} frames={1} environmentIntensity={0.35}>

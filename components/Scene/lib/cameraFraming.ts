@@ -14,6 +14,17 @@ export interface CameraFramingConfig {
 
 export const CENTER_VIEWPORT_ANCHOR: ViewportAnchor = { u: 0.5, v: 0.5 };
 
+/**
+ * Raises Redmoon cleanly into the open sky above the bottom Ephemeris Plate
+ * during mobile portrait overview without tilting or distorting the flat orbits.
+ */
+export const MOBILE_PORTRAIT_OVERVIEW_ANCHOR: ViewportAnchor = { u: 0.5, v: 0.44 };
+
+export interface OverviewCameraPreset {
+    position: [number, number, number];
+    fov: number;
+}
+
 export const DEFAULT_CAMERA_FRAMING: CameraFramingConfig = {
     /** Leaves the right-hand HUD panel unobstructed while keeping the asteroid prominently framed. */
     desktop: { u: 0.34, v: 0.5 },
@@ -24,6 +35,42 @@ export const DEFAULT_CAMERA_FRAMING: CameraFramingConfig = {
 const TWO_PI = Math.PI * 2;
 const VIEW_OFFSET_EPSILON = 1e-4;
 const ANTIPODAL_LOCK_THRESHOLD = Math.PI * 0.85;
+
+/**
+ * Computes the overview camera position and vertical FOV for the current viewport.
+ * - Desktop (`!isMobile`): unchanged `[0, 5, 20]` at `50°` FOV.
+ * - Mobile portrait (`isMobile && aspect < 1`): Hero-First close framing
+ *   (`D ≈ 24.0–24.8`, pitch `~29.8°–30.4°`, FOV `56°–59.5°`) around `[0, 12.2, 21.0]`.
+ * - Mobile landscape (`isMobile && aspect >= 1`): `[0, 5, 20]` at `50°` FOV.
+ */
+export function getOverviewCameraPreset(
+    isMobile: boolean,
+    aspect: number,
+): OverviewCameraPreset {
+    if (!isMobile || aspect >= 1) {
+        return { position: [0, 5, 20], fov: 50 };
+    }
+
+    const narrowness = THREE.MathUtils.clamp((0.65 - aspect) / (0.65 - 0.44), 0, 1);
+    const distance = THREE.MathUtils.lerp(24.0, 24.8, narrowness);
+    const pitchRad = THREE.MathUtils.degToRad(THREE.MathUtils.lerp(29.8, 30.4, narrowness));
+    const y = distance * Math.sin(pitchRad);
+    const z = distance * Math.cos(pitchRad);
+    const fov = THREE.MathUtils.lerp(56, 59.5, narrowness);
+
+    return {
+        position: [0, y, z],
+        fov,
+    };
+}
+
+/** Resolves the overview viewport anchor (upward sky anchor on mobile portrait; centered on desktop). */
+export function getOverviewViewportAnchor(
+    isMobile: boolean,
+    aspect: number,
+): ViewportAnchor {
+    return isMobile && aspect < 1 ? MOBILE_PORTRAIT_OVERVIEW_ANCHOR : CENTER_VIEWPORT_ANCHOR;
+}
 
 /** Resolves the target focused viewport anchor for the current device class. */
 export function getFocusViewportAnchor(

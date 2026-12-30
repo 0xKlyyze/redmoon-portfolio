@@ -33,7 +33,7 @@ export default function Controls() {
             rotateSpeed={isMobile ? 0.65 : 0.85}
             zoomSpeed={isMobile ? 0.8 : 1}
             minDistance={activeAsteroid || isTransitioning ? (isMobile ? 4 : 3) : (isMobile ? 7 : 5)}
-            maxDistance={isMobile ? 58 : 50}
+            maxDistance={isMobile ? 64 : 50}
             maxPolarAngle={Math.PI * 0.9}
             minPolarAngle={Math.PI * 0.1}
             makeDefault
