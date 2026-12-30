@@ -1,11 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { AsteroidData } from "@/types";
 import { useAppStore } from "@/store/useAppStore";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { resolveAsteroidSignature } from "./signatures";
 import Asteroid from "./Asteroid";
 import OrbitTrail from "./OrbitTrail";
 
@@ -21,6 +22,8 @@ export default function OrbitGroup({ data, index, totalCount }: OrbitGroupProps)
     const isMobile = useIsMobile();
     const [hovered, setHovered] = useState(false);
     const isSelected = activeAsteroid === data.id;
+
+    const signature = useMemo(() => resolveAsteroidSignature(data), [data]);
 
     // Distribute initially
     const initialAngle = (index / totalCount) * Math.PI * 2;
@@ -43,7 +46,7 @@ export default function OrbitGroup({ data, index, totalCount }: OrbitGroupProps)
                 <group rotation={[trailTilt, 0, 0]}>
                     <OrbitTrail
                         radius={data.orbitDistance}
-                        color={data.visualAsset.color}
+                        color={signature.glowHex}
                         intensity={isSelected ? 1.1 : hovered ? 1.6 : 0.9}
                         gap={data.visualAsset.size * 1.15}
                         dust={isMobile ? 40 : 90}

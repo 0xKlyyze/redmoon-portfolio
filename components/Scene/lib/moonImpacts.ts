@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { SkirtVertexLink } from "./rockGeometry";
 
 export interface AsteroidImpactEvent {
     asteroidId: string;
@@ -19,6 +20,8 @@ export interface CarveImpactCraterOptions {
     depth?: number;
     /** Deterministic seed for jagged fracture variation */
     seed?: number;
+    /** Soften crater depth over the +Z carved emblem cleavage facet so the logo stays readable */
+    protectEmblemFacet?: boolean;
 }
 
 const MAX_QUEUED_IMPACTS_PER_ASTEROID = 16;
@@ -73,9 +76,9 @@ export function consumeAsteroidImpacts(asteroidId: string): AsteroidImpactEvent[
 
 /**
  * Carves a jagged, rocky impact crater/chip into a cloned unit-radius rock BufferGeometry
- * (from `getRockGeometry`, with `position` and `aCavity` attributes).
+ * (from `getRockGeometry` or `getMorphingAsteroidGeometry`).
  *
- * Callers must pass a cloned geometry (never the shared cached instance from `getRockGeometry`).
+ * Callers must pass a cloned geometry (never a shared cached instance).
  */
 export function carveImpactCrater(
     geometry: THREE.BufferGeometry,
@@ -91,6 +94,7 @@ export function carveImpactCrater(
 
     const baseRadius = options?.radius ?? 0.48;
     const baseDepth = options?.depth ?? 0.24;
+    const protectEmblem = options?.protectEmblemFacet ?? false;
     const prevHits = typeof geometry.userData.impactCount === "number" ? geometry.userData.impactCount : 0;
     const seed = options?.seed ?? prevHits * 1.6180339 + 0.73;
 
@@ -125,6 +129,7 @@ export function carveImpactCrater(
     const bz = scratchBitangent.z;
 
     const cavity = geometry.getAttribute("aCavity") as THREE.BufferAttribute | undefined;
+    const crackEdge = geometry.getAttribute("aCrackEdge") as THREE.BufferAttribute | undefined;
 
     // Conservative angular cull bound accounting for jaggedness (+32%) and rim (+42%).
     const maxAngle = Math.min(effectiveRadius * 1.9, Math.PI);
@@ -133,6 +138,9 @@ export function carveImpactCrater(
     let modified = false;
 
     for (let i = 0; i < position.count; i++) {
+        // Inner geode fracture skirt vertices follow their outer parent vertices below.
+        if (crackEdge && crackEdge.getX(i) >= 0.98) continue;
+
         const vx = position.getX(i);
         const vy = position.getY(i);
         const vz = position.getZ(i);
@@ -166,6 +174,14 @@ export function carveImpactCrater(
         const x = angle / localRadius;
         if (x >= 1.45) continue;
 
+        // Soften impact depth over the +Z carved emblem cleavage disc so the logo remains readable.
+        let emblemFactor = 1;
+        if (protectEmblem && uz > 0.45) {
+            const zMask = THREE.MathUtils.smoothstep(uz, 0.45, 0.72);
+            const xyMask = 1 - THREE.MathUtils.smoothstep(Math.hypot(vx, vy), 0.42, 0.68);
+            emblemFactor = 1 - zMask * xyMask * 0.86;
+        }
+
         let radialOffset = 0;
 
         if (x < 1.0) {
@@ -174,12 +190,12 @@ export function carveImpactCrater(
             const bowlProfile = Math.pow(t, 1.35) * (0.76 + 0.24 * (1 - x * x));
             const floorFacet =
                 1 + Math.sin(ux * 19.7 + uy * 23.1 + uz * 17.3 + seed * 5.3) * 0.14 * t;
-            radialOffset -= effectiveDepth * bowlProfile * floorFacet;
+            radialOffset -= effectiveDepth * emblemFactor * bowlProfile * floorFacet;
 
             if (cavity) {
                 const prevCavity = cavity.getX(i);
                 const cavityDrop =
-                    (0.36 + 0.18 * t) * Math.pow(t, 0.72) * Math.min(1, attenuation * 1.15);
+                    (0.36 + 0.18 * t) * Math.pow(t, 0.72) * Math.min(1, attenuation * 1.15) * emblemFactor;
                 cavity.setX(i, Math.max(0.04, prevCavity - cavityDrop));
             }
         }
@@ -188,11 +204,11 @@ export function carveImpactCrater(
         if (x > 0.78 && x < 1.45) {
             const rimBell = Math.exp(-(((x - 1.05) / 0.19) ** 2));
             const rimCrag = 0.72 + 0.28 * Math.cos(phi * 7.0 + seed * 2.9);
-            radialOffset += effectiveDepth * 0.18 * rimBell * rimCrag;
+            radialOffset += effectiveDepth * emblemFactor * 0.18 * rimBell * rimCrag;
 
             if (cavity && x >= 0.96) {
                 const prevCavity = cavity.getX(i);
-                cavity.setX(i, Math.min(1, prevCavity + 0.07 * rimBell));
+                cavity.setX(i, Math.min(1, prevCavity + 0.07 * rimBell * emblemFactor));
             }
         }
 
@@ -204,11 +220,52 @@ export function carveImpactCrater(
     }
 
     if (modified) {
+        // Keep tucked inner fracture walls welded to any carved rim vertices.
+        const skirtLinks = geometry.userData.skirtLinks as SkirtVertexLink[] | undefined;
+        if (skirtLinks) {
+            for (let i = 0; i < skirtLinks.length; i++) {
+                const { skirtVert, parentVert, radialScale } = skirtLinks[i];
+                position.setXYZ(
+                    skirtVert,
+                    position.getX(parentVert) * radialScale,
+                    position.getY(parentVert) * radialScale,
+                    position.getZ(parentVert) * radialScale,
+                );
+            }
+        }
+
         position.needsUpdate = true;
         if (cavity) {
             cavity.needsUpdate = true;
         }
         geometry.computeVertexNormals();
+
+        // Re-average normals across split plate seams so closed seams stay invisible after impacts.
+        const seamGroups = geometry.userData.seamGroups as number[][] | undefined;
+        const normal = geometry.getAttribute("normal") as THREE.BufferAttribute | undefined;
+        if (seamGroups && normal) {
+            for (let g = 0; g < seamGroups.length; g++) {
+                const group = seamGroups[g];
+                let nx = 0;
+                let ny = 0;
+                let nz = 0;
+                for (let k = 0; k < group.length; k++) {
+                    const idx = group[k];
+                    nx += normal.getX(idx);
+                    ny += normal.getY(idx);
+                    nz += normal.getZ(idx);
+                }
+                const len = Math.hypot(nx, ny, nz) || 1;
+                nx /= len;
+                ny /= len;
+                nz /= len;
+                for (let k = 0; k < group.length; k++) {
+                    normal.setXYZ(group[k], nx, ny, nz);
+                }
+            }
+            normal.needsUpdate = true;
+        }
+
         geometry.computeBoundingSphere();
     }
 }

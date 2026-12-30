@@ -220,15 +220,24 @@ export default function ProjectForm({ project, onClose }: ProjectFormProps) {
                             </h3>
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div>
-                                    <label className="block text-xs text-orbital-grey mb-2">Geometry</label>
+                                    <label className="block text-xs text-orbital-grey mb-2">Mineral Geology</label>
                                     <select
-                                        value={formData.visualAsset?.geometry || 'icosahedron'}
-                                        onChange={(e) => updateNestedField('visualAsset', 'geometry', e.target.value)}
+                                        value={formData.visualAsset?.archetype || ''}
+                                        onChange={(e) =>
+                                            updateNestedField(
+                                                'visualAsset',
+                                                'archetype',
+                                                e.target.value || undefined
+                                            )
+                                        }
                                         className="w-full px-4 py-3 bg-white/5 border border-white/20 rounded text-white focus:border-tech-blue focus:outline-none"
                                     >
-                                        <option value="icosahedron">Icosahedron</option>
-                                        <option value="dodecahedron">Dodecahedron</option>
-                                        <option value="octahedron">Octahedron</option>
+                                        <option value="">Auto (Signature / Standard)</option>
+                                        <option value="standard">Standard Asteroid</option>
+                                        <option value="kintsugi">Kintsugi Inkstone</option>
+                                        <option value="sandstone">Stratified Sandstone</option>
+                                        <option value="crystal">Faceted Crystal</option>
+                                        <option value="metallic">Iron-Nickel Metallic</option>
                                     </select>
                                 </div>
                                 <div>

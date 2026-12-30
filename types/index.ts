@@ -1,3 +1,5 @@
+export type RockArchetype = 'standard' | 'kintsugi' | 'sandstone' | 'crystal' | 'metallic';
+
 // Core Data Schema based on Project Overview
 export interface AsteroidData {
     id: string;
@@ -8,6 +10,8 @@ export interface AsteroidData {
     // Visual properties for the 3D scene
     visualAsset: {
         geometry: 'icosahedron' | 'dodecahedron' | 'octahedron';
+        archetype?: RockArchetype; // Optional mineral geology override for 3D rock sculpting
+        signature?: string;        // Optional flagship signature override (e.g. 'yomimaru', 'tangence')
         color: string;
         size: number;
         logo: string; // Path to SVG logo or Firebase Storage URL

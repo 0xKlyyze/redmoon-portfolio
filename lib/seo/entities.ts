@@ -309,7 +309,8 @@ export const PRODUCTS: readonly ProductEntry[] = [
     hasPage: true,
     description: YOMIMARU.description,
     supportEmail: "support@yomimaru.app",
-    color: "#FF2A2A",
+    // Warm dark-mode "yomi" chestnut-amber ink matching Yomimaru's mascot and wordmark.
+    color: "#D99A66",
   },
   {
     slug: "yomitabi",
@@ -321,8 +322,8 @@ export const PRODUCTS: readonly ProductEntry[] = [
     description: YOMITABI.description,
     supportEmail: YOMITABI.email,
     cta: `Read ${YOMITABI.name}`,
-    // The brand's dark-mode "yomi" ink: reads on the scene's black, apart from Yomimaru's red.
-    color: "#D99A66",
+    // The brand's "tabi" terracotta-vermilion red paired with its brown strata stone.
+    color: "#DF5D44",
   },
   {
     slug: "tangence",
@@ -345,7 +346,8 @@ export const PRODUCTS: readonly ProductEntry[] = [
     description:
       "Orbit is a privacy-first DeFi portfolio dashboard. Positions are tracked manually, never through wallet connections, and an embedded AI agent monitors leverage, liquidation risk and yield across protocols.",
     supportEmail: "support@redmoon.red",
-    color: "#2A9DFF",
+    // Orbit's ringed-planet gold.
+    color: "#F5C81B",
   },
   {
     slug: "nutriko",

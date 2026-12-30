@@ -3,6 +3,13 @@ import type { ProductEntry } from "./entities";
 
 const GEOMETRIES: AsteroidData["visualAsset"]["geometry"][] = ["icosahedron", "dodecahedron", "octahedron"];
 
+const PRODUCT_LOGOS: Record<string, string> = {
+  yomimaru: "/logos/yomimaru-icon.png",
+  yomitabi: "/logos/yomitabi-icon.webp",
+  tangence: "/logos/tangence-mark.svg",
+  orbit: "/logos/orbit-icon.png",
+};
+
 /**
  * Shapes a registry product into the AsteroidData the 3D scene, the
  * /api/projects static fallback and the admin panel expect. Only used when
@@ -18,7 +25,7 @@ export function toAsteroidData(product: ProductEntry, index: number): AsteroidDa
       geometry: GEOMETRIES[index % GEOMETRIES.length],
       color: product.color,
       size: product.status === "Live" ? 0.9 : 0.7,
-      logo: "/logos/favicon.svg",
+      logo: PRODUCT_LOGOS[product.slug] ?? "/logos/favicon.svg",
     },
     orbitDistance: 8 + index * 2,
     orbitSpeed: 0.2 - index * 0.03,
