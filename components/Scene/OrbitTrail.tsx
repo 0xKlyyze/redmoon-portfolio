@@ -1,11 +1,18 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { damp } from "maath/easing";
 import { createRng } from "@/utils/random";
 import { SOFT_POINT } from "./lib/glsl";
+
+export interface OrbitTrailHandle {
+    /** Sets the live normalized head position in `[0, 1)` around the orbit. */
+    setHead: (head: number) => void;
+    /** Sets live elliptical axis scale multipliers (defaults to `1, 1` = circular). */
+    setEllipse: (scaleX: number, scaleZ: number) => void;
+}
 
 interface OrbitTrailProps {
     radius: number;
@@ -24,12 +31,20 @@ interface OrbitTrailProps {
     spin?: number;
     /** Dust grains shed along the trail. */
     dust?: number;
+    /** Optional elliptical X radius multiplier (defaults to 1 = circular). */
+    scaleX?: number;
+    /** Optional elliptical Z radius multiplier (maps to local Y before X-tilt; defaults to 1 = circular). */
+    scaleZ?: number;
+    /** Optional initial normalized head position in `[0, 1)`. */
+    initialHead?: number;
 }
 
 const RING_VERTEX = /* glsl */ `
 uniform float uHead;
 uniform float uLength;
 uniform float uRadius;
+uniform float uScaleX;
+uniform float uScaleZ;
 varying float vBehind;
 varying float vDepth;
 
@@ -39,10 +54,18 @@ void main() {
     float behind = fract(uv.x - uHead);
     float trail = pow(max(1.0 - behind / uLength, 0.0), 2.0);
 
-    // Swell the tube toward the node so the trail tapers as well as fades.
+    // Swell the tube toward the node so the trail tapers as well as fades,
+    // while keeping the tube cross-section uniform around elliptical orbits.
     float angle = uv.x * 6.28318530718;
-    vec3 spine = vec3(cos(angle), sin(angle), 0.0) * uRadius;
-    vec3 swollen = spine + (position - spine) * mix(0.55, 1.8, trail);
+    float c = cos(angle);
+    float s = sin(angle);
+    vec3 circleSpine = vec3(c, s, 0.0) * uRadius;
+    vec3 localOffset = position - circleSpine;
+    float radialComp = dot(localOffset.xy, vec2(c, s));
+    float swell = mix(0.55, 1.8, trail);
+    vec2 ellipseNormal = normalize(vec2(uScaleZ * c, uScaleX * s));
+    vec3 ellipseSpine = vec3(c * uRadius * uScaleX, s * uRadius * uScaleZ, 0.0);
+    vec3 swollen = ellipseSpine + vec3(ellipseNormal * (radialComp * swell), localOffset.z * swell);
     vec4 mv = modelViewMatrix * vec4(swollen, 1.0);
     vDepth = -mv.z;
     gl_Position = projectionMatrix * mv;
@@ -75,12 +98,22 @@ void main() {
 const DUST_VERTEX = /* glsl */ `
 uniform float uTime;
 uniform float uPixelRatio;
+uniform float uHead;
+uniform float uRadius;
+uniform float uScaleX;
+uniform float uScaleZ;
 attribute vec4 aSeed;
 varying float vAlpha;
 
 void main() {
     float life = position.x; // 0 at the node, 1 at the tail
-    vec3 p = vec3(cos(aSeed.x), sin(aSeed.x), 0.0) * aSeed.y;
+    float angle = uHead * 6.28318530718 + aSeed.x;
+    float c = cos(angle);
+    float s = sin(angle);
+    float radialJitter = aSeed.y - uRadius;
+    vec2 ellipseNormal = normalize(vec2(uScaleZ * c, uScaleX * s));
+    vec2 xy = vec2(c * uRadius * uScaleX, s * uRadius * uScaleZ) + ellipseNormal * radialJitter;
+    vec3 p = vec3(xy, 0.0);
     float wander = 0.05 + life * 0.35;
     p.xy *= 1.0 + sin(uTime * 0.6 + aSeed.w) * wander * 0.03;
     p.z += aSeed.z * wander + sin(uTime * 0.8 + aSeed.w * 3.0) * wander * 0.25;
@@ -104,20 +137,28 @@ void main() {
 
 /**
  * An orbit line that burns bright at its node and fades behind it. The node
- * sits at +X; the ring lies in the XY plane and the trail runs toward +Y.
+ * sits at `uHead` (default `+X` when `uHead = 0`); the ring lies in the local XY
+ * plane and the trail runs toward increasing angle behind the head.
  */
-export default function OrbitTrail({
-    radius,
-    color,
-    baseColor = "#6B7280",
-    baseOpacity = 0.12,
-    tube = 0.02,
-    length = 0.4,
-    intensity = 0.8,
-    gap = 0,
-    spin = 0,
-    dust = 0,
-}: OrbitTrailProps) {
+const OrbitTrail = forwardRef<OrbitTrailHandle, OrbitTrailProps>(function OrbitTrail(
+    {
+        radius,
+        color,
+        baseColor = "#6B7280",
+        baseOpacity = 0.12,
+        tube = 0.02,
+        length = 0.4,
+        intensity = 0.8,
+        gap = 0,
+        spin = 0,
+        dust = 0,
+        scaleX = 1,
+        scaleZ = 1,
+        initialHead = 0,
+    },
+    ref,
+) {
+    const hasImperativeEllipseRef = useRef(false);
     const geometry = useMemo(() => new THREE.TorusGeometry(radius, tube, 6, 256), [radius, tube]);
 
     const dustGeometry = useMemo(() => {
@@ -150,16 +191,33 @@ export default function OrbitTrail({
             uBaseColor: { value: new THREE.Color(baseColor) },
             uBaseOpacity: { value: baseOpacity },
             uIntensity: { value: 0 },
-            uHead: { value: 0 },
+            uHead: { value: ((initialHead % 1) + 1) % 1 },
             uLength: { value: length },
             uRadius: { value: radius },
+            uScaleX: { value: scaleX },
+            uScaleZ: { value: scaleZ },
             uGap: { value: targetGap },
             uTime: { value: 0 },
             uPixelRatio: { value: 1 },
         }),
-        // Keep shader uniforms stable across color/opacity/gap shifts so trails transition smoothly without recompiling
+        // Keep shader uniforms stable across color/opacity/gap/ellipse shifts so trails transition smoothly without recompiling
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [length, radius],
+    );
+
+    useImperativeHandle(
+        ref,
+        () => ({
+            setHead: (head: number) => {
+                uniforms.uHead.value = ((head % 1) + 1) % 1;
+            },
+            setEllipse: (sx: number, sz: number) => {
+                hasImperativeEllipseRef.current = true;
+                uniforms.uScaleX.value = sx;
+                uniforms.uScaleZ.value = sz;
+            },
+        }),
+        [uniforms],
     );
 
     useEffect(() => () => geometry.dispose(), [geometry]);
@@ -173,14 +231,20 @@ export default function OrbitTrail({
         damp(uniforms.uBaseOpacity, "value", baseOpacity, 0.25, dt);
         damp(uniforms.uGap, "value", targetGap, 0.25, dt);
         damp(uniforms.uIntensity, "value", intensity, 0.2, dt);
-        uniforms.uHead.value = (uniforms.uHead.value - spin * dt + 1) % 1;
+        if (spin !== 0) {
+            uniforms.uHead.value = (((uniforms.uHead.value - spin * dt) % 1) + 1) % 1;
+        }
+        if (!hasImperativeEllipseRef.current) {
+            damp(uniforms.uScaleX, "value", scaleX, 0.25, dt);
+            damp(uniforms.uScaleZ, "value", scaleZ, 0.25, dt);
+        }
         uniforms.uTime.value = state.clock.elapsedTime;
         uniforms.uPixelRatio.value = state.viewport.dpr;
     });
 
     return (
         <group>
-            <mesh geometry={geometry} raycast={() => null}>
+            <mesh geometry={geometry} raycast={() => null} frustumCulled={false}>
                 <shaderMaterial
                     key={`ring-${radius}-${length}`}
                     uniforms={uniforms}
@@ -206,4 +270,6 @@ export default function OrbitTrail({
             )}
         </group>
     );
-}
+});
+
+export default OrbitTrail;

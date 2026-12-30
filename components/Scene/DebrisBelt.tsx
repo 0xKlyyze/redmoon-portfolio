@@ -1,11 +1,17 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { damp } from "maath/easing";
 import { useAppStore } from "@/store/useAppStore";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { createRng } from "@/utils/random";
+import {
+    PORTRAIT_ELLIPSE_SCALE_X,
+    PORTRAIT_ELLIPSE_SCALE_Z,
+    isPortraitMobileViewport,
+} from "./lib/portraitOrbit";
 import { getRockGeometry } from "./lib/rockGeometry";
 import { createRockMaterial } from "./lib/rockMaterial";
 
@@ -30,10 +36,14 @@ interface Fragment {
 export default function DebrisBelt() {
     const meshRef = useRef<THREE.InstancedMesh>(null);
     const activeAsteroid = useAppStore((state) => state.activeAsteroid);
+    const size = useThree((state) => state.size);
     const isMobile = useIsMobile();
     const count = isMobile ? MOBILE_COUNT : DESKTOP_COUNT;
     const clock = useRef(0);
     const swallowClock = useRef(0);
+    const isInitialPortrait = isPortraitMobileViewport(isMobile, size.width, size.height);
+    const rxScaleRef = useRef(isInitialPortrait ? PORTRAIT_ELLIPSE_SCALE_X : 1);
+    const rzScaleRef = useRef(isInitialPortrait ? PORTRAIT_ELLIPSE_SCALE_Z : 1);
 
     const geometry = useMemo(() => getRockGeometry("debris", isMobile ? 1 : 3), [isMobile]);
     // On mobile, use lightweight MeshStandardMaterial instead of the 27-tap triplanar rock shader
@@ -82,13 +92,22 @@ export default function DebrisBelt() {
         [],
     );
 
-    useFrame((_, delta) => {
+    useFrame((state, delta) => {
         const mesh = meshRef.current;
         if (!mesh) return;
         const dt = Math.min(delta, 0.05);
         // Match CameraController's 0.25s step cap so debris absorption finishes cleanly before Beat 2 close-up
         const swallowStep = Math.min(Math.max(delta, 0), 0.25);
         const phase = useAppStore.getState().tsukuyomiPhase;
+
+        const isPortrait = isPortraitMobileViewport(isMobile, state.size.width, state.size.height);
+        const forceCircular = phase === "aligning" || phase === "seal";
+        const targetRxScale = isPortrait && !forceCircular ? PORTRAIT_ELLIPSE_SCALE_X : 1;
+        const targetRzScale = isPortrait && !forceCircular ? PORTRAIT_ELLIPSE_SCALE_Z : 1;
+        damp(rxScaleRef, "current", targetRxScale, 0.35, dt);
+        damp(rzScaleRef, "current", targetRzScale, 0.35, dt);
+        const rxScale = rxScaleRef.current;
+        const rzScale = rzScaleRef.current;
 
         const isSwallowing = phase === "awakening" || phase === "aligning" || phase === "seal";
         if (isSwallowing) {
@@ -118,7 +137,7 @@ export default function DebrisBelt() {
             const angle = f.angle - f.speed * time - fall * fall * 4.2;
             const y = (f.height + Math.sin(time * 0.3 + f.phase) * 0.06) * (1 - fall * 0.85);
 
-            position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+            position.set(Math.cos(angle) * r * rxScale, y, Math.sin(angle) * r * rzScale);
             rotation.setFromAxisAngle(f.axis, f.phase + f.spin * (time + fall * 2.5));
             scale.copy(f.scale).multiplyScalar(sMult);
             mesh.setMatrixAt(i, matrix.compose(position, rotation, scale));

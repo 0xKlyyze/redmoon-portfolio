@@ -7,13 +7,34 @@ import { useIsMobile } from "@/hooks/useIsMobile";
 import { useAppStore } from "@/store/useAppStore";
 import SceneContent from "./SceneContent";
 import { SCENE_BLACK } from "./Environment";
+import {
+    DEFAULT_MAX_ORBIT_RADIUS,
+    computePortraitOverviewCamera,
+    isPortraitMobileViewport,
+} from "./lib/portraitOrbit";
 
 export default function Scene() {
     const isMobile = useIsMobile();
+    const asteroids = useAppStore((state) => state.asteroids);
 
-    // Mobile-optimized elevated orbital overview so all 5 orbits read cleanly on portrait screens
-    const cameraPosition: [number, number, number] = isMobile ? [0, 14, 34] : [0, 5, 20];
-    const cameraFov = isMobile ? 58 : 50;
+    // Match CameraController's high-angle portrait observatory camera on mount (desktop stays [0, 5, 20] @ 50 deg)
+    const viewportWidth = typeof window !== "undefined" ? window.innerWidth : 0;
+    const viewportHeight = typeof window !== "undefined" ? window.innerHeight : 0;
+    const isPortraitMobile = isPortraitMobileViewport(isMobile, viewportWidth, viewportHeight);
+    const maxOrbitRadius = asteroids.reduce(
+        (max, asteroid) => Math.max(max, asteroid.orbitDistance),
+        DEFAULT_MAX_ORBIT_RADIUS,
+    );
+    const portraitCamera = isPortraitMobile
+        ? computePortraitOverviewCamera(viewportWidth, viewportHeight, maxOrbitRadius)
+        : null;
+
+    const cameraPosition: [number, number, number] = portraitCamera
+        ? [0, portraitCamera.y, portraitCamera.z]
+        : isMobile
+            ? [0, 14, 34]
+            : [0, 5, 20];
+    const cameraFov = portraitCamera ? portraitCamera.fov : 50;
 
     return (
         <div className="canvas-container bg-deep-void">
