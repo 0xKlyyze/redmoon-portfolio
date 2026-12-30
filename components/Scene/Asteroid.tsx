@@ -13,6 +13,7 @@ import { getArchetypeRockGeometry, getMorphingAsteroidGeometry } from "./lib/roc
 import { createRockMaterial } from "./lib/rockMaterial";
 import { createGeodeCoreMaterial, createGeodeEmblemMaterial } from "./lib/geodeCoreMaterial";
 import { useLogoMaskTexture } from "./lib/logoTexture";
+import { getEmptyKanjiTexture, getKanjiCarvingTexture } from "./lib/kanjiTextures";
 import { carveImpactCrater, consumeAsteroidImpacts } from "./lib/moonImpacts";
 import {
     deriveSignatureColors,
@@ -83,6 +84,10 @@ export default function Asteroid({ data, hovered, onHoverChange }: InteractiveAs
     );
 
     const colors = useMemo(() => deriveSignatureColors(signature), [signature]);
+    const kanjiTexture = useMemo(
+        () => (signature.carvedKanji ? getKanjiCarvingTexture() : getEmptyKanjiTexture()),
+        [signature.carvedKanji],
+    );
 
     const rock = useMemo(
         () =>
@@ -94,8 +99,10 @@ export default function Asteroid({ data, hovered, onHoverChange }: InteractiveAs
                 fleckColor: colors.fleckColor,
                 enableMorph: true,
                 archetype: signature.archetype,
+                kanjiTexture,
+                kanjiStrength: signature.carvedKanji ? 1 : 0,
             }),
-        [colors, signature.archetype],
+        [colors, signature.archetype, signature.carvedKanji, kanjiTexture],
     );
     useEffect(() => () => rock.material.dispose(), [rock]);
 
@@ -349,7 +356,19 @@ export default function Asteroid({ data, hovered, onHoverChange }: InteractiveAs
                     radius={size * 2.05}
                     size={size * 0.06}
                     speed={hovered || isSelected ? 2 : 1}
-                    opacity={isSelected ? 0.9 : hovered ? 0.8 : 0.35}
+                    opacity={
+                        signature.id === "yomimaru"
+                            ? isSelected
+                                ? 0.24
+                                : hovered
+                                  ? 0.34
+                                  : 0.2
+                            : isSelected
+                              ? 0.9
+                              : hovered
+                                ? 0.8
+                                : 0.35
+                    }
                     color={signature.glowHex}
                 />
             </Float>

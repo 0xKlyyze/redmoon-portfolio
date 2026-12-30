@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { getRockDetailTexture } from "@/utils/textureGenerator";
 import type { RockArchetype } from "@/types";
 import { getEmptyLogoMaskTexture } from "./logoTexture";
+import { getEmptyKanjiTexture } from "./kanjiTextures";
 
 export interface RockUniforms {
     uDetail: { value: THREE.Texture };
@@ -16,6 +17,10 @@ export interface RockUniforms {
     uEdgeLight: { value: THREE.Color };
     /** Morphing geode + carved logo uniforms (only sampled when enableMorph is true). */
     uLogo: { value: THREE.Texture };
+    /** Optional spherical carved-kanji relief atlas (R=stroke, G=bevel, B/A=tangent slopes). */
+    uKanji: { value: THREE.Texture };
+    /** 0 = disabled, 1 = full stone-carved kanji relief (Yomimaru flagship). */
+    uKanjiStrength: { value: number };
     uSecondaryColor: { value: THREE.Color };
     uInlayDetailColor: { value: THREE.Color };
     /** 0 = At Rest (Style 1 carved), ~0.34 = Hover (ignite), 1 = Focused (Style 3 geode). */
@@ -38,6 +43,8 @@ interface RockMaterialOptions {
     enableMorph?: boolean;
     archetype?: RockArchetype;
     logoTexture?: THREE.Texture;
+    kanjiTexture?: THREE.Texture;
+    kanjiStrength?: number;
 }
 
 const ARCHETYPE_INDEX: Record<RockArchetype, number> = {
@@ -64,6 +71,8 @@ attribute vec3 aPlateDir;
 attribute float aCrackEdge;
 uniform float uPlateSpread;
 varying float vCrackEdge;
+varying vec3 vKanjiT;
+varying vec3 vKanjiB;
 `;
 
 const MORPH_VERTEX_BEGIN = /* glsl */ `
@@ -86,6 +95,13 @@ vRockWorld = (modelMatrix * rockWorld).xyz;
 const MORPH_VERTEX_MAIN = /* glsl */ `
 ${VERTEX_MAIN}
 vCrackEdge = aCrackEdge;
+{
+    vec3 kDir = normalize(position);
+    vec3 kLon = normalize(vec3(kDir.z, 0.0, -kDir.x) + vec3(1e-5, 0.0, 0.0));
+    vec3 kLat = normalize(cross(kDir, kLon));
+    vKanjiT = normalize(normalMatrix * kLon);
+    vKanjiB = normalize(normalMatrix * kLat);
+}
 `;
 
 const FRAGMENT_DECLARATIONS = /* glsl */ `
@@ -115,12 +131,16 @@ float rockHeight(vec3 p, vec3 weights) {
 
 const MORPH_FRAGMENT_DECLARATIONS = /* glsl */ `
 uniform sampler2D uLogo;
+uniform sampler2D uKanji;
+uniform float uKanjiStrength;
 uniform vec3 uSecondaryColor;
 uniform vec3 uInlayDetailColor;
 uniform float uMorph;
 uniform float uArchetype;
 uniform float uTime;
 varying float vCrackEdge;
+varying vec3 vKanjiT;
+varying vec3 vKanjiB;
 `;
 
 const FRAGMENT_COLOR = /* glsl */ `
@@ -143,6 +163,8 @@ vec3 rockUv = vRockPosition * uDetailScale;
 vec4 rockCoarse = sampleRock(rockUv, rockWeights);
 float rockFleck = smoothstep(0.42, 0.7, sampleRock(rockUv * 1.7, rockWeights).b);
 float rockShade = rockHeight(rockUv, rockWeights);
+float rockVeinRaw = sampleRock(rockUv * 0.55, rockWeights).a;
+float rockVein = pow(max(rockVeinRaw, 1e-4), 0.62) * smoothstep(0.005, 0.03, rockVeinRaw) * mix(1.0, 0.4, vCavity);
 diffuseColor.rgb *= mix(0.44, 1.54, rockShade) * mix(0.35, 1.16, vCavity);
 
 // Sandstone stratified layers (uArchetype == 2.0)
@@ -153,6 +175,14 @@ if (abs(uArchetype - 2.0) < 0.2) {
 
 float fleckWeight = abs(uArchetype - 4.0) < 0.2 ? 0.68 : 0.46;
 diffuseColor.rgb = mix(diffuseColor.rgb, uFleckColor, rockFleck * fleckWeight);
+
+// Metallic gold kintsugi lacquer inlaid directly into mineral cracks (uArchetype == 1.0)
+float kintsugiGoldVein = 0.0;
+if (abs(uArchetype - 1.0) < 0.2) {
+    kintsugiGoldVein = clamp(rockVein * 1.85, 0.0, 0.86);
+    vec3 goldLacquer = mix(uGlowColor, uSecondaryColor, 0.34) * 1.18;
+    diffuseColor.rgb = mix(diffuseColor.rgb, goldLacquer, kintsugiGoldVein);
+}
 
 // Planar carved logo mask on the +Z cleavage facet (outer shell only)
 float isOuterRockFace = 1.0 - smoothstep(0.85, 1.0, vCrackEdge);
@@ -170,6 +200,33 @@ float logoRecess = clamp(logoPrim * 0.90 + logoBevel * 0.26, 0.0, 1.0) * logoRec
 diffuseColor.rgb *= mix(1.0, 0.22, logoRecess);
 diffuseColor.rgb = mix(diffuseColor.rgb, uInlayDetailColor * 0.60, logoDet * 0.72 * (1.0 - smoothstep(0.55, 1.0, uMorph) * 0.75));
 
+// Chiseled Japanese calligraphy kanji around the stone flanks & shoulders (Yomimaru flagship)
+float kanjiStroke = 0.0;
+float kanjiBevel = 0.0;
+float kanjiGoldRim = 0.0;
+vec2 kanjiSlope = vec2(0.0);
+float kanjiMask = 0.0;
+if (uKanjiStrength > 0.001) {
+    vec3 kDir = normalize(vRockPosition);
+    float kPoleFade = smoothstep(0.92, 0.74, abs(kDir.y));
+    // Protect a tight circular sanctuary around the +Z carved tanuki mascot without clipping shoulder kanji
+    float mascotDisc = smoothstep(0.47, 0.34, length(logoUv - 0.5)) * smoothstep(0.24, 0.56, nLocalRock.z) * smoothstep(0.18, 0.42, vRockPosition.z);
+    float kMascotClear = 1.0 - mascotDisc;
+    kanjiMask = uKanjiStrength * isOuterRockFace * kPoleFade * kMascotClear;
+    if (kanjiMask > 0.001) {
+        vec2 kUv = vec2(atan(kDir.x, kDir.z) / 6.2831853 + 0.5, asin(clamp(kDir.y, -1.0, 1.0)) / 3.14159265 + 0.5);
+        vec4 kSamp = texture2D(uKanji, kUv);
+        kanjiStroke = kSamp.r * kanjiMask;
+        kanjiBevel = kSamp.g * kanjiMask;
+        kanjiSlope = (kSamp.ba * 2.0 - 1.0) * kanjiMask;
+
+        float kRecess = clamp(kanjiStroke * 0.88 + kanjiBevel * 0.24, 0.0, 1.0);
+        diffuseColor.rgb *= mix(1.0, 0.24, kRecess);
+        kanjiGoldRim = smoothstep(0.10, 0.52, kanjiBevel) * (1.0 - smoothstep(0.56, 0.90, kanjiStroke));
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(uGlowColor, uSecondaryColor, 0.36) * 1.12, kanjiGoldRim * 0.50);
+    }
+}
+
 // Darken fracture seam lips slightly as geode plates wake up
 float crackSeamMask = smoothstep(0.28, 0.95, vCrackEdge);
 float crackSeamWake = smoothstep(0.14, 0.92, uMorph);
@@ -186,6 +243,7 @@ const MORPH_FRAGMENT_ROUGHNESS = /* glsl */ `
 float archRough = mix(0.76, 0.98, rockCoarse.g);
 if (abs(uArchetype - 1.0) < 0.2) {
     archRough = mix(0.62, 0.90, rockCoarse.g); // kintsugi inkstone
+    archRough = mix(archRough, 0.16, clamp(kintsugiGoldVein * 1.15, 0.0, 0.92));
 } else if (abs(uArchetype - 2.0) < 0.2) {
     archRough = mix(0.82, 0.99, rockCoarse.g); // matte sandstone
 } else if (abs(uArchetype - 3.0) < 0.2) {
@@ -193,7 +251,9 @@ if (abs(uArchetype - 1.0) < 0.2) {
 } else if (abs(uArchetype - 4.0) < 0.2) {
     archRough = mix(0.28, 0.58, rockCoarse.g); // machined iron-nickel
 }
-roughnessFactor = clamp(mix(archRough, 0.95, logoRecess * 0.65) - rockFleck * 0.42, 0.06, 1.0);
+float combinedRecess = max(logoRecess, kanjiStroke * 0.85);
+roughnessFactor = clamp(mix(archRough, 0.95, combinedRecess * 0.65) - rockFleck * 0.42, 0.06, 1.0);
+roughnessFactor = mix(roughnessFactor, 0.24, kanjiGoldRim * 0.62);
 `;
 
 const FRAGMENT_METALNESS = /* glsl */ `
@@ -208,6 +268,10 @@ if (abs(uArchetype - 1.0) < 0.2) archMetal = 0.10;
 else if (abs(uArchetype - 3.0) < 0.2) archMetal = 0.28;
 else if (abs(uArchetype - 4.0) < 0.2) archMetal = 0.72;
 metalnessFactor = clamp(mix(archMetal, 0.92, rockFleck), 0.0, 1.0);
+if (abs(uArchetype - 1.0) < 0.2) {
+    metalnessFactor = mix(metalnessFactor, 0.95, clamp(kintsugiGoldVein * 1.15, 0.0, 0.92));
+}
+metalnessFactor = mix(metalnessFactor, 0.72, kanjiGoldRim * 0.68);
 `;
 
 // Bump mapping from the triplanar height, using three's own surface-gradient method.
@@ -250,6 +314,13 @@ const MORPH_FRAGMENT_NORMAL = /* glsl */ `
             normal = normalize(mix(normal, normalize(abs(det) * normal + cGrad), logoFaceMask * 0.92));
         }
     }
+
+    // Pre-baked tangent-space normal relief for carved Japanese calligraphy kanji
+    if (kanjiMask > 0.001 && (abs(kanjiSlope.x) + abs(kanjiSlope.y)) > 0.002) {
+        vec3 kT = normalize(vKanjiT);
+        vec3 kB = normalize(vKanjiB);
+        normal = normalize(normal + (kT * kanjiSlope.x + kB * kanjiSlope.y) * 1.45);
+    }
 }
 `;
 
@@ -267,11 +338,9 @@ if (uImpactFlash > 0.001) {
 
 const MORPH_FRAGMENT_EMISSIVE = /* glsl */ `
 #include <emissivemap_fragment>
-float rockVeinRaw = sampleRock(rockUv * 0.55, rockWeights).a;
-float rockVein = pow(max(rockVeinRaw, 1e-4), 0.62) * smoothstep(0.005, 0.03, rockVeinRaw) * mix(1.0, 0.4, vCavity);
 float rockFresnel = pow(max(1.0 - saturate(dot(nonPerturbedNormal, normalize(vViewPosition))), 1e-4), 3.0);
 float mineralSheen = (0.02 + 0.03 * (1.0 - vCavity));
-float veinBoost = abs(uArchetype - 1.0) < 0.2 ? 1.22 : abs(uArchetype - 3.0) < 0.2 ? 1.20 : 1.05;
+float veinBoost = abs(uArchetype - 1.0) < 0.2 ? 1.28 : abs(uArchetype - 3.0) < 0.2 ? 1.20 : 1.05;
 totalEmissiveRadiance += uGlowColor * uGlow * (rockVein * 1.85 * veinBoost + rockFresnel * 0.34 + mineralSheen);
 
 // Style 1 carved emblem seam glow: understated at rest -> ignites hot on hover -> cools as geode opens
@@ -284,6 +353,17 @@ if (logoFaceMask > 0.001) {
     float carvePulse = 0.93 + 0.07 * sin(uTime * 2.4 + vRockPosition.y * 4.0);
     totalEmissiveRadiance += mix(uGlowColor, uSecondaryColor, 0.30) * seamAmt * carvePulse * (contourEdge * 1.55 + grooveCore * 0.28);
     totalEmissiveRadiance += mix(uSecondaryColor, vec3(1.0, 0.96, 0.90), 0.45) * (0.14 * restFade + hoverIgnite * 0.72) * logoDet;
+}
+
+// Chiseled stone kanji antique gold-lacquer seam glow: subtle at rest -> ignites on hover -> lingers on parted shards
+if (kanjiMask > 0.001) {
+    float kRestFade = 1.0 - smoothstep(0.45, 0.88, uMorph);
+    float kHover = smoothstep(0.0, 0.30, uMorph) * kRestFade;
+    float kFocus = smoothstep(0.40, 0.95, uMorph);
+    float kSeamAmt = 0.32 * kRestFade + kHover * 1.25 + kFocus * 0.44;
+    float kGroove = kanjiStroke * (0.28 + 0.48 * (1.0 - rockShade));
+    float kPulse = 0.94 + 0.06 * sin(uTime * 2.0 + vRockPosition.x * 3.5);
+    totalEmissiveRadiance += mix(uGlowColor, uSecondaryColor, 0.36) * kSeamAmt * kPulse * (kanjiGoldRim * 1.38 + kGroove * 0.34);
 }
 
 // Style 3 crystal fracture seams & tucked inner walls: dormant at rest -> glow richly as plates part
@@ -331,6 +411,8 @@ export function createRockMaterial({
     enableMorph = false,
     archetype = "standard",
     logoTexture,
+    kanjiTexture,
+    kanjiStrength = 0,
 }: RockMaterialOptions) {
     const glow = new THREE.Color(glowColor);
     const secondary = secondaryColor ? new THREE.Color(secondaryColor) : glow.clone().lerp(new THREE.Color("#ffffff"), 0.4);
@@ -345,6 +427,8 @@ export function createRockMaterial({
         uImpactFlash: { value: 0 },
         uEdgeLight: { value: EDGE_LIGHT },
         uLogo: { value: logoTexture ?? getEmptyLogoMaskTexture() },
+        uKanji: { value: kanjiTexture ?? getEmptyKanjiTexture() },
+        uKanjiStrength: { value: kanjiStrength },
         uSecondaryColor: { value: secondary },
         uInlayDetailColor: { value: new THREE.Color(inlayDetailColor) },
         uMorph: { value: 0 },
@@ -360,7 +444,7 @@ export function createRockMaterial({
         side: enableMorph ? THREE.DoubleSide : THREE.FrontSide,
     });
 
-    material.customProgramCacheKey = () => (enableMorph ? "redmoon-rock-morph-v1" : "redmoon-rock-base-v1");
+    material.customProgramCacheKey = () => (enableMorph ? "redmoon-rock-morph-v2" : "redmoon-rock-base-v1");
 
     material.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, uniforms);

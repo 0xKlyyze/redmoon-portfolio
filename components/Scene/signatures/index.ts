@@ -21,6 +21,8 @@ export interface AsteroidSignature {
     inlayDetailHex: string;
     /** Hint for the 4-channel logo mask baker. */
     logoKind: LogoMaskKind;
+    /** Whether to chisel Japanese calligraphy kanji across the asteroid's stone flanks & shoulders. */
+    carvedKanji?: boolean;
     /** Clean local fallback logo if Firestore holds a generic placeholder or fails to load. */
     fallbackLogo?: string;
 }
@@ -30,12 +32,13 @@ const FLAGSHIP_SIGNATURES: Record<string, AsteroidSignature> = {
         id: "yomimaru",
         archetype: "kintsugi",
         ringStyle: "yomimaru",
-        // True yomi chestnut brown rock + warm amber-gold kintsugi seams + washi-ivory highlights
-        rockHex: "#864921",
-        glowHex: "#D99A66",
-        secondaryHex: "#FFF0D6",
-        inlayDetailHex: "#FFF5E0",
+        // True yomi chestnut inkstone + rich gold kintsugi veins + warm washi-ivory highlights
+        rockHex: "#7A421D",
+        glowHex: "#E0A458",
+        secondaryHex: "#FFF2DA",
+        inlayDetailHex: "#FFF6E6",
         logoKind: "mascot",
+        carvedKanji: true,
         fallbackLogo: "/logos/yomimaru-icon.png",
     },
     yomitabi: {

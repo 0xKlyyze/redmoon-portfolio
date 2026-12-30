@@ -3,9 +3,11 @@
 import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { createRng } from "@/utils/random";
 import { getArchetypeRockGeometry } from "../lib/rockGeometry";
 import { createRockMaterial } from "../lib/rockMaterial";
 import { createGeodeCoreMaterial } from "../lib/geodeCoreMaterial";
+import { getKanjiRibbonTexture, getKanaSparkAtlasTexture } from "../lib/kanjiTextures";
 import { deriveSignatureColors, type AsteroidSignature } from "./index";
 
 interface AsteroidOrbitalRigProps {
@@ -69,6 +71,71 @@ void main() {
     }
 
     gl_FragColor = vec4(col, alpha * uOpacity);
+}
+`;
+
+const RIBBON_VERTEX = /* glsl */ `
+varying vec2 vUv;
+void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const RIBBON_FRAGMENT = /* glsl */ `
+uniform sampler2D uTex;
+uniform vec2 uUvOffset;
+uniform vec3 uTint;
+uniform float uOpacity;
+uniform float uBackFade;
+varying vec2 vUv;
+
+void main() {
+    vec4 t = texture2D(uTex, vUv + uUvOffset);
+    if (t.a < 0.02) discard;
+    float side = gl_FrontFacing ? 1.0 : uBackFade;
+    gl_FragColor = vec4(t.rgb * uTint * mix(0.65, 1.28, side), t.a * uOpacity * side);
+}
+`;
+
+const KANA_SPARKS_VERTEX = /* glsl */ `
+uniform float uTime;
+uniform float uSize;
+uniform float uScale;
+uniform float uDrift;
+attribute vec4 aSeed;
+varying float vAlpha;
+varying float vHue;
+varying float vCell;
+
+void main() {
+    vec3 drift = sin(uTime * (0.35 + aSeed.xyz * 0.7) + aSeed.yzx * 6.2831853) * uDrift;
+    vec4 mv = modelViewMatrix * vec4(position + drift, 1.0);
+    gl_Position = projectionMatrix * mv;
+    gl_PointSize = max(uSize * (0.68 + aSeed.w * 0.72) * uScale / max(-mv.z, 0.5), 2.0);
+    vAlpha = 0.52 + 0.48 * sin(uTime * (0.9 + aSeed.w * 1.6) + aSeed.x * 6.2831853);
+    vHue = aSeed.w;
+    vCell = floor(aSeed.x * 4.0);
+}
+`;
+
+const KANA_SPARKS_FRAGMENT = /* glsl */ `
+uniform sampler2D uSprite;
+uniform vec3 uColorA;
+uniform vec3 uColorB;
+uniform float uOpacity;
+varying float vAlpha;
+varying float vHue;
+varying float vCell;
+
+void main() {
+    float colIdx = mod(vCell, 2.0);
+    float rowIdx = floor(vCell / 2.0);
+    vec2 uv = (gl_PointCoord + vec2(colIdx, rowIdx)) * 0.5;
+    float a = texture2D(uSprite, uv).a;
+    if (a < 0.08) discard;
+    vec3 col = mix(uColorA, uColorB, vHue);
+    gl_FragColor = vec4(col * 1.45, a * vAlpha * uOpacity);
 }
 `;
 
@@ -138,6 +205,67 @@ function createRingShaderMaterial(
 }
 
 /**
+ * Builds a gently undulating 3D cylindrical reading ribbon whose outer front surface
+ * always reads left-to-right from every outside camera azimuth around 360°.
+ */
+function createReadingRibbonGeometry(radius: number, halfHeight: number, segments = 96): THREE.BufferGeometry {
+    const positions = new Float32Array((segments + 1) * 2 * 3);
+    const uvs = new Float32Array((segments + 1) * 2 * 2);
+    const indices: number[] = [];
+
+    for (let i = 0; i <= segments; i++) {
+        const t = i / segments;
+        const a = t * Math.PI * 2;
+        const x = Math.sin(a) * radius;
+        const z = Math.cos(a) * radius;
+        const wave = Math.sin(a * 2) * halfHeight * 0.28;
+        const vIdx = i * 2;
+
+        positions[vIdx * 3] = x;
+        positions[vIdx * 3 + 1] = -halfHeight + wave;
+        positions[vIdx * 3 + 2] = z;
+
+        positions[(vIdx + 1) * 3] = x;
+        positions[(vIdx + 1) * 3 + 1] = halfHeight + wave;
+        positions[(vIdx + 1) * 3 + 2] = z;
+
+        uvs[vIdx * 2] = t * 2;
+        uvs[vIdx * 2 + 1] = 0;
+        uvs[(vIdx + 1) * 2] = t * 2;
+        uvs[(vIdx + 1) * 2 + 1] = 1;
+
+        if (i < segments) {
+            // Winding produces outward-pointing front faces on the exterior of the cylinder.
+            indices.push(vIdx, vIdx + 2, vIdx + 1, vIdx + 1, vIdx + 2, vIdx + 3);
+        }
+    }
+
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+    geometry.setIndex(indices);
+    return geometry;
+}
+
+function createKanaSparkGeometry(count: number, innerR: number, outerR: number): THREE.BufferGeometry {
+    const rng = createRng(`yomimaru-kana-sparks:${count}`);
+    const positions = new Float32Array(count * 3);
+    const seeds = new Float32Array(count * 4);
+    for (let i = 0; i < count; i++) {
+        const y = (rng() * 2 - 1) * 0.78;
+        const angle = rng() * Math.PI * 2;
+        const flat = Math.sqrt(Math.max(0.05, 1 - y * y));
+        const r = THREE.MathUtils.lerp(innerR, outerR, Math.sqrt(rng()));
+        positions.set([Math.cos(angle) * flat * r, y * r, Math.sin(angle) * flat * r], i * 3);
+        seeds.set([rng(), rng(), rng(), rng()], i * 4);
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute("aSeed", new THREE.BufferAttribute(seeds, 4));
+    return geometry;
+}
+
+/**
  * Bespoke flagship orbital hardware (or refined standard ring for non-flagship products)
  * that stays calm in the orbital overview and awakens smoothly with `morphRef` on hover/focus.
  */
@@ -151,6 +279,7 @@ export default function AsteroidOrbitalRig({
 }: AsteroidOrbitalRigProps) {
     const primaryGroupRef = useRef<THREE.Group>(null);
     const secondaryGroupRef = useRef<THREE.Group>(null);
+    const ribbonRef = useRef<THREE.Mesh>(null);
     const moonletRef = useRef<THREE.Mesh>(null);
     const nodeOrbitRef = useRef<THREE.Group>(null);
     const nodeSpheresRef = useRef<(THREE.Mesh | null)[]>([]);
@@ -165,11 +294,64 @@ export default function AsteroidOrbitalRig({
         const segs = isMobile ? 72 : 128;
 
         if (kind === "yomimaru") {
-            const innerGeo = createAnnularRingGeometry(size * 1.56, size * 1.63, segs);
-            const outerGeo = createAnnularRingGeometry(size * 1.76, size * 1.84, segs);
+            const innerGeo = createAnnularRingGeometry(size * 1.50, size * 1.59, segs);
             const innerMat = createRingShaderMaterial(glowColor, secondaryColor, 1);
-            const outerMat = createRingShaderMaterial(secondaryColor, glowColor, 1);
-            return { kind, innerGeo, outerGeo, innerMat, outerMat } as const;
+
+            const ribbonGeo = createReadingRibbonGeometry(size * 1.54, size * 0.23, isMobile ? 64 : 96);
+            const ribbonTex = getKanjiRibbonTexture();
+            const ribbonUniforms = {
+                uTex: { value: ribbonTex },
+                uUvOffset: { value: new THREE.Vector2(0.14, 0) },
+                uTint: { value: new THREE.Color("#fff3df") },
+                uOpacity: { value: 0 },
+                uBackFade: { value: 0.18 },
+            };
+            const ribbonMat = new THREE.ShaderMaterial({
+                uniforms: ribbonUniforms,
+                vertexShader: RIBBON_VERTEX,
+                fragmentShader: RIBBON_FRAGMENT,
+                transparent: true,
+                depthWrite: false,
+                blending: THREE.NormalBlending,
+                side: THREE.DoubleSide,
+                toneMapped: false,
+            });
+
+            const kanaGeo = createKanaSparkGeometry(isMobile ? 14 : 20, size * 1.16, size * 1.78);
+            const kanaTex = getKanaSparkAtlasTexture();
+            const kanaUniforms = {
+                uSprite: { value: kanaTex },
+                uTime: { value: 0 },
+                uSize: { value: size * 0.24 },
+                uScale: { value: 1 },
+                uDrift: { value: size * 0.18 },
+                uColorA: { value: glowColor.clone() },
+                uColorB: { value: secondaryColor.clone() },
+                uOpacity: { value: 0.10 },
+            };
+            const kanaMat = new THREE.ShaderMaterial({
+                uniforms: kanaUniforms,
+                vertexShader: KANA_SPARKS_VERTEX,
+                fragmentShader: KANA_SPARKS_FRAGMENT,
+                transparent: true,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending,
+                toneMapped: false,
+            });
+
+            return {
+                kind,
+                innerGeo,
+                innerMat,
+                ribbonGeo,
+                ribbonMat,
+                ribbonUniforms,
+                hasRibbonTex: Boolean(ribbonTex),
+                kanaGeo,
+                kanaMat,
+                kanaUniforms,
+                hasKanaTex: Boolean(kanaTex),
+            } as const;
         }
 
         if (kind === "yomitabi") {
@@ -242,9 +424,11 @@ export default function AsteroidOrbitalRig({
         return () => {
             if (resources.kind === "yomimaru") {
                 resources.innerGeo.dispose();
-                resources.outerGeo.dispose();
                 resources.innerMat.material.dispose();
-                resources.outerMat.material.dispose();
+                resources.ribbonGeo.dispose();
+                resources.ribbonMat.dispose();
+                resources.kanaGeo.dispose();
+                resources.kanaMat.dispose();
             } else if (resources.kind === "yomitabi") {
                 resources.ringGeo.dispose();
                 resources.ringMat.material.dispose();
@@ -275,11 +459,28 @@ export default function AsteroidOrbitalRig({
 
         if (resources.kind === "yomimaru") {
             resources.innerMat.uniforms.uTime.value = time;
-            resources.outerMat.uniforms.uTime.value = time;
-            resources.innerMat.uniforms.uOpacity.value = THREE.MathUtils.lerp(0.24, 0.85, m);
-            resources.outerMat.uniforms.uOpacity.value = THREE.MathUtils.lerp(0.06, 0.64, m);
-            if (primaryGroupRef.current) primaryGroupRef.current.rotation.y += dt * 0.28 * spinBoost;
-            if (secondaryGroupRef.current) secondaryGroupRef.current.rotation.y -= dt * 0.2 * spinBoost;
+            resources.innerMat.uniforms.uOpacity.value = THREE.MathUtils.lerp(0.28, 0.65, m);
+            if (primaryGroupRef.current) primaryGroupRef.current.rotation.y += dt * 0.22 * spinBoost;
+
+            const ribbonMesh = ribbonRef.current;
+            if (ribbonMesh && resources.hasRibbonTex) {
+                const ribOpacity = THREE.MathUtils.smoothstep(m, 0.08, 0.90) * 0.96;
+                ribbonMesh.visible = ribOpacity > 0.01;
+                if (ribbonMesh.visible) {
+                    resources.ribbonUniforms.uOpacity.value = ribOpacity;
+                    resources.ribbonUniforms.uUvOffset.value.x = time * 0.055 + 0.14;
+                    const sxz = THREE.MathUtils.lerp(0.88, 1.03, m);
+                    const sy = THREE.MathUtils.lerp(0.5, 1.0, m);
+                    ribbonMesh.scale.set(sxz, sy, sxz);
+                }
+            }
+
+            if (resources.hasKanaTex) {
+                resources.kanaUniforms.uTime.value = time;
+                resources.kanaUniforms.uScale.value =
+                    (state.size.height * state.viewport.dpr * state.camera.projectionMatrix.elements[5]) / 2;
+                resources.kanaUniforms.uOpacity.value = THREE.MathUtils.lerp(0.10, 0.92, m);
+            }
         } else if (resources.kind === "yomitabi") {
             resources.ringMat.uniforms.uTime.value = time;
             resources.ringMat.uniforms.uOpacity.value = THREE.MathUtils.lerp(0.24, 0.86, m);
@@ -322,16 +523,34 @@ export default function AsteroidOrbitalRig({
     if (resources.kind === "yomimaru") {
         return (
             <group>
-                <group rotation={[0.36, 0, -0.26]}>
+                {/* Resting tapered gold enso ring */}
+                <group rotation={[0.34, 0, -0.22]}>
                     <group ref={primaryGroupRef}>
                         <mesh geometry={resources.innerGeo} material={resources.innerMat.material} raycast={() => null} />
                     </group>
                 </group>
-                <group rotation={[-0.44, 0, 0.30]}>
-                    <group ref={secondaryGroupRef}>
-                        <mesh geometry={resources.outerGeo} material={resources.outerMat.material} raycast={() => null} />
+                {/* Focus-reactive curved 3D Kanji + Furigana reading ribbon */}
+                {resources.hasRibbonTex && (
+                    <group rotation={[0.30, 0, -0.20]}>
+                        <mesh
+                            ref={ribbonRef}
+                            visible={false}
+                            geometry={resources.ribbonGeo}
+                            material={resources.ribbonMat}
+                            renderOrder={3}
+                            raycast={() => null}
+                        />
                     </group>
-                </group>
+                )}
+                {/* Drifting luminous kana / kanji sparks (読 あ 丸 言) */}
+                {resources.hasKanaTex && (
+                    <points
+                        geometry={resources.kanaGeo}
+                        material={resources.kanaMat}
+                        renderOrder={4}
+                        raycast={() => null}
+                    />
+                )}
             </group>
         );
     }
