@@ -108,6 +108,7 @@ export default function Redmoon() {
     const awakeningClockRef = useRef(0);
 
     const isTsukuyomi = tsukuyomiPhase !== "idle";
+    const isSeal = tsukuyomiPhase === "seal";
 
     const [hovered, setHover] = useState(false);
     useCursor(hovered && !isTsukuyomi);
@@ -156,7 +157,11 @@ export default function Redmoon() {
 
         // Hovering stirs the surface; a click flares it; Tsukuyomi sustains intense energy
         const pulsing = Date.now() - appState.lastInteractionTime < 600;
-        const { uTime, uEnergy, uTsukuyomi, uRevealRings, uEyeSpin } = moon.uniforms;
+        const { uTime, uEnergy, uTsukuyomi, uRevealRings, uEyeSpin, uSealView } = moon.uniforms;
+
+        const targetSealView =
+            phase === "monologue" || phase === "aligning" || phase === "seal" ? 1 : 0;
+        damp(uSealView, "value", targetSealView, 0.35, dt);
 
         const targetEnergy = activeTsukuyomi
             ? phase === "awakening"
@@ -290,15 +295,15 @@ export default function Redmoon() {
                 </mesh>
             </Float>
 
-            {/* Rings */}
+            {/* Rings (fade cleanly during Stage 4 seal so the 2D chakra seal frames the 3D Akatsuki moon unobstructed) */}
             <group ref={ringRef1} rotation={[Math.PI / 2, 0, 0]}>
-                <OrbitTrail radius={3.28} tube={0.02} color="#ff2020" baseColor="#ff2020" baseOpacity={isTsukuyomi ? 0.65 : 0.38} length={0.8} intensity={isTsukuyomi ? 1.2 : hovered ? 0.9 : 0.4} spin={0.09} />
+                <OrbitTrail radius={3.28} tube={0.02} color="#ff2020" baseColor="#ff2020" baseOpacity={isSeal ? 0 : isTsukuyomi ? 0.65 : 0.38} length={0.8} intensity={isSeal ? 0 : isTsukuyomi ? 1.2 : hovered ? 0.9 : 0.4} spin={0.09} />
             </group>
             <group ref={ringRef2} rotation={[Math.PI / 3, Math.PI / 4, 0]}>
-                <OrbitTrail radius={3.85} tube={0.016} color="#ff3030" baseColor="#ff3030" baseOpacity={isTsukuyomi ? 0.45 : 0.26} length={0.8} intensity={isTsukuyomi ? 1.0 : hovered ? 0.7 : 0.3} spin={-0.06} />
+                <OrbitTrail radius={3.85} tube={0.016} color="#ff3030" baseColor="#ff3030" baseOpacity={isSeal ? 0 : isTsukuyomi ? 0.45 : 0.26} length={0.8} intensity={isSeal ? 0 : isTsukuyomi ? 1.0 : hovered ? 0.7 : 0.3} spin={-0.06} />
             </group>
             <group ref={ringRef3} rotation={[0, 0, Math.PI / 6]}>
-                <OrbitTrail radius={4.24} tube={0.014} color="#ff4848" baseColor="#ff4040" baseOpacity={isTsukuyomi ? 0.32 : 0.18} length={0.8} intensity={isTsukuyomi ? 0.85 : hovered ? 0.6 : 0.25} spin={0.045} />
+                <OrbitTrail radius={4.24} tube={0.014} color="#ff4848" baseColor="#ff4040" baseOpacity={isSeal ? 0 : isTsukuyomi ? 0.32 : 0.18} length={0.8} intensity={isSeal ? 0 : isTsukuyomi ? 0.85 : hovered ? 0.6 : 0.25} spin={0.045} />
             </group>
 
             {/* Rings of logos orbiting at different speeds */}

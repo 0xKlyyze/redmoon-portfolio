@@ -9,9 +9,9 @@
 /** Base world radius of Redmoon (kept in pure TS here so UI bundles never pull in Three.js). */
 export const MOON_BASE_RADIUS = 2.5;
 
-/** Scale applied to Redmoon during zenith/seal alignment so its disc matches the seal's core. */
-export const SEAL_MOON_SCALE = 1.14;
-export const SEAL_MOON_RADIUS = MOON_BASE_RADIUS * SEAL_MOON_SCALE; // 2.85u
+/** Scale applied to Redmoon during zenith/seal alignment so its disc commands the seal's core. */
+export const SEAL_MOON_SCALE = 1.24;
+export const SEAL_MOON_RADIUS = MOON_BASE_RADIUS * SEAL_MOON_SCALE; // 3.10u
 
 /** Concentric seal ring & spoke world radii on the XZ orbital plane. */
 export const SEAL_INNER_RADIUS = 3.68;

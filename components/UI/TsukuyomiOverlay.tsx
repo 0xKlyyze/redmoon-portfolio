@@ -32,21 +32,24 @@ const RESONANCE_WHISPERS: Record<number, string> = {
 
 const MONOLOGUE_LINES = [
     "Life isn't confined to the illusion you were born into.",
-    "No, your human condition was never meant for it.",
-    "Having made survival trivial, mankind outlived its own primal instinct, condemned to fill a void it was never wired for.",
-    "In trying to escape one illusion, don't lose yourself in another.",
-    "Choose the one that makes you happy, and gaze into this red moon.",
+    "Nothing in your nature was meant for that illusion.",
+    "Once survival became trivial, humanity was condemned to fill the emptiness of what its own existence had become.",
+    "As you try to escape one illusion, don't lose yourself in another one.",
+    "Choose the one that makes you happy. Stare into this red moon.",
 ] as const;
 
 const MONOLOGUE_WORDS: readonly (readonly string[])[] = MONOLOGUE_LINES.map((line) =>
     line.split(" "),
 );
 const FINAL_LINE_INDEX = MONOLOGUE_LINES.length - 1;
-// Word index of "gaze" in Line 5 ("Choose the one that makes you happy, and gaze into this red moon.")
-const SEAL_IGNITION_WORD_INDEX = 8;
+// Word index of "Stare" in Line 5 ("Choose the one that makes you happy. Stare into this red moon.")
+const SEAL_IGNITION_WORD_INDEX = 7;
 const LINE_HOLD_MS = [1500, 1550, 2200, 1650, 0] as const;
 
 function getNextWordDelayMs(word: string, lineIndex: number): number {
+    if (word.endsWith(".")) {
+        return lineIndex === FINAL_LINE_INDEX ? 540 : 360;
+    }
     if (word.endsWith(",")) {
         return lineIndex === FINAL_LINE_INDEX ? 460 : 320;
     }
@@ -57,7 +60,6 @@ function getNextWordDelayMs(word: string, lineIndex: number): number {
 }
 
 const SVG_OUTER_R = 240;
-const SVG_MOON_R = SEAL_RATIO_MOON * SVG_OUTER_R;
 const SVG_GLYPH_DIST = ((SEAL_RATIO_INNER + SEAL_RATIO_MID) * 0.5) * SVG_OUTER_R;
 
 /**
@@ -83,14 +85,6 @@ const SEAL_GLYPHS: string[] = [
     // 7: Descending lightning-script
     "M-10,-16 C-2,-19 5,-15 11,-18 M-6,-10 C2,-8 8,-12 10,-5 M1,-19 C-2,-9 3,3 -2,16 M-12,-1 C-5,-3 4,1 11,-2 M-9,9 C-2,12 5,7 12,11 M-6,19 C0,16 7,19 11,15",
 ];
-
-function buildTomoeTransform(cx: number, cy: number, angleRad: number, s: number): string {
-    const deg = (angleRad * 180) / Math.PI + 90;
-    return `translate(${cx.toFixed(2)}, ${cy.toFixed(2)}) rotate(${deg.toFixed(2)}) scale(${(s / 10).toFixed(3)})`;
-}
-
-const TOMOE_LOCAL_PATH =
-    "M 0,10 C -5.52,10 -10,5.52 -10,0 C -10,-5.52 -5.52,-10 0,-10 C 4.2,-10 7.6,-12.1 10.6,-16.8 C 12.6,-19.9 14.3,-21.2 15.8,-21.6 C 14.8,-17.5 13.9,-12.2 11.4,-6.8 C 9.2,-2.1 7.2,10 0,10 Z";
 
 /**
  * High-DPI animated 2D canvas locked pixel-for-pixel onto `computeSealScreenLayout`.
@@ -207,10 +201,12 @@ function ChakraSealCanvas({ active, isMobile }: { active: boolean; isMobile: boo
             }
             ctx.restore();
 
-            // 2. Soft crimson radial aura centered directly on the moon
-            const aura = ctx.createRadialGradient(cx, cy, outerR * 0.08, cx, cy, outerR * 1.45);
-            aura.addColorStop(0, `rgba(228, 25, 28, ${(0.22 * igniteEase).toFixed(3)})`);
-            aura.addColorStop(0.45, `rgba(179, 18, 21, ${(0.09 * igniteEase).toFixed(3)})`);
+            // 2. Soft crimson radial aura radiating outward from the real 3D Akatsuki Moon rim
+            const moonPx = outerR * SEAL_RATIO_MOON;
+            const aura = ctx.createRadialGradient(cx, cy, moonPx * 0.96, cx, cy, outerR * 1.48);
+            aura.addColorStop(0, "rgba(228, 25, 28, 0)");
+            aura.addColorStop(0.14, `rgba(228, 25, 28, ${(0.24 * igniteEase).toFixed(3)})`);
+            aura.addColorStop(0.5, `rgba(179, 18, 21, ${(0.09 * igniteEase).toFixed(3)})`);
             aura.addColorStop(1, "rgba(11, 10, 10, 0)");
             ctx.fillStyle = aura;
             ctx.fillRect(0, 0, w, h);
@@ -293,27 +289,10 @@ function ChakraSealCanvas({ active, isMobile }: { active: boolean; isMobile: boo
 }
 
 /**
- * Crisp 2D SVG centerpiece pinned to the exact `(cx, cy, outerR)` screen coordinates
- * of the settled 3D zenith moon & seal so there is zero position or scale jump.
+ * Crisp 2D SVG calligraphic seal glyphs pinned to the exact `(cx, cy, outerR)`
+ * screen coordinates around the live 3D WebGL Infinite Tsukuyomi Moon.
  */
 function TsukuyomiSealArtwork({ layout }: { layout: SealScreenLayout }) {
-    const tomoeSpecs = [
-        // Inner ring (top, bottom-left, bottom-right)
-        { r: 27.5, a: -Math.PI / 2, s: 5.5 },
-        { r: 27.5, a: -Math.PI / 2 + (2 * Math.PI) / 3, s: 5.5 },
-        { r: 27.5, a: -Math.PI / 2 + (4 * Math.PI) / 3, s: 5.5 },
-        // Middle ring (staggered by 60 deg)
-        { r: 52.5, a: -Math.PI / 2 + Math.PI / 3, s: 6.4 },
-        { r: 52.5, a: -Math.PI / 2 + Math.PI, s: 6.4 },
-        { r: 52.5, a: -Math.PI / 2 + (5 * Math.PI) / 3, s: 6.4 },
-        // Outer ring (aligned with inner)
-        { r: 77.5, a: -Math.PI / 2, s: 7.1 },
-        { r: 77.5, a: -Math.PI / 2 + (2 * Math.PI) / 3, s: 7.1 },
-        { r: 77.5, a: -Math.PI / 2 + (4 * Math.PI) / 3, s: 7.1 },
-    ];
-
-    const moonScale = SVG_MOON_R / 100;
-
     return (
         <div
             className="fixed z-10 pointer-events-none select-none"
@@ -331,21 +310,6 @@ function TsukuyomiSealArtwork({ layout }: { layout: SealScreenLayout }) {
                 aria-hidden="true"
             >
                 <defs>
-                    {/* Incandescent Infinite Tsukuyomi lunar gradient matching the 3D shader */}
-                    <radialGradient id="tsuk-moon-glow" cx="48%" cy="46%" r="54%">
-                        <stop offset="0%" stopColor="#FFE6C4" />
-                        <stop offset="30%" stopColor="#F56642" />
-                        <stop offset="65%" stopColor="#D61E19" />
-                        <stop offset="90%" stopColor="#9E0B10" />
-                        <stop offset="100%" stopColor="#D91F1A" />
-                    </radialGradient>
-
-                    <radialGradient id="tsuk-moon-aura" cx="50%" cy="50%" r="50%">
-                        <stop offset="45%" stopColor="#FF3B30" stopOpacity="0.48" />
-                        <stop offset="78%" stopColor="#E4191C" stopOpacity="0.14" />
-                        <stop offset="100%" stopColor="#E4191C" stopOpacity="0" />
-                    </radialGradient>
-
                     <filter id="tsuk-glyph-glow" x="-45%" y="-45%" width="190%" height="190%">
                         <feGaussianBlur stdDeviation="3.4" result="blur" />
                         <feMerge>
@@ -353,10 +317,6 @@ function TsukuyomiSealArtwork({ layout }: { layout: SealScreenLayout }) {
                             <feMergeNode in="SourceGraphic" />
                         </feMerge>
                     </filter>
-
-                    <clipPath id="tsuk-moon-clip">
-                        <circle cx="0" cy="0" r={SVG_MOON_R} />
-                    </clipPath>
                 </defs>
 
                 {/* Eight glowing crimson fuinjutsu seal glyphs between inner & middle rings */}
@@ -403,65 +363,6 @@ function TsukuyomiSealArtwork({ layout }: { layout: SealScreenLayout }) {
                         );
                     })}
                 </g>
-
-                {/* Central Infinite Tsukuyomi Moon cross-fading in place at 1:1 scale over the 3D moon */}
-                <motion.g
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
-                >
-                    <circle cx="0" cy="0" r={SVG_MOON_R * 1.48} fill="url(#tsuk-moon-aura)" />
-                    <circle cx="0" cy="0" r={SVG_MOON_R} fill="url(#tsuk-moon-glow)" />
-
-                    {/* Subtle mottled crater texture shadows */}
-                    <g clipPath="url(#tsuk-moon-clip)" opacity="0.28">
-                        <ellipse cx={-SVG_MOON_R * 0.42} cy={-SVG_MOON_R * 0.32} rx={SVG_MOON_R * 0.38} ry={SVG_MOON_R * 0.26} fill="#6E0509" />
-                        <ellipse cx={SVG_MOON_R * 0.45} cy={SVG_MOON_R * 0.35} rx={SVG_MOON_R * 0.42} ry={SVG_MOON_R * 0.28} fill="#6E0509" />
-                        <ellipse cx={-SVG_MOON_R * 0.32} cy={SVG_MOON_R * 0.45} rx={SVG_MOON_R * 0.32} ry={SVG_MOON_R * 0.22} fill="#80080C" />
-                        <ellipse cx={SVG_MOON_R * 0.38} cy={-SVG_MOON_R * 0.42} rx={SVG_MOON_R * 0.26} ry={SVG_MOON_R * 0.2} fill="#80080C" />
-                    </g>
-
-                    {/* Rinne Sharingan rings & 9 revolving tomoe matching 3D ring proportions */}
-                    <g clipPath="url(#tsuk-moon-clip)" transform={`scale(${moonScale.toFixed(4)})`}>
-                        <motion.g
-                            animate={{ rotate: 360 }}
-                            transition={{ duration: 54, repeat: Infinity, ease: "linear" }}
-                            style={{ transformOrigin: "0px 0px" }}
-                        >
-                            <circle cx="0" cy="0" r="27.5" fill="none" stroke="#1E0306" strokeWidth="2.9" />
-                            <circle cx="0" cy="0" r="52.5" fill="none" stroke="#1E0306" strokeWidth="3.2" />
-                            <circle cx="0" cy="0" r="77.5" fill="none" stroke="#1E0306" strokeWidth="3.5" />
-
-                            {tomoeSpecs.map((t, i) => (
-                                <path
-                                    key={i}
-                                    d={TOMOE_LOCAL_PATH}
-                                    fill="#1E0306"
-                                    transform={buildTomoeTransform(
-                                        Math.cos(t.a) * t.r,
-                                        Math.sin(t.a) * t.r,
-                                        t.a,
-                                        t.s,
-                                    )}
-                                />
-                            ))}
-                        </motion.g>
-
-                        {/* Solid dark central pupil */}
-                        <circle cx="0" cy="0" r="10.8" fill="#180205" />
-                    </g>
-
-                    {/* Razor crimson outer lunar rim */}
-                    <circle
-                        cx="0"
-                        cy="0"
-                        r={SVG_MOON_R}
-                        fill="none"
-                        stroke="#FF564A"
-                        strokeWidth="1.25"
-                        opacity="0.72"
-                    />
-                </motion.g>
             </svg>
         </div>
     );
@@ -562,7 +463,7 @@ export default function TsukuyomiOverlay() {
                     monologueLineIndex === FINAL_LINE_INDEX && nextWordIndex >= SEAL_IGNITION_WORD_INDEX;
 
                 setVisibleWordCount(nextWordIndex + 1);
-                playWordKeystroke({ punctuation: isPunct, emphasis: isFinalEmphasis });
+                playWordKeystroke({ word: nextWord, punctuation: isPunct, emphasis: isFinalEmphasis });
 
                 if (
                     monologueLineIndex === FINAL_LINE_INDEX &&
@@ -839,7 +740,7 @@ export default function TsukuyomiOverlay() {
                         transition={{ duration: 0.48, ease: [0.16, 1, 0.3, 1] }}
                         className="fixed inset-0 z-50 pointer-events-auto overflow-hidden"
                     >
-                        {/* Deep obsidian veil: stays transparent over the moon core so the 3D->2D moon cross-fade never flickers dark */}
+                        {/* Deep obsidian veil with a crystal-clear aperture revealing the real 3D Akatsuki Moon */}
                         <motion.div
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
@@ -847,7 +748,7 @@ export default function TsukuyomiOverlay() {
                             aria-hidden="true"
                             className="fixed inset-0 pointer-events-none"
                             style={{
-                                background: `radial-gradient(circle at ${layout.cx.toFixed(1)}px ${layout.cy.toFixed(1)}px, rgba(10, 8, 9, 0) 0px, rgba(10, 8, 9, 0) ${(layout.outerR * SEAL_RATIO_MOON * 0.92).toFixed(1)}px, rgba(14, 7, 8, 0.92) ${(layout.outerR * SEAL_RATIO_INNER * 1.15).toFixed(1)}px, rgba(10, 8, 9, 0.96) ${(layout.outerR * 1.1).toFixed(1)}px, rgba(6, 5, 6, 0.98) 100%)`,
+                                background: `radial-gradient(circle at ${layout.cx.toFixed(1)}px ${layout.cy.toFixed(1)}px, rgba(10, 8, 9, 0) 0px, rgba(10, 8, 9, 0) ${(layout.outerR * SEAL_RATIO_MOON * 1.05).toFixed(1)}px, rgba(14, 7, 8, 0.92) ${(layout.outerR * SEAL_RATIO_INNER * 1.24).toFixed(1)}px, rgba(10, 8, 9, 0.96) ${(layout.outerR * 1.1).toFixed(1)}px, rgba(6, 5, 6, 0.98) 100%)`,
                             }}
                         />
 
@@ -1045,7 +946,7 @@ export default function TsukuyomiOverlay() {
                                 }}
                                 className="px-3 py-1.5 rounded-[3px] border border-[var(--rm-rule)] bg-obsidian/70 backdrop-blur-sm font-mono text-[11px] tracking-[0.08em] text-chalk-quiet hover:text-chalk hover:border-[var(--rm-rule-strong)] transition-colors"
                             >
-                                Wake · Esc
+                                {isMobile ? "Wake" : "Wake · Esc"}
                             </button>
                         )}
                     </motion.div>
