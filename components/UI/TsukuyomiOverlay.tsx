@@ -31,22 +31,25 @@ const RESONANCE_WHISPERS: Record<number, string> = {
 };
 
 const MONOLOGUE_LINES = [
-    "Life is more than the illusion you were born into.",
+    "Life isn't confined to the illusion you were born into.",
     "Nothing in your nature was meant for that illusion.",
-    "Once we made survival trivial, we were condemned to fill the emptiness of existence.",
+    "Once survival became trivial, humanity was condemned to fill the emptiness of what its own existence had become.",
     "As you try to escape one illusion, don't lose yourself in another one.",
-    "Choose the one that makes you happy, and look into this red moon.",
+    "Choose the one that makes you happy. Stare into this red moon.",
 ] as const;
 
 const MONOLOGUE_WORDS: readonly (readonly string[])[] = MONOLOGUE_LINES.map((line) =>
     line.split(" "),
 );
 const FINAL_LINE_INDEX = MONOLOGUE_LINES.length - 1;
-// Word index of "look" in Line 5 ("Choose the one that makes you happy, and look into this red moon.")
-const SEAL_IGNITION_WORD_INDEX = 8;
-const LINE_HOLD_MS = [1500, 1550, 1950, 1650, 0] as const;
+// Word index of "Stare" in Line 5 ("Choose the one that makes you happy. Stare into this red moon.")
+const SEAL_IGNITION_WORD_INDEX = 7;
+const LINE_HOLD_MS = [1500, 1550, 2200, 1650, 0] as const;
 
 function getNextWordDelayMs(word: string, lineIndex: number): number {
+    if (word.endsWith(".")) {
+        return lineIndex === FINAL_LINE_INDEX ? 540 : 360;
+    }
     if (word.endsWith(",")) {
         return lineIndex === FINAL_LINE_INDEX ? 460 : 320;
     }
