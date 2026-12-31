@@ -28,6 +28,7 @@ uniform float uEnergy;
 uniform float uTsukuyomi;
 uniform float uRevealRings;
 uniform float uEyeSpin;
+uniform float uSealView;
 uniform sampler2D uLogo;
 varying vec3 vObject;
 varying vec3 vNormalView;
@@ -97,7 +98,7 @@ float sdTomoeTriplet(vec2 p, float phi, float rRing, float ringAngle, float head
 // Uses orthographic disk radius (sin(theta)) so all 3 concentric rings and all 9 tomoe
 // sit squarely inside the visible silhouette at every camera distance.
 // Returns .x = crisp sigil mask, .y = subtle soft crimson-dark edge halo.
-vec2 rinneSharingan(vec3 surfDir, vec3 toCam, float reveal, float spin) {
+vec2 rinneSharingan(vec3 surfDir, vec3 toCam, float reveal, float spin, float sealView) {
     if (reveal <= 0.001) return vec2(0.0);
 
     vec3 f = normalize(toCam);
@@ -109,8 +110,10 @@ vec2 rinneSharingan(vec3 surfDir, vec3 toCam, float reveal, float spin) {
     float front = dot(surfDir, f);
     if (front <= 0.05) return vec2(0.0);
 
-    // Planar visual-disc coordinates normalized cleanly inside the visible limb (~0.90 at close-up)
-    vec2 p = vec2(dot(surfDir, rAxis), dot(surfDir, uAxis)) / 0.88;
+    // Planar visual-disc coordinates normalized cleanly inside the visible limb (~0.90 at close-up).
+    // At zenith seal scale, open slightly to 0.92 so all 3 rings & 9 tomoe breathe cleanly when compact.
+    float diskScale = mix(0.88, 0.92, sealView);
+    vec2 p = vec2(dot(surfDir, rAxis), dot(surfDir, uAxis)) / diskScale;
     float rDisk = length(p);
     if (rDisk > 1.04) return vec2(0.0);
 
@@ -123,24 +126,28 @@ vec2 rinneSharingan(vec3 surfDir, vec3 toCam, float reveal, float spin) {
     float mRing2 = smoothstep(1.15, 2.1, reveal);
     float mRing3 = smoothstep(2.15, 3.1, reveal);
 
+    // Subtle stroke & tomoe reinforcement when viewed from zenith seal distance
+    float ringBoost = 0.0085 * sealView;
+    float tomoeScale = mix(1.0, 1.16, sealView);
+
     // Central pupil
-    float dPupil = rDisk - 0.105;
+    float dPupil = rDisk - mix(0.105, 0.122, sealView);
     float pupilMask = smoothstep(aa, -aa, dPupil) * mPupil;
     float pupilHalo = smoothstep(0.04, -0.008, dPupil) * mPupil;
 
     // 3 concentric rings squarely matching Image 2's proportions inside the crimson lunar disc
-    float dRing1 = abs(rDisk - 0.275) - 0.0145;
-    float dRing2 = abs(rDisk - 0.525) - 0.0165;
-    float dRing3 = abs(rDisk - 0.775) - 0.0185;
+    float dRing1 = abs(rDisk - 0.275) - (0.0145 + ringBoost);
+    float dRing2 = abs(rDisk - 0.525) - (0.0165 + ringBoost);
+    float dRing3 = abs(rDisk - 0.775) - (0.0185 + ringBoost);
 
     // 9 tomoe (3 per ring, middle ring staggered by 60 deg)
     float a1 = 1.5707963 - spin;
     float a2 = 2.6179939 - spin;
     float a3 = 1.5707963 - spin;
 
-    float dTomoe1 = sdTomoeTriplet(p, phi, 0.275, a1, 0.053);
-    float dTomoe2 = sdTomoeTriplet(p, phi, 0.525, a2, 0.062);
-    float dTomoe3 = sdTomoeTriplet(p, phi, 0.775, a3, 0.069);
+    float dTomoe1 = sdTomoeTriplet(p, phi, 0.275, a1, 0.053 * tomoeScale);
+    float dTomoe2 = sdTomoeTriplet(p, phi, 0.525, a2, 0.062 * tomoeScale);
+    float dTomoe3 = sdTomoeTriplet(p, phi, 0.775, a3, 0.069 * tomoeScale);
 
     // Tomoe emerge smoothly right behind their ring
     float mT1 = smoothstep(0.55, 1.35, reveal);
@@ -194,12 +201,12 @@ void main() {
 
         // Concentrated warm pale-gold glow in the central lunar maria (just like Image 2)
         float coreLight = pow(facing, 2.2) * smoothstep(0.46, 0.86, crater);
-        vec3 deepCrimson = vec3(0.46, 0.014, 0.014);
-        vec3 fieryRed = vec3(0.88, 0.055, 0.022);
+        vec3 deepCrimson = mix(vec3(0.46, 0.014, 0.014), vec3(0.58, 0.024, 0.018), uSealView);
+        vec3 fieryRed = mix(vec3(0.88, 0.055, 0.022), vec3(0.98, 0.075, 0.028), uSealView);
         vec3 lunarGold = vec3(1.08, 0.78, 0.54);
 
         vec3 tsukuyomiMoon = mix(deepCrimson, fieryRed, smoothstep(0.2, 0.78, crater));
-        tsukuyomiMoon = mix(tsukuyomiMoon, lunarGold, coreLight * 0.92);
+        tsukuyomiMoon = mix(tsukuyomiMoon, lunarGold, coreLight * mix(0.92, 0.84, uSealView));
         // Clean scarlet outer rim defining the full moon silhouette
         tsukuyomiMoon += vec3(0.88, 0.05, 0.025) * pow(1.0 - facing, 3.2) * 0.34;
 
@@ -208,12 +215,16 @@ void main() {
         color = mix(color, tsukuyomiMoon, moonBlend);
 
         // Etch the Rinne Sharingan onto the camera-facing lunar disc
-        vec2 eye = rinneSharingan(normal, vCenterToCamView, uRevealRings, uEyeSpin);
+        vec2 eye = rinneSharingan(normal, vCenterToCamView, uRevealRings, uEyeSpin, uSealView);
         float eyeStrength = smoothstep(0.02, 0.65, uTsukuyomi);
         // Subtle dark crimson recessed edge halo around rings & tomoe
         color *= 1.0 - eye.y * 0.28 * eyeStrength;
         // Deep obsidian-burgundy ink for unmistakable contrast against the crimson moon
-        vec3 sigilInk = mix(vec3(0.14, 0.004, 0.006), vec3(0.055, 0.003, 0.005), moonBlend);
+        vec3 sigilInk = mix(
+            mix(vec3(0.14, 0.004, 0.006), vec3(0.055, 0.003, 0.005), moonBlend),
+            vec3(0.032, 0.002, 0.004),
+            uSealView
+        );
         color = mix(color, sigilInk, eye.x * (0.52 + 0.46 * eyeStrength));
     }
 
@@ -281,6 +292,8 @@ export interface MoonUniforms {
     uRevealRings: { value: number };
     /** Rotation angle of the Rinne Sharingan tomoe rings. */
     uEyeSpin: { value: number };
+    /** 0 at close-up, 1 when viewed from zenith inside the final Soul-Body seal. */
+    uSealView: { value: number };
 }
 
 export function createMoonMaterials(logo: THREE.Texture, lowPower: boolean) {
@@ -290,6 +303,7 @@ export function createMoonMaterials(logo: THREE.Texture, lowPower: boolean) {
         uTsukuyomi: { value: 0 },
         uRevealRings: { value: 0 },
         uEyeSpin: { value: 0 },
+        uSealView: { value: 0 },
         uLogo: { value: logo },
     };
 
