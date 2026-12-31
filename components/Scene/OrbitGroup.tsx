@@ -39,7 +39,8 @@ export default function OrbitGroup({
     const [hovered, setHovered] = useState(false);
     const isSelected = activeAsteroid === data.id;
     const isTsukuyomi = tsukuyomiPhase !== "idle";
-    const isSealAligned = tsukuyomiPhase === "aligning" || tsukuyomiPhase === "seal";
+    const isSealAligned =
+        tsukuyomiPhase === "monologue" || tsukuyomiPhase === "aligning" || tsukuyomiPhase === "seal";
 
     const signature = useMemo(() => resolveAsteroidSignature(data), [data]);
     const portraitInclination = getPortraitOrbitInclination(index, totalCount);
@@ -47,7 +48,7 @@ export default function OrbitGroup({
     useLayoutEffect(() => {
         if (hasInitInclinationRef.current || !inclinationRef.current) return;
         const phase = useAppStore.getState().tsukuyomiPhase;
-        const alignFlat = phase === "aligning" || phase === "seal";
+        const alignFlat = phase === "monologue" || phase === "aligning" || phase === "seal";
         inclinationRef.current.rotation.x = isPortraitMobile && !alignFlat ? portraitInclination : 0;
         hasInitInclinationRef.current = true;
     }, [isPortraitMobile, portraitInclination]);
@@ -66,13 +67,19 @@ export default function OrbitGroup({
         const phase = useAppStore.getState().tsukuyomiPhase;
 
         if (inclinationRef.current) {
-            const alignFlat = phase === "aligning" || phase === "seal";
+            const alignFlat = phase === "monologue" || phase === "aligning" || phase === "seal";
             const targetInclination = isPortraitMobile && !alignFlat ? portraitInclination : 0;
             damp(inclinationRef.current.rotation, "x", targetInclination, 0.45, dt);
         }
 
-        // Drive continuous swallow clock: advances 0 -> 1.65s during awakening/aligning/seal, reverses smoothly on waking/idle
-        if (phase === "awakening" || phase === "aligning" || phase === "seal") {
+        // Drive continuous swallow clock: advances 0 -> 1.65s across active phases, reverses smoothly on waking/idle
+        if (
+            phase === "awakening" ||
+            phase === "diving" ||
+            phase === "monologue" ||
+            phase === "aligning" ||
+            phase === "seal"
+        ) {
             swallowClockRef.current = Math.min(swallowClockRef.current + swallowStep, 1.65);
         } else if (swallowClockRef.current > 0) {
             swallowClockRef.current = Math.max(swallowClockRef.current - swallowStep * 1.45, 0);

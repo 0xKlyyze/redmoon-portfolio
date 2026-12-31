@@ -58,12 +58,15 @@ const FOLLOW_DAMP_RATE = 12;
 
 // Infinite Tsukuyomi choreography timings (seconds)
 const TSUKUYOMI_VORTEX_DURATION = 1.35;
-const TSUKUYOMI_CLOSEUP_DURATION = 1.1;
-const TSUKUYOMI_AWAKENING_TOTAL = 3.35;
-const TSUKUYOMI_ZENITH_CLIMB = 1.45;
-const TSUKUYOMI_ZENITH_HOLD = 0.25;
-const TSUKUYOMI_ZENITH_SETTLE = 1.15;
-const TSUKUYOMI_ALIGN_DURATION = TSUKUYOMI_ZENITH_CLIMB + TSUKUYOMI_ZENITH_HOLD + TSUKUYOMI_ZENITH_SETTLE;
+const TSUKUYOMI_CLOSEUP_DURATION = 1.05;
+const TSUKUYOMI_AWAKENING_TOTAL = 3.1;
+const TSUKUYOMI_DIVE_DURATION = 0.95;
+// Stops 0.25u outside the Moon front pole (2.70u) so the central dark pupil fills
+// 100% of both desktop 16:9 and portrait mobile viewports without clipping the sphere.
+const TSUKUYOMI_PUPIL_DIVE_Z = 2.95;
+const TSUKUYOMI_ZENITH_REVEAL = 1.1;
+const TSUKUYOMI_ZENITH_SETTLE = 1.0;
+const TSUKUYOMI_ALIGN_DURATION = TSUKUYOMI_ZENITH_REVEAL + TSUKUYOMI_ZENITH_SETTLE;
 const TSUKUYOMI_WAKE_DURATION = 1.15;
 
 function easeInOutCubic(t: number): number {
@@ -142,6 +145,7 @@ export default function CameraController({ framing }: CameraControllerProps = {}
     const prevTsukuyomiRef = useRef<TsukuyomiPhase>("idle");
     const tsukElapsedRef = useRef(0);
     const tsukNeedsCaptureRef = useRef(false);
+    const tsukStartPosRef = useRef(new THREE.Vector3());
     const tsukStartSphRef = useRef(new THREE.Spherical());
     const tsukEndSphRef = useRef(new THREE.Spherical());
     const tsukStartTargetRef = useRef(new THREE.Vector3());
@@ -370,6 +374,7 @@ export default function CameraController({ framing }: CameraControllerProps = {}
         }
 
         if (tsukNeedsCaptureRef.current) {
+            tsukStartPosRef.current.copy(state.camera.position);
             tsukStartSphRef.current.setFromVector3(state.camera.position);
             tsukStartTargetRef.current.copy(controls ? controls.target : ORIGIN);
             tsukStartAnchorRef.current.u = currentAnchorRef.current.u;
@@ -456,35 +461,68 @@ export default function CameraController({ framing }: CameraControllerProps = {}
             state.camera.updateMatrixWorld();
 
             if (elapsed >= TSUKUYOMI_AWAKENING_TOTAL) {
-                setTsukuyomiPhase("aligning");
+                setTsukuyomiPhase("diving");
             }
+            return;
+        }
+
+        if (tsukPhase === "diving") {
+            // Plunge straight into the black central pupil of the Rinne Sharingan Moon
+            const elapsed = tsukElapsedRef.current;
+            const rawT = Math.min(elapsed / TSUKUYOMI_DIVE_DURATION, 1);
+            const diveEase = Math.pow(rawT, 2.35);
+            const centerEase = easeInOutCubic(Math.min(rawT * 1.45, 1));
+            const startPos = tsukStartPosRef.current;
+
+            state.camera.position.set(
+                THREE.MathUtils.lerp(startPos.x, 0, centerEase),
+                THREE.MathUtils.lerp(startPos.y, 0, centerEase),
+                THREE.MathUtils.lerp(startPos.z, TSUKUYOMI_PUPIL_DIVE_Z, diveEase),
+            );
+            currentTargetRef.current.copy(ORIGIN);
+            currentAnchorRef.current.u = CENTER_VIEWPORT_ANCHOR.u;
+            currentAnchorRef.current.v = CENTER_VIEWPORT_ANCHOR.v;
+            syncViewOffset(state.camera, width, height);
+            state.camera.lookAt(ORIGIN);
+            state.camera.updateMatrixWorld();
+
+            if (elapsed >= TSUKUYOMI_DIVE_DURATION) {
+                setTsukuyomiPhase("monologue");
+            }
+            return;
+        }
+
+        if (tsukPhase === "monologue") {
+            // Behind the solid obsidian void, position quietly overhead at zenith so the
+            // 3D mandala is already centered and flat when Line 5 erupts out of the darkness.
+            tsukEndSphRef.current.set(sealLayout.revealZenithHeight * 0.86, 0.002, 0);
+            state.camera.position.setFromSpherical(tsukEndSphRef.current);
+            currentTargetRef.current.copy(ORIGIN);
+            currentAnchorRef.current.u = CENTER_VIEWPORT_ANCHOR.u;
+            currentAnchorRef.current.v = CENTER_VIEWPORT_ANCHOR.v;
+            syncViewOffset(state.camera, width, height);
+            state.camera.lookAt(ORIGIN);
+            state.camera.updateMatrixWorld();
             return;
         }
 
         if (tsukPhase === "aligning") {
             const elapsed = tsukElapsedRef.current;
-            const startSph = tsukStartSphRef.current;
+            const revealStartHeight = sealLayout.revealZenithHeight * 0.86;
 
-            if (elapsed < TSUKUYOMI_ZENITH_CLIMB) {
-                // Sub-beat 2A: Climb smoothly along meridian to dead-center unclipped zenith (v = 0.50)
-                const climbEase = easeInOutCubic(Math.min(elapsed / TSUKUYOMI_ZENITH_CLIMB, 1));
-                const radius = THREE.MathUtils.lerp(startSph.radius, sealLayout.revealZenithHeight, climbEase);
-                const phi = THREE.MathUtils.lerp(startSph.phi, 0.002, climbEase);
-                const theta = startSph.theta + shortestAngleDelta(startSph.theta, 0) * climbEase;
+            if (elapsed < TSUKUYOMI_ZENITH_REVEAL) {
+                // Sub-beat 3A: Pull smoothly back from the blazing moon as the darkness parts
+                // and the 3D crimson seal rings + 8 radial spokes shoot outward
+                const revealEase = easeCameraTransition(Math.min(elapsed / TSUKUYOMI_ZENITH_REVEAL, 1));
+                const radius = THREE.MathUtils.lerp(revealStartHeight, sealLayout.revealZenithHeight, revealEase);
 
-                tsukEndSphRef.current.set(radius, phi, theta);
-                state.camera.position.setFromSpherical(tsukEndSphRef.current);
-                currentAnchorRef.current.u = CENTER_VIEWPORT_ANCHOR.u;
-                currentAnchorRef.current.v = CENTER_VIEWPORT_ANCHOR.v;
-            } else if (elapsed < TSUKUYOMI_ZENITH_CLIMB + TSUKUYOMI_ZENITH_HOLD) {
-                // Brief centered hold so the symmetrical 3D mandala registers cleanly
-                tsukEndSphRef.current.set(sealLayout.revealZenithHeight, 0.002, 0);
+                tsukEndSphRef.current.set(radius, 0.002, 0);
                 state.camera.position.setFromSpherical(tsukEndSphRef.current);
                 currentAnchorRef.current.u = CENTER_VIEWPORT_ANCHOR.u;
                 currentAnchorRef.current.v = CENTER_VIEWPORT_ANCHOR.v;
             } else {
-                // Sub-beat 2B: Smoothly settle into the exact Stage 3 altitude & vertical anchor BEFORE Stage 3 mounts
-                const settleElapsed = elapsed - TSUKUYOMI_ZENITH_CLIMB - TSUKUYOMI_ZENITH_HOLD;
+                // Sub-beat 3B: Smoothly settle into the exact Stage 4 altitude & vertical anchor BEFORE 2D seal mounts
+                const settleElapsed = elapsed - TSUKUYOMI_ZENITH_REVEAL;
                 const settleEase = easeInOutCubic(Math.min(settleElapsed / TSUKUYOMI_ZENITH_SETTLE, 1));
                 const radius = THREE.MathUtils.lerp(
                     sealLayout.revealZenithHeight,

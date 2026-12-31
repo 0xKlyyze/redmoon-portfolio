@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { damp, damp3 } from "maath/easing";
 import { useAppStore } from "@/store/useAppStore";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { unlockTsukuyomiAudio } from "@/utils/tsukuyomiAudio";
 import { createMoonMaterials, MOON_RADIUS } from "./lib/moonMaterial";
 import { SEAL_MOON_SCALE } from "./lib/tsukuyomiLayout";
 import { DESKTOP_LOGO_RING_RADII, PORTRAIT_LOGO_RING_RADII } from "./lib/portraitOrrery";
@@ -132,7 +133,12 @@ export default function Redmoon() {
 
         const phase = appState.tsukuyomiPhase;
         const clicks = appState.tsukuyomiClicks;
-        const activeTsukuyomi = phase === "awakening" || phase === "aligning" || phase === "seal";
+        const activeTsukuyomi =
+            phase === "awakening" ||
+            phase === "diving" ||
+            phase === "monologue" ||
+            phase === "aligning" ||
+            phase === "seal";
 
         if (phase === "awakening") {
             awakeningClockRef.current += Math.min(Math.max(delta, 0), 0.25);
@@ -152,7 +158,9 @@ export default function Redmoon() {
         const targetEnergy = activeTsukuyomi
             ? phase === "awakening"
                 ? 0.85 + absorbPulse * 0.65
-                : 0.65
+                : phase === "diving"
+                  ? 0.95
+                  : 0.65
             : pulsing
               ? 2
               : hovered
@@ -174,16 +182,16 @@ export default function Redmoon() {
         damp(uTsukuyomi, "value", targetTsukuyomi, activeTsukuyomi ? 0.34 : 0.26, dt);
         damp(uRevealRings, "value", targetReveal, activeTsukuyomi ? 0.3 : 0.24, dt);
 
-        // Spin velocity surges dramatically on awakening then settles into hypnotic drift
+        // Spin velocity surges dramatically on awakening/dive then settles into hypnotic drift
         const targetSpinVel =
-            phase === "awakening"
+            phase === "awakening" || phase === "diving"
                 ? 1.55
-                : phase === "aligning" || phase === "seal"
+                : phase === "monologue" || phase === "aligning" || phase === "seal"
                   ? 0.28
                   : clicks > 0
                     ? 0.18 + clicks * 0.14
                     : 0;
-        damp(spinVelocityRef, "current", targetSpinVel, phase === "awakening" ? 0.4 : 0.55, dt);
+        damp(spinVelocityRef, "current", targetSpinVel, phase === "awakening" || phase === "diving" ? 0.4 : 0.55, dt);
         uEyeSpin.value += dt * spinVelocityRef.current;
 
         if (lightRef.current) {
@@ -199,8 +207,8 @@ export default function Redmoon() {
             coreRef.current.rotation.z = Math.cos(time * 0.1) * (activeTsukuyomi ? 0.01 : 0.03);
         }
 
-        // Flatten the 3 inner rings smoothly into the XZ orbital plane during zenith alignment
-        const alignRings = phase === "aligning" || phase === "seal";
+        // Flatten the 3 inner rings smoothly into the XZ orbital plane during monologue & zenith alignment
+        const alignRings = phase === "monologue" || phase === "aligning" || phase === "seal";
         if (ringRef1.current) {
             if (alignRings) {
                 damp(ringRef1.current.rotation, "x", Math.PI / 2, 0.45, dt);
@@ -237,7 +245,7 @@ export default function Redmoon() {
 
         if (groupRef.current) {
             const targetScale =
-                phase === "aligning" || phase === "seal"
+                phase === "monologue" || phase === "aligning" || phase === "seal"
                     ? SEAL_MOON_SCALE
                     : activeTsukuyomi
                       ? 1.08 + absorbPulse * 0.08
@@ -262,6 +270,7 @@ export default function Redmoon() {
             onClick={(e) => {
                 if (e.delta > 10) return;
                 e.stopPropagation();
+                unlockTsukuyomiAudio();
                 registerMoonClick();
             }}
         >

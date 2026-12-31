@@ -138,7 +138,7 @@ export default function Starfield() {
         const pulsing = Date.now() - appState.lastInteractionTime < 700;
         const tsukPhase = appState.tsukuyomiPhase;
         const targetWarp =
-            tsukPhase === "awakening"
+            tsukPhase === "awakening" || tsukPhase === "diving"
                 ? isMobile
                     ? 0.4
                     : 0.75

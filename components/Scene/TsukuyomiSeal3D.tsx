@@ -156,19 +156,25 @@ export default function TsukuyomiSeal3D() {
             phase === "aligning" || phase === "seal"
                 ? 1
                 : phase === "awakening"
-                  ? 0.25
-                  : 0;
+                  ? 0.22
+                  : phase === "monologue"
+                    ? 0.14
+                    : 0;
         const targetFade =
             phase === "aligning"
                 ? 1
-                : phase === "seal"
-                  ? 0
-                  : phase === "awakening"
-                    ? 0.22
-                    : 0;
+                : phase === "awakening"
+                  ? 0.18
+                  : 0;
 
-        damp(progressRef, "current", targetProgress, phase === "aligning" ? 0.5 : 0.35, dt);
-        damp(fadeRef, "current", targetFade, phase === "seal" ? 0.22 : phase === "waking" ? 0.22 : 0.38, dt);
+        damp(progressRef, "current", targetProgress, phase === "aligning" ? 0.42 : 0.32, dt);
+        damp(
+            fadeRef,
+            "current",
+            targetFade,
+            phase === "seal" || phase === "waking" || phase === "diving" ? 0.2 : 0.34,
+            dt,
+        );
 
         material.uniforms.uTime.value = state.clock.elapsedTime;
         material.uniforms.uProgress.value = progressRef.current;

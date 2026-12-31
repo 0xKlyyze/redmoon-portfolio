@@ -135,11 +135,11 @@ export default function Effects() {
         const tsukPhase = appState.tsukuyomiPhase;
 
         const targetBloom =
-            tsukPhase === "awakening"
+            tsukPhase === "awakening" || tsukPhase === "diving"
                 ? 0.44
                 : tsukPhase === "aligning"
-                  ? 0.52
-                  : tsukPhase === "seal"
+                  ? 0.54
+                  : tsukPhase === "monologue" || tsukPhase === "seal"
                     ? 0.38
                     : sincePulse < 800
                       ? BLOOM_PULSE
@@ -148,11 +148,13 @@ export default function Effects() {
 
         if (finish) {
             const targetFringe =
-                tsukPhase === "awakening"
+                tsukPhase === "awakening" || tsukPhase === "diving"
                     ? 0.005
-                    : sincePulse < 800
-                      ? 0.02 * (1 - sincePulse / 800)
-                      : 0;
+                    : tsukPhase === "aligning"
+                      ? 0.0035
+                      : sincePulse < 800
+                        ? 0.02 * (1 - sincePulse / 800)
+                        : 0;
             damp(finish.uniforms.uFringe, "value", targetFringe, 0.12, dt);
 
             damp(shake, "current", sincePulse < 200 ? 0.015 : 0, 0.1, dt);

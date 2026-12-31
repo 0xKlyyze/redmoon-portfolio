@@ -50,7 +50,7 @@ export default function DebrisBelt() {
     useLayoutEffect(() => {
         if (hasInitTiltRef.current || !tiltGroupRef.current) return;
         const phase = useAppStore.getState().tsukuyomiPhase;
-        const alignFlat = phase === "aligning" || phase === "seal";
+        const alignFlat = phase === "monologue" || phase === "aligning" || phase === "seal";
         tiltGroupRef.current.rotation.z = isPortraitMobile && !alignFlat ? PORTRAIT_ORRERY_TILT_Z : 0;
         hasInitTiltRef.current = true;
     }, [isPortraitMobile]);
@@ -111,12 +111,17 @@ export default function DebrisBelt() {
         const phase = useAppStore.getState().tsukuyomiPhase;
 
         if (tiltGroupRef.current) {
-            const alignFlat = phase === "aligning" || phase === "seal";
+            const alignFlat = phase === "monologue" || phase === "aligning" || phase === "seal";
             const targetTiltZ = isPortraitMobile && !alignFlat ? PORTRAIT_ORRERY_TILT_Z : 0;
             damp(tiltGroupRef.current.rotation, "z", targetTiltZ, 0.45, dt);
         }
 
-        const isSwallowing = phase === "awakening" || phase === "aligning" || phase === "seal";
+        const isSwallowing =
+            phase === "awakening" ||
+            phase === "diving" ||
+            phase === "monologue" ||
+            phase === "aligning" ||
+            phase === "seal";
         if (isSwallowing) {
             swallowClock.current = Math.min(swallowClock.current + swallowStep, 1.65);
         } else if (swallowClock.current > 0) {
