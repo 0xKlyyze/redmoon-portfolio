@@ -757,6 +757,39 @@ export default function HUD() {
                                             />
                                         </div>
 
+                                        {/* Compact Prev/Next stepper rail for touring products in mobile focus mode */}
+                                        {(asteroids.length > 1 || indexLabel) && (
+                                            <div className="flex items-center gap-1.5 mb-2.5">
+                                                {asteroids.length > 1 && (
+                                                    <>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleStep(-1)}
+                                                            onPointerDown={(e) => e.stopPropagation()}
+                                                            aria-label="Previous orbiting product"
+                                                            className="inline-flex items-center justify-center w-7 h-7 rounded-[3px] bg-penumbra border border-[var(--rm-rule)] text-chalk-muted hover:text-chalk active:bg-obsidian transition-colors"
+                                                        >
+                                                            <Icons.ArrowLeft className="w-3.5 h-3.5" />
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleStep(1)}
+                                                            onPointerDown={(e) => e.stopPropagation()}
+                                                            aria-label="Next orbiting product"
+                                                            className="inline-flex items-center justify-center w-7 h-7 rounded-[3px] bg-penumbra border border-[var(--rm-rule)] text-chalk-muted hover:text-chalk active:bg-obsidian transition-colors"
+                                                        >
+                                                            <Icons.ArrowRight className="w-3.5 h-3.5" />
+                                                        </button>
+                                                    </>
+                                                )}
+                                                {indexLabel && (
+                                                    <span className="ml-1 font-mono text-[11px] tabular-data text-chalk-quiet">
+                                                        {indexLabel}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        )}
+
                                         <div className="flex items-start gap-3 min-w-0 pt-0.5">
                                             <Image
                                                 src={data.visualAsset.logo}

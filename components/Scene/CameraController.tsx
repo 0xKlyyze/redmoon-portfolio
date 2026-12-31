@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
@@ -19,6 +19,12 @@ import {
     type CameraFramingConfig,
     type ViewportAnchor,
 } from "./lib/cameraFraming";
+import {
+    PORTRAIT_OVERVIEW_ANCHOR,
+    computePortraitFov,
+    computePortraitOverviewCamera,
+    getPortraitMaxOrbitRadius,
+} from "./lib/portraitOrrery";
 
 export { DEFAULT_CAMERA_FRAMING, type CameraFramingConfig, type ViewportAnchor };
 
@@ -104,12 +110,16 @@ function syncTransitionControls(
 
 export default function CameraController({ framing }: CameraControllerProps = {}) {
     const activeAsteroid = useAppStore((state) => state.activeAsteroid);
+    const asteroids = useAppStore((state) => state.asteroids);
     const setIsTransitioning = useAppStore((state) => state.setIsTransitioning);
     const scene = useThree((state) => state.scene);
     const camera = useThree((state) => state.camera);
     const size = useThree((state) => state.size);
     const controls = useThree((state) => state.controls) as OrbitControlsImpl | null;
     const isMobile = useIsMobile();
+    const aspect = size.height > 0 ? size.width / size.height : 1;
+    const isPortraitMobile = isMobile && size.width < size.height;
+    const overviewAnchor = isPortraitMobile ? PORTRAIT_OVERVIEW_ANCHOR : CENTER_VIEWPORT_ANCHOR;
 
     const phaseRef = useRef<AnimationPhase>("idle");
     const prevAsteroidRef = useRef<string | null>(null);
@@ -142,32 +152,41 @@ export default function CameraController({ framing }: CameraControllerProps = {}
     const scratchPosRef = useRef(new THREE.Vector3());
     const scratchTargetRef = useRef(new THREE.Vector3());
 
-    const orbitDistance = isMobile ? 34 : 20;
-    const defaultHeight = isMobile ? 14 : 5;
+    const portraitMaxOrbitRadius = useMemo(
+        () => getPortraitMaxOrbitRadius(asteroids),
+        [asteroids],
+    );
+    const portraitCamera = useMemo(
+        () => computePortraitOverviewCamera(aspect, portraitMaxOrbitRadius),
+        [aspect, portraitMaxOrbitRadius],
+    );
+
     const zoomDistance = isMobile ? 8.8 : 5;
     const elevationAngle = isMobile ? MOBILE_ELEVATION_ANGLE : DESKTOP_ELEVATION_ANGLE;
-    defaultPositionRef.current.set(0, defaultHeight, orbitDistance);
+    if (isPortraitMobile) {
+        defaultPositionRef.current.set(
+            portraitCamera.position[0],
+            portraitCamera.position[1],
+            portraitCamera.position[2],
+        );
+    } else if (isMobile) {
+        defaultPositionRef.current.set(0, 14, 34);
+    } else {
+        defaultPositionRef.current.set(0, 5, 20);
+    }
 
-    // Aspect-compensate vertical FOV on narrow portrait viewports so horizontal orbit
-    // span remains comfortable without clipping side asteroids off-screen.
+    const hasInitAnchorRef = useRef(false);
+    const prevIsPortraitRef = useRef(isPortraitMobile);
+
+    // Aspect-compensate vertical FOV on narrow portrait viewports (`56°–64°`) while keeping desktop at `50°`.
     useEffect(() => {
         if (!(camera instanceof THREE.PerspectiveCamera)) return;
-        const aspect = size.height > 0 ? size.width / size.height : 1;
-        const desiredFov =
-            isMobile && aspect < 1
-                ? THREE.MathUtils.clamp(
-                      THREE.MathUtils.radToDeg(
-                          2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(50) / 2) / Math.max(aspect, 0.58)),
-                      ),
-                      52,
-                      66,
-                  )
-                : 50;
+        const desiredFov = isPortraitMobile ? computePortraitFov(aspect) : 50;
         if (Math.abs(camera.fov - desiredFov) > 0.1) {
             camera.fov = desiredFov;
             camera.updateProjectionMatrix();
         }
-    }, [camera, isMobile, size.width, size.height]);
+    }, [camera, isPortraitMobile, aspect]);
 
     const syncViewOffset = useCallback(
         (cam: THREE.Camera, width: number, height: number, force = false) => {
@@ -254,6 +273,30 @@ export default function CameraController({ framing }: CameraControllerProps = {}
         prevAsteroidRef.current = activeAsteroid;
     }, [activeAsteroid, scene, setIsTransitioning]);
 
+    // Apply initial overview viewport anchor before first paint so portrait mobile has zero jump on mount.
+    useLayoutEffect(() => {
+        if (hasInitAnchorRef.current || size.width <= 0 || size.height <= 0) return;
+        currentAnchorRef.current.u = overviewAnchor.u;
+        currentAnchorRef.current.v = overviewAnchor.v;
+        syncViewOffset(camera, size.width, size.height, true);
+        hasInitAnchorRef.current = true;
+    }, [camera, overviewAnchor.u, overviewAnchor.v, size.width, size.height, syncViewOffset]);
+
+    // Reframe idle camera cleanly when switching between portrait mobile and landscape/desktop.
+    useEffect(() => {
+        if (prevIsPortraitRef.current === isPortraitMobile) return;
+        prevIsPortraitRef.current = isPortraitMobile;
+        if (phaseRef.current !== "idle") return;
+        camera.position.copy(defaultPositionRef.current);
+        if (controls) {
+            controls.target.copy(ORIGIN);
+        }
+        syncTransitionControls(controls, camera, ORIGIN);
+        currentAnchorRef.current.u = overviewAnchor.u;
+        currentAnchorRef.current.v = overviewAnchor.v;
+        syncViewOffset(camera, size.width, size.height, true);
+    }, [camera, controls, isPortraitMobile, overviewAnchor.u, overviewAnchor.v, size.width, size.height, syncViewOffset]);
+
     // Re-sync active frustum offset whenever the viewport resizes.
     useEffect(() => {
         if (lastViewRef.current.active) {
@@ -281,9 +324,30 @@ export default function CameraController({ framing }: CameraControllerProps = {}
         // PHASE: IDLE (Free user OrbitControls)
         // ============================================
         if (phase === "idle") {
-            if (lastViewRef.current.active) {
-                currentAnchorRef.current.u = CENTER_VIEWPORT_ANCHOR.u;
-                currentAnchorRef.current.v = CENTER_VIEWPORT_ANCHOR.v;
+            const anchorAlpha = 1 - Math.exp(-ANCHOR_DAMP_RATE * step);
+            if (
+                Math.abs(currentAnchorRef.current.u - overviewAnchor.u) > 1e-4 ||
+                Math.abs(currentAnchorRef.current.v - overviewAnchor.v) > 1e-4
+            ) {
+                currentAnchorRef.current.u = THREE.MathUtils.lerp(
+                    currentAnchorRef.current.u,
+                    overviewAnchor.u,
+                    anchorAlpha,
+                );
+                currentAnchorRef.current.v = THREE.MathUtils.lerp(
+                    currentAnchorRef.current.v,
+                    overviewAnchor.v,
+                    anchorAlpha,
+                );
+                syncViewOffset(state.camera, width, height);
+            } else if (
+                Math.abs(currentAnchorRef.current.u - overviewAnchor.u) > 0 ||
+                Math.abs(currentAnchorRef.current.v - overviewAnchor.v) > 0 ||
+                (overviewAnchor === CENTER_VIEWPORT_ANCHOR && lastViewRef.current.active) ||
+                (overviewAnchor !== CENTER_VIEWPORT_ANCHOR && !lastViewRef.current.active)
+            ) {
+                currentAnchorRef.current.u = overviewAnchor.u;
+                currentAnchorRef.current.v = overviewAnchor.v;
                 syncViewOffset(state.camera, width, height, true);
             }
             return;
@@ -313,8 +377,8 @@ export default function CameraController({ framing }: CameraControllerProps = {}
             if (rawT >= 1) {
                 state.camera.position.copy(defaultPos);
                 currentTargetRef.current.copy(ORIGIN);
-                currentAnchorRef.current.u = CENTER_VIEWPORT_ANCHOR.u;
-                currentAnchorRef.current.v = CENTER_VIEWPORT_ANCHOR.v;
+                currentAnchorRef.current.u = overviewAnchor.u;
+                currentAnchorRef.current.v = overviewAnchor.v;
             } else {
                 const endSph = endSphericalRef.current.setFromVector3(defaultPos);
                 interpolateOrbitalPosition(
@@ -330,12 +394,12 @@ export default function CameraController({ framing }: CameraControllerProps = {}
                 currentTargetRef.current.lerpVectors(startTargetPosRef.current, ORIGIN, ease);
                 currentAnchorRef.current.u = THREE.MathUtils.lerp(
                     startAnchorRef.current.u,
-                    CENTER_VIEWPORT_ANCHOR.u,
+                    overviewAnchor.u,
                     ease,
                 );
                 currentAnchorRef.current.v = THREE.MathUtils.lerp(
                     startAnchorRef.current.v,
-                    CENTER_VIEWPORT_ANCHOR.v,
+                    overviewAnchor.v,
                     ease,
                 );
             }

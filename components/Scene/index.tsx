@@ -1,21 +1,50 @@
 "use client";
 
 import { Canvas } from "@react-three/fiber";
-import { Suspense, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { ACESFilmicToneMapping } from "three";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useAppStore } from "@/store/useAppStore";
 import SceneContent from "./SceneContent";
 import Warmup from "./Warmup";
 import { SCENE_BLACK } from "./Environment";
+import {
+    computePortraitOverviewCamera,
+    getPortraitMaxOrbitRadius,
+} from "./lib/portraitOrrery";
 
 export default function Scene() {
     const isMobile = useIsMobile();
+    const asteroids = useAppStore((state) => state.asteroids);
     const [isLive, setIsLive] = useState(false);
 
-    // Mobile-optimized elevated orbital overview so all 5 orbits read cleanly on portrait screens
-    const cameraPosition: [number, number, number] = isMobile ? [0, 14, 34] : [0, 5, 20];
-    const cameraFov = isMobile ? 58 : 50;
+    // Match CameraController's exact initial portrait camera so there is zero jump on mount
+    const { cameraPosition, cameraFov } = useMemo(() => {
+        if (!isMobile) {
+            return {
+                cameraPosition: [0, 5, 20] as [number, number, number],
+                cameraFov: 50,
+            };
+        }
+        const aspect =
+            typeof window !== "undefined" && window.innerHeight > 0
+                ? window.innerWidth / window.innerHeight
+                : 390 / 844;
+        if (aspect < 1) {
+            const portraitCam = computePortraitOverviewCamera(
+                aspect,
+                getPortraitMaxOrbitRadius(asteroids),
+            );
+            return {
+                cameraPosition: portraitCam.position,
+                cameraFov: portraitCam.fov,
+            };
+        }
+        return {
+            cameraPosition: [0, 14, 34] as [number, number, number],
+            cameraFov: 50,
+        };
+    }, [isMobile, asteroids]);
 
     return (
         <div className="canvas-container bg-deep-void">

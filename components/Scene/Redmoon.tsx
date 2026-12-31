@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useTexture, useCursor, Float } from "@react-three/drei";
 import * as THREE from "three";
 import { damp, damp3 } from "maath/easing";
@@ -9,6 +9,7 @@ import { useAppStore } from "@/store/useAppStore";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { SCENE_ASSETS } from "@/lib/sceneAssets";
 import { createMoonMaterials, MOON_RADIUS } from "./lib/moonMaterial";
+import { DESKTOP_LOGO_RING_RADII, PORTRAIT_LOGO_RING_RADII } from "./lib/portraitOrrery";
 import Embers from "./Embers";
 import OrbitTrail from "./OrbitTrail";
 
@@ -76,6 +77,11 @@ function OrbitingLogoRing({
 export default function Redmoon() {
     const triggerPulse = useAppStore((state) => state.triggerPulse);
     const isMobile = useIsMobile();
+    const size = useThree((state) => state.size);
+    const isPortraitMobile = isMobile && size.width < size.height;
+    const [logoRadius1, logoRadius2, logoRadius3] = isPortraitMobile
+        ? PORTRAIT_LOGO_RING_RADII
+        : DESKTOP_LOGO_RING_RADII;
     const coreRef = useRef<THREE.Mesh>(null);
     const groupRef = useRef<THREE.Group>(null);
     const lightRef = useRef<THREE.PointLight>(null);
@@ -180,7 +186,7 @@ export default function Redmoon() {
 
             {/* Rings of logos orbiting at different speeds */}
             <OrbitingLogoRing
-                radius={4.5}
+                radius={logoRadius1}
                 speed={0.3}
                 rotationAxis="y"
                 logoTexture={logoTexture}
@@ -191,7 +197,7 @@ export default function Redmoon() {
 
             <group rotation={[Math.PI / 3, 0, 0]}>
                 <OrbitingLogoRing
-                    radius={5.2}
+                    radius={logoRadius2}
                     speed={-0.2}
                     rotationAxis="y"
                     logoTexture={logoTexture}
@@ -203,7 +209,7 @@ export default function Redmoon() {
 
             <group rotation={[0, 0, Math.PI / 4]}>
                 <OrbitingLogoRing
-                    radius={5.8}
+                    radius={logoRadius3}
                     speed={0.15}
                     rotationAxis="y"
                     logoTexture={logoTexture}
