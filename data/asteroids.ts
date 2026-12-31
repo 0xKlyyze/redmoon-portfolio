@@ -10,4 +10,13 @@ import type { AsteroidData } from "@/types";
 import { PRODUCTS } from "@/lib/seo/entities";
 import { toAsteroidData } from "@/lib/seo/toAsteroid";
 
-export const ASTEROIDS: AsteroidData[] = PRODUCTS.map(toAsteroidData);
+export const HIDDEN_SCENE_PROJECT_SLUGS = new Set(["nutriko"]);
+
+/** Whether a project should appear as an orbiting asteroid in the 3D scene. */
+export function isVisibleInScene(project: Pick<AsteroidData, "id" | "name">): boolean {
+  const id = project.id?.trim().toLowerCase();
+  const name = project.name?.trim().toLowerCase();
+  return !HIDDEN_SCENE_PROJECT_SLUGS.has(id) && !HIDDEN_SCENE_PROJECT_SLUGS.has(name);
+}
+
+export const ASTEROIDS: AsteroidData[] = PRODUCTS.map(toAsteroidData).filter(isVisibleInScene);

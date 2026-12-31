@@ -14,12 +14,16 @@ export const PORTRAIT_DEBRIS_OUTER_RADIUS = 11.4;
 export const PORTRAIT_LOGO_RING_RADII = [3.85, 4.35, 4.85] as const;
 export const DESKTOP_LOGO_RING_RADII = [4.5, 5.2, 5.8] as const;
 
-/** Diagonal "Portrait Orrery" tilt around Z (~45.8 deg) and per-orbit X inclination spread (~+-6.9 deg). */
+/** Diagonal "Portrait Orrery" tilt around Z (~45.8 deg) and per-orbit X inclination spread (~+-8.6 deg). */
 export const PORTRAIT_ORRERY_TILT_Z = 0.8;
-export const PORTRAIT_ORBIT_INCLINATION_MAX = 0.12;
+export const PORTRAIT_ORBIT_INCLINATION_MAX = 0.15;
 
-/** Portrait overview elevation pitch (26 deg) and upward sky anchor above the bottom Ephemeris Plate. */
-export const PORTRAIT_OVERVIEW_PITCH = (26 * Math.PI) / 180;
+/**
+ * Portrait overview elevation pitch (48 deg) and upward sky anchor above the bottom Ephemeris Plate.
+ * Combined with the 45.8 deg Z-tilt, this yields an effective ~31 deg viewing angle onto the orbital
+ * plane—opening the ellipses vertically so asteroid labels overlap far less while preserving 3D depth.
+ */
+export const PORTRAIT_OVERVIEW_PITCH = (48 * Math.PI) / 180;
 export const PORTRAIT_OVERVIEW_ANCHOR: ViewportAnchor = { u: 0.5, v: 0.44 };
 
 /** Portrait vertical FOV range and horizontal fill budget (leaves ~5% tightest-side / ~9% avg margin). */
@@ -27,7 +31,7 @@ export const PORTRAIT_FOV_MIN = 56;
 export const PORTRAIT_FOV_MAX = 64;
 const PORTRAIT_HORIZONTAL_FILL = 0.9;
 const PORTRAIT_MIN_CAMERA_DISTANCE = 22;
-const PORTRAIT_MAX_CAMERA_DISTANCE = 38;
+const PORTRAIT_MAX_CAMERA_DISTANCE = 40;
 
 /** Computes dynamic min/max `orbitDistance` from runtime store asteroids (works with static or Firestore data). */
 export function getOrbitDistanceBounds(
