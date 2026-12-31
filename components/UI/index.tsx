@@ -5,42 +5,51 @@ import { useEffect, useState } from "react";
 import { LayoutGroup } from "framer-motion";
 import Navigation from "./Navigation";
 import HeroOverlay from "./HeroOverlay";
+import CompanyModal from "./CompanyModal";
 import { AdminProvider, useAdmin } from "@/components/Admin/AdminProvider";
 import { useAppStore } from "@/store/useAppStore";
 
-// Closed until the visitor clicks something, and they carry the whole lucide icon
-// set (icon names come from Firestore), so none of this may delay the scene.
+// Closed until the visitor clicks something, and HUD/Admin carry large chunks
+// (lucide icon set / editor UI), so none of these may delay the scene.
+// CompanyModal is statically imported (~3.8 KB brotli) for instant About reveal.
 const HUD = dynamic(() => import("./HUD"), { ssr: false });
-const CompanyModal = dynamic(() => import("./CompanyModal"), { ssr: false });
 const TsukuyomiOverlay = dynamic(() => import("./TsukuyomiOverlay"), { ssr: false });
 const AdminPanel = dynamic(() => import("@/components/Admin/AdminPanel"), { ssr: false });
 
-/** Mounts the panels when the browser goes idle after the scene is up, or at once if one is opened first. */
+/** Mounts deferred panels when the browser goes idle after the scene is up, or at once if one is opened first. */
 function Panels() {
     const isSceneReady = useAppStore((state) => state.isSceneReady);
     const hasSelection = useAppStore((state) => state.activeAsteroid !== null);
-    const isCompanyModalOpen = useAppStore((state) => state.isCompanyModalOpen);
     const hasTsukuyomi = useAppStore(
         (state) => state.tsukuyomiClicks > 0 || state.tsukuyomiPhase !== "idle",
     );
     const fetchAsteroids = useAppStore((state) => state.fetchAsteroids);
     const { isAdmin } = useAdmin();
-    const [mounted, setMounted] = useState(false);
+    const [hudMounted, setHudMounted] = useState(false);
+    const [tsukuyomiMounted, setTsukuyomiMounted] = useState(false);
 
     useEffect(() => {
-        if (mounted) return;
-        if (hasSelection || isCompanyModalOpen || hasTsukuyomi) {
-            setMounted(true);
-            return;
-        }
+        if (hasSelection && !hudMounted) setHudMounted(true);
+    }, [hasSelection, hudMounted]);
+
+    useEffect(() => {
+        if (hasTsukuyomi && !tsukuyomiMounted) setTsukuyomiMounted(true);
+    }, [hasTsukuyomi, tsukuyomiMounted]);
+
+    useEffect(() => {
+        if (hudMounted && tsukuyomiMounted) return;
         if (!isSceneReady) return;
+        const mountAll = () => {
+            setHudMounted(true);
+            setTsukuyomiMounted(true);
+        };
         if (typeof window.requestIdleCallback !== "function") {
-            const timer = setTimeout(() => setMounted(true), 1500); // Safari
+            const timer = setTimeout(mountAll, 1500); // Safari
             return () => clearTimeout(timer);
         }
-        const idle = window.requestIdleCallback(() => setMounted(true), { timeout: 4000 });
+        const idle = window.requestIdleCallback(mountAll, { timeout: 4000 });
         return () => window.cancelIdleCallback(idle);
-    }, [mounted, isSceneReady, hasSelection, isCompanyModalOpen, hasTsukuyomi]);
+    }, [hudMounted, tsukuyomiMounted, isSceneReady]);
 
     // The page ships its projects (app/page.tsx). Admins get the live list, since
     // they are about to edit it.
@@ -50,9 +59,8 @@ function Panels() {
 
     return (
         <>
-            {mounted && <HUD />}
-            {mounted && <CompanyModal />}
-            {mounted && <TsukuyomiOverlay />}
+            {hudMounted && <HUD />}
+            {tsukuyomiMounted && <TsukuyomiOverlay />}
             {isAdmin && <AdminPanel />}
         </>
     );
@@ -61,13 +69,14 @@ function Panels() {
 export default function UIOverlay() {
     return (
         <AdminProvider>
-            <LayoutGroup>
-                <div className="ui-layer absolute inset-0 pointer-events-none">
+            <div className="ui-layer absolute inset-0 pointer-events-none">
+                <LayoutGroup id="orbital-shell">
                     <Navigation />
                     <HeroOverlay />
                     <Panels />
-                </div>
-            </LayoutGroup>
+                </LayoutGroup>
+                <CompanyModal />
+            </div>
         </AdminProvider>
     );
 }

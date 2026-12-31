@@ -1,0 +1,52 @@
+{
+  "company": {
+    "legal": {
+      "cookiePolicy": "https://redmoon.red/legal/cookie-policy",
+      "termsOfService": "https://redmoon.red/legal/terms-of-service",
+      "privacyPolicy": "https://redmoon.red/legal/privacy-policy",
+      "refundPolicy": "https://redmoon.red/legal/refund-policy"
+    },
+    "updatedAt": "2026-11-27T14:00:49.228Z",
+    "seo": {
+      "keywords": [
+        "redmoon",
+        "software studio",
+        "design-led software",
+        "ai agent software",
+        "yomimaru",
+        "independent software studio",
+        "yomitabi",
+        "tangence"
+      ],
+      "title": "Redmoon | Design-led software studio",
+      "description": "Redmoon is an independent software studio with a design habit and a bet. The bet: software is about to be driven as much by agents as by people, so we design products where the AI works inside the interface instead of answering questions beside it. Yomimaru, our Japanese reading app, puts the tutor inside the sentence you are reading rather than in a panel next to it. Tangence, our task manager for solo founders, lets AI sort every bug and idea you capture before your coding agent picks it up. Yomitabi, our travel journal of Japan, takes Yomimaru's Japanese layer on the road."
+    },
+    "companyName": "Redmoon",
+    "tagline": "Designing software for people and agents",
+    "branding": {
+      "logo": "/redmoon-logo.png",
+      "secondaryColor": "#171b25",
+      "favicon": "/favicon/favicon.svg",
+      "primaryColor": "#de1f31"
+    },
+    "contact": {
+      "supportEmail": "support@redmoon.red",
+      "phone": "+817085382026",
+      "email": "contact@redmoon.red"
+    },
+    "social": {
+      "linkedin": "https://www.linkedin.com/in/maxime-pitaval-1a298a390",
+      "github": "https://github.com/0xKlyyze",
+      "twitter": "https://x.com/redmoonsystems"
+    },
+    "address": {
+      "street": "Ruunaoja tn 3",
+      "state": "Harju maakond",
+      "country": "Estonia",
+      "postalCode": "11415",
+      "city": "Tallinn"
+    },
+    "foundedYear": 2025
+  },
+  "source": "firestore"
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import SpaceEnvironment from "./Environment";
 import Redmoon from "./Redmoon";
 import OrbitalSystem from "./OrbitalSystem";
@@ -22,7 +23,7 @@ const FLOATING_RIGHT_CAMERA_FRAMING: CameraFramingConfig = {
     mobile: { u: 0.5, v: 0.27 },
 };
 
-export default function SceneContent() {
+function SceneContent() {
     return (
         <>
             {/* Lighting & Background */}
@@ -47,3 +48,5 @@ export default function SceneContent() {
         </>
     );
 }
+
+export default memo(SceneContent);

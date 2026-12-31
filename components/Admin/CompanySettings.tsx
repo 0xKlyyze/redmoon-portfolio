@@ -3,6 +3,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CompanyInfo } from '@/types';
+import { useAppStore } from '@/store/useAppStore';
 import { useAdmin } from './AdminProvider';
 import ColorPicker from './ColorPicker';
 import ImageUpload from './ImageUpload';
@@ -45,7 +46,7 @@ export default function CompanySettings({ onClose }: CompanySettingsProps) {
     useEffect(() => {
         const fetchCompanyInfo = async () => {
             try {
-                const response = await fetch('/api/settings/company');
+                const response = await fetch('/api/settings/company', { cache: 'no-store' });
                 const data = await response.json();
                 if (data.company) {
                     setFormData(data.company);
@@ -84,6 +85,7 @@ export default function CompanySettings({ onClose }: CompanySettingsProps) {
                 throw new Error(data.error || 'Failed to save');
             }
 
+            useAppStore.getState().setCompanyInfo(formData, 'firestore');
             setSuccess(true);
             setTimeout(() => setSuccess(false), 3000);
         } catch (err) {

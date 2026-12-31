@@ -1,6 +1,7 @@
 import { create } from 'zustand';
-import { AsteroidData } from '@/types';
+import { AsteroidData, CompanyInfo } from '@/types';
 import { ASTEROIDS } from '@/data/asteroids';
+import { DEFAULT_COMPANY_INFO, type CompanySource } from '@/lib/defaultCompany';
 
 export type TsukuyomiPhase =
     | 'idle'
@@ -39,11 +40,14 @@ interface AppState {
     asteroids: AsteroidData[];
     isLoading: boolean;
     dataSource: 'static' | 'firestore';
+    companyInfo: CompanyInfo;
+    companySource: CompanySource;
 
     // Data Actions
     fetchAsteroids: () => Promise<void>;
     refreshAsteroids: () => Promise<void>;
     setAsteroids: (asteroids: AsteroidData[]) => void;
+    setCompanyInfo: (company: CompanyInfo, source?: CompanySource) => void;
 
     // Animation Triggers
     lastInteractionTime: number;
@@ -70,6 +74,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     asteroids: ASTEROIDS, // Load static data as fallback
     isLoading: false,
     dataSource: 'static',
+    companyInfo: DEFAULT_COMPANY_INFO,
+    companySource: 'static',
 
     // Animation Triggers
     lastInteractionTime: 0,
@@ -90,6 +96,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     setCompanyModalOpen: (value) => set({ isCompanyModalOpen: value }),
     setOnboardingComplete: (value) => set({ isOnboardingComplete: value }),
     setAsteroids: (asteroids) => set({ asteroids }),
+    setCompanyInfo: (company, source = 'firestore') => set({ companyInfo: company, companySource: source }),
     triggerPulse: () => set({ lastInteractionTime: Date.now() }),
 
     registerMoonClick: () => {

@@ -6,13 +6,14 @@ import SceneCover from "@/components/Experience/SceneCover";
 import { homeGraph } from "@/lib/seo/jsonld";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { loadProjects } from "@/lib/projects";
+import { loadCompanyInfo } from "@/lib/company";
 import { POSTER_TALL_BELOW, SCENE_ASSETS, SCENE_POSTERS } from "@/lib/sceneAssets";
 import { sceneChunkUrls } from "@/lib/sceneChunks";
 
 export const metadata: Metadata = pageMetadata("/");
 
-// The projects are part of the page, so the scene never waits for an API call.
-// Admin writes refresh it at once (revalidatePath in app/api/projects).
+// Projects and company info are part of the page, so the scene and About modal never wait for an API call.
+// Admin writes refresh them at once (revalidatePath in app/api/projects and app/api/settings/company).
 export const revalidate = 300;
 
 /**
@@ -63,14 +64,17 @@ const prePaintScript = (chunks: string[]) => `
 `;
 
 export default async function Home() {
-  const { projects, source } = await loadProjects();
+  const [{ projects, source }, { company, source: companySource }] = await Promise.all([
+    loadProjects(),
+    loadCompanyInfo(),
+  ]);
   return (
     <>
       <script dangerouslySetInnerHTML={{ __html: prePaintScript(sceneChunkUrls()) }} />
       <JsonLd graph={homeGraph()} />
       <SemanticLanding />
       <SceneCover />
-      <ExperienceLayer projects={projects} source={source} />
+      <ExperienceLayer projects={projects} source={source} company={company} companySource={companySource} />
     </>
   );
 }

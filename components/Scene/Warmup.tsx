@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { memo, useEffect } from "react";
 import { useThree } from "@react-three/fiber";
 import type { Camera, Object3D } from "three";
 import { useAppStore } from "@/store/useAppStore";
@@ -25,7 +25,7 @@ const GIVE_UP_MS = 12000;
  * Mount it last inside the scene's Suspense, with <Canvas frameloop="never">
  * until onCompiled.
  */
-export default function Warmup({ onCompiled }: { onCompiled: () => void }) {
+function Warmup({ onCompiled }: { onCompiled: () => void }) {
     const get = useThree((state) => state.get);
     const setSceneReady = useAppStore((state) => state.setSceneReady);
 
@@ -100,3 +100,5 @@ export default function Warmup({ onCompiled }: { onCompiled: () => void }) {
 
     return null;
 }
+
+export default memo(Warmup);

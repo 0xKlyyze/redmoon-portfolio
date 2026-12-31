@@ -1,7 +1,7 @@
 "use client";
 
-import { Canvas } from "@react-three/fiber";
-import { Suspense, useMemo, useState } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ACESFilmicToneMapping } from "three";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useAppStore } from "@/store/useAppStore";
@@ -13,10 +13,37 @@ import {
     getPortraitMaxOrbitRadius,
 } from "./lib/portraitOrrery";
 
+/**
+ * Preserves Three.js `clock.elapsedTime` across R3F `always <-> demand`
+ * frameloop transitions (R3F's `setFrameloop` resets `elapsedTime = 0`),
+ * preventing elapsedTime-driven orbits, ribbons, and shaders from snapping.
+ */
+function ClockPreserver({ isLive, paused }: { isLive: boolean; paused: boolean }) {
+    const clock = useThree((state) => state.clock);
+    const savedElapsedRef = useRef(0);
+
+    useFrame((state) => {
+        if (!paused) {
+            savedElapsedRef.current = state.clock.elapsedTime;
+        }
+    });
+
+    useLayoutEffect(() => {
+        if (!isLive) return;
+        if (savedElapsedRef.current > 0) {
+            clock.elapsedTime = savedElapsedRef.current;
+        }
+    }, [isLive, paused, clock]);
+
+    return null;
+}
+
 export default function Scene() {
     const isMobile = useIsMobile();
     const asteroids = useAppStore((state) => state.asteroids);
+    const isCompanyModalOpen = useAppStore((state) => state.isCompanyModalOpen);
     const [isLive, setIsLive] = useState(false);
+    const handleCompiled = useCallback(() => setIsLive(true), []);
 
     // Match CameraController's exact initial portrait camera so there is zero jump on mount
     const { cameraPosition, cameraFov } = useMemo(() => {
@@ -68,7 +95,9 @@ export default function Scene() {
                 dpr={isMobile ? [1, 1.25] : [1, 2]}  // Cap mobile fill-rate budget cleanly
                 shadows={false}         // Disabled for performance (MVP)
                 className="h-full w-full"
-                frameloop={isLive ? "always" : "never"} // Held until Warmup has compiled the shaders
+                // Held at "never" until Warmup compiles all shaders (late = 0),
+                // and paused to "demand" while the scrim-backed About modal covers the viewport.
+                frameloop={!isLive ? "never" : isCompanyModalOpen ? "demand" : "always"}
                 onPointerMissed={(e) => {
                     if (e.type !== "click") return;
                     const { activeAsteroid, setActiveAsteroid } = useAppStore.getState();
@@ -79,7 +108,8 @@ export default function Scene() {
                 <color attach="background" args={[SCENE_BLACK]} />
                 <Suspense fallback={null}>
                     <SceneContent />
-                    <Warmup onCompiled={() => setIsLive(true)} />
+                    <ClockPreserver isLive={isLive} paused={isCompanyModalOpen} />
+                    <Warmup onCompiled={handleCompiled} />
                 </Suspense>
             </Canvas>
         </div>

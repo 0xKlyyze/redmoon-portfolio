@@ -7,6 +7,8 @@ import ErrorBoundary from "@/components/ErrorBoundary";
 import { isWebGLAvailable } from "@/utils/webgl";
 import { useAppStore } from "@/store/useAppStore";
 import type { ProjectsResult } from "@/lib/projects";
+import type { CompanyInfo } from "@/types";
+import type { CompanySource } from "@/lib/defaultCompany";
 
 export const VIEW_MODE_KEY = "redmoon-view-mode";
 
@@ -37,12 +39,17 @@ function resolveMode(): Exclude<Mode, "pending"> {
   return isWebGLAvailable() ? "3d" : "text";
 }
 
+interface ExperienceLayerProps extends Pick<ProjectsResult, "projects" | "source"> {
+  company: CompanyInfo;
+  companySource: CompanySource;
+}
+
 /**
  * Client-only progressive-enhancement layer. Renders nothing in text mode so
  * the server-rendered page underneath is simply the page. In 3D mode it
  * covers the page with the WebGL scene and marks the page content inert.
  */
-export default function ExperienceLayer({ projects, source }: Pick<ProjectsResult, "projects" | "source">) {
+export default function ExperienceLayer({ projects, source, company, companySource }: ExperienceLayerProps) {
   const [mode, setMode] = useState<Mode>("pending");
 
   useEffect(() => {
@@ -55,7 +62,14 @@ export default function ExperienceLayer({ projects, source }: Pick<ProjectsResul
     // Before the scene mounts: replacing the asteroids later would pop them.
     // ?poster is how scripts/perf/poster.mjs photographs the scene without them.
     const isPoster = new URLSearchParams(window.location.search).has("poster");
-    if (next === "3d") useAppStore.setState({ asteroids: isPoster ? [] : projects, dataSource: source });
+    if (next === "3d") {
+      useAppStore.setState({
+        asteroids: isPoster ? [] : projects,
+        dataSource: source,
+        companyInfo: company,
+        companySource,
+      });
+    }
     setMode(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- decided once, on arrival
   }, []);
