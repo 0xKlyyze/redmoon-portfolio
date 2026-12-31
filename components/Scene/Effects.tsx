@@ -130,12 +130,32 @@ export default function Effects() {
     useFrame((state, delta) => {
         const { composer, bloom, finish } = pipeline;
         const dt = Math.min(delta, 0.05);
-        const sincePulse = Date.now() - useAppStore.getState().lastInteractionTime;
+        const appState = useAppStore.getState();
+        const sincePulse = Date.now() - appState.lastInteractionTime;
+        const tsukPhase = appState.tsukuyomiPhase;
 
-        damp(bloom, "strength", sincePulse < 800 ? BLOOM_PULSE : BLOOM_REST, 0.15, dt);
+        const targetBloom =
+            tsukPhase === "awakening" || tsukPhase === "diving"
+                ? 0.44
+                : tsukPhase === "aligning"
+                  ? 0.54
+                  : tsukPhase === "monologue" || tsukPhase === "seal"
+                    ? 0.38
+                    : sincePulse < 800
+                      ? BLOOM_PULSE
+                      : BLOOM_REST;
+        damp(bloom, "strength", targetBloom, 0.18, dt);
 
         if (finish) {
-            damp(finish.uniforms.uFringe, "value", sincePulse < 800 ? 0.02 * (1 - sincePulse / 800) : 0, 0.1, dt);
+            const targetFringe =
+                tsukPhase === "awakening" || tsukPhase === "diving"
+                    ? 0.005
+                    : tsukPhase === "aligning"
+                      ? 0.0035
+                      : sincePulse < 800
+                        ? 0.02 * (1 - sincePulse / 800)
+                        : 0;
+            damp(finish.uniforms.uFringe, "value", targetFringe, 0.12, dt);
 
             damp(shake, "current", sincePulse < 200 ? 0.015 : 0, 0.1, dt);
             if (shake.current > 0.001) {

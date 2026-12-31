@@ -14,16 +14,18 @@ export default function Navigation() {
     const setCompanyModalOpen = useAppStore((state) => state.setCompanyModalOpen);
     const triggerPulse = useAppStore((state) => state.triggerPulse);
     const isOnboardingComplete = useAppStore((state) => state.isOnboardingComplete);
+    const tsukuyomiPhase = useAppStore((state) => state.tsukuyomiPhase);
+    const isTsukuyomiActive = tsukuyomiPhase !== "idle";
 
     const [isAllSheetOpen, setAllSheetOpen] = useState(false);
     const sheetDragControls = useDragControls();
 
-    // Close the mobile "+K" All Products sheet if an asteroid becomes active
+    // Close the mobile "+K" All Products sheet if an asteroid becomes active or Tsukuyomi begins
     useEffect(() => {
-        if (activeAsteroid && isAllSheetOpen) {
+        if ((activeAsteroid || isTsukuyomiActive) && isAllSheetOpen) {
             setAllSheetOpen(false);
         }
-    }, [activeAsteroid, isAllSheetOpen]);
+    }, [activeAsteroid, isTsukuyomiActive, isAllSheetOpen]);
 
     useEffect(() => {
         if (!isAllSheetOpen) return;
@@ -53,7 +55,7 @@ export default function Navigation() {
         <>
             {/* Quiet architectural top rail */}
             <AnimatePresence>
-                {isOnboardingComplete && (
+                {isOnboardingComplete && !isTsukuyomiActive && (
                     <motion.header
                         key="orbital-header"
                         initial={{ opacity: 0, y: -8 }}
@@ -114,7 +116,7 @@ export default function Navigation() {
                 - Focused: shifts cleanly into the open left stage beneath the framed
                   asteroid (u = 0.34), guaranteeing zero overlap with the right HUD */}
             <AnimatePresence>
-                {isOnboardingComplete && asteroids.length > 0 && (
+                {isOnboardingComplete && !isTsukuyomiActive && asteroids.length > 0 && (
                             <motion.nav
                                 key="desktop-orbital-dock"
                                 aria-label="Orbiting products"
@@ -183,7 +185,7 @@ export default function Navigation() {
                         Zero horizontal scroll, >=44px touch targets, 45° product-hue corner ticks,
                         and automatic "+K" overflow tile when more than 6 products exist. */}
                     <AnimatePresence>
-                        {isOnboardingComplete && asteroids.length > 0 && !activeAsteroid && !isAllSheetOpen && (
+                        {isOnboardingComplete && !isTsukuyomiActive && asteroids.length > 0 && !activeAsteroid && !isAllSheetOpen && (
                             <motion.nav
                                 key="mobile-s1-ephemeris"
                                 aria-label="Orbiting products"
@@ -298,7 +300,7 @@ export default function Navigation() {
 
                     {/* MOBILE "+K" Floating All-Products Sheet (triggered when > 6 products) */}
                     <AnimatePresence>
-                        {isOnboardingComplete && isAllSheetOpen && !activeAsteroid && (
+                        {isOnboardingComplete && !isTsukuyomiActive && isAllSheetOpen && !activeAsteroid && (
                             <motion.div
                                 key="mobile-all-products-overlay"
                                 initial={{ opacity: 0, pointerEvents: "none" }}

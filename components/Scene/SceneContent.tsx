@@ -9,6 +9,7 @@ import Controls from "./Controls";
 import Effects from "./Effects";
 import ShockwaveRing from "./ShockwaveRing";
 import CometBurst from "./CometBurst";
+import TsukuyomiSeal3D from "./TsukuyomiSeal3D";
 
 /**
  * Floating right HUD camera framing: places the focused asteroid centered in
@@ -30,6 +31,7 @@ export default function SceneContent() {
             {/* Interactive Animation Effects */}
             <ShockwaveRing />
             <CometBurst />
+            <TsukuyomiSeal3D />
 
             {/* Physical Objects */}
             <Redmoon />

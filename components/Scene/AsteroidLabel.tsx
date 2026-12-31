@@ -43,10 +43,11 @@ export default function AsteroidLabel({
     onHoverStart,
     onHoverEnd,
 }: AsteroidLabelProps) {
-    // Hide all 3D tags whenever any asteroid is focused so the sky stays calm and unobstructed
+    // Hide all 3D tags whenever any asteroid is focused or Infinite Tsukuyomi is active
     const hasActiveAsteroid = useAppStore((state) => Boolean(state.activeAsteroid));
+    const isTsukuyomiActive = useAppStore((state) => state.tsukuyomiPhase !== "idle");
     const isMobile = useIsMobile();
-    const isHidden = isSelected || hasActiveAsteroid;
+    const isHidden = isSelected || hasActiveAsteroid || isTsukuyomiActive;
     const anchorOffset = size * RING_CLEARANCE_RATIO + FLOAT_CLEARANCE_OFFSET;
 
     const edgeFadeRef = useRef<HTMLDivElement>(null);
@@ -142,7 +143,7 @@ export default function AsteroidLabel({
                     onMouseLeave={isHidden ? undefined : onHoverEnd}
                     style={{
                         cursor: isHidden ? "default" : "pointer",
-                        pointerEvents: isHidden ? "none" : "auto",
+                        pointerEvents: isHidden ? "none" : "inherit",
                         touchAction: "manipulation",
                         padding: "1px",
                         backgroundColor: isHovered ? color : "rgba(245, 242, 236, 0.2)",

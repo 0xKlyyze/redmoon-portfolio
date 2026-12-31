@@ -155,7 +155,10 @@ export default function Asteroid({ data, hovered, onHoverChange }: InteractiveAs
         [],
     );
 
-    const handleSelect = () => setActiveAsteroid(isSelected ? null : data.id);
+    const handleSelect = () => {
+        if (useAppStore.getState().tsukuyomiPhase !== "idle") return;
+        setActiveAsteroid(isSelected ? null : data.id);
+    };
     const handleHoverStart = () => onHoverChange(true);
     const handleHoverEnd = () => onHoverChange(false);
 

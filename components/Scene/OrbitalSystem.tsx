@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { damp } from "maath/easing";
@@ -22,20 +22,25 @@ export default function OrbitalSystem() {
     const isPortraitMobile = isMobile && size.width < size.height;
 
     const tiltGroupRef = useRef<THREE.Group>(null);
-    const initializedRef = useRef(false);
+    const hasInitTiltRef = useRef(false);
 
     const bounds = useMemo(() => getOrbitDistanceBounds(asteroids), [asteroids]);
 
+    useLayoutEffect(() => {
+        if (hasInitTiltRef.current || !tiltGroupRef.current) return;
+        const phase = useAppStore.getState().tsukuyomiPhase;
+        const alignFlat = phase === "monologue" || phase === "aligning" || phase === "seal";
+        tiltGroupRef.current.rotation.z = isPortraitMobile && !alignFlat ? PORTRAIT_ORRERY_TILT_Z : 0;
+        hasInitTiltRef.current = true;
+    }, [isPortraitMobile]);
+
     useFrame((_, delta) => {
-        const group = tiltGroupRef.current;
-        if (!group) return;
-        const targetTiltZ = isPortraitMobile ? PORTRAIT_ORRERY_TILT_Z : 0;
-        if (!initializedRef.current) {
-            group.rotation.z = targetTiltZ;
-            initializedRef.current = true;
-            return;
-        }
-        damp(group.rotation, "z", targetTiltZ, 0.45, Math.min(delta, 0.05));
+        if (!tiltGroupRef.current) return;
+        const dt = Math.min(delta, 0.05);
+        const phase = useAppStore.getState().tsukuyomiPhase;
+        const alignFlat = phase === "monologue" || phase === "aligning" || phase === "seal";
+        const targetTiltZ = isPortraitMobile && !alignFlat ? PORTRAIT_ORRERY_TILT_Z : 0;
+        damp(tiltGroupRef.current.rotation, "z", targetTiltZ, 0.45, dt);
     });
 
     return (

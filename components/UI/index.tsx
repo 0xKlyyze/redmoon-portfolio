@@ -12,6 +12,7 @@ import { useAppStore } from "@/store/useAppStore";
 // set (icon names come from Firestore), so none of this may delay the scene.
 const HUD = dynamic(() => import("./HUD"), { ssr: false });
 const CompanyModal = dynamic(() => import("./CompanyModal"), { ssr: false });
+const TsukuyomiOverlay = dynamic(() => import("./TsukuyomiOverlay"), { ssr: false });
 const AdminPanel = dynamic(() => import("@/components/Admin/AdminPanel"), { ssr: false });
 
 /** Mounts the panels when the browser goes idle after the scene is up, or at once if one is opened first. */
@@ -19,13 +20,16 @@ function Panels() {
     const isSceneReady = useAppStore((state) => state.isSceneReady);
     const hasSelection = useAppStore((state) => state.activeAsteroid !== null);
     const isCompanyModalOpen = useAppStore((state) => state.isCompanyModalOpen);
+    const hasTsukuyomi = useAppStore(
+        (state) => state.tsukuyomiClicks > 0 || state.tsukuyomiPhase !== "idle",
+    );
     const fetchAsteroids = useAppStore((state) => state.fetchAsteroids);
     const { isAdmin } = useAdmin();
     const [mounted, setMounted] = useState(false);
 
     useEffect(() => {
         if (mounted) return;
-        if (hasSelection || isCompanyModalOpen) {
+        if (hasSelection || isCompanyModalOpen || hasTsukuyomi) {
             setMounted(true);
             return;
         }
@@ -36,7 +40,7 @@ function Panels() {
         }
         const idle = window.requestIdleCallback(() => setMounted(true), { timeout: 4000 });
         return () => window.cancelIdleCallback(idle);
-    }, [mounted, isSceneReady, hasSelection, isCompanyModalOpen]);
+    }, [mounted, isSceneReady, hasSelection, isCompanyModalOpen, hasTsukuyomi]);
 
     // The page ships its projects (app/page.tsx). Admins get the live list, since
     // they are about to edit it.
@@ -48,6 +52,7 @@ function Panels() {
         <>
             {mounted && <HUD />}
             {mounted && <CompanyModal />}
+            {mounted && <TsukuyomiOverlay />}
             {isAdmin && <AdminPanel />}
         </>
     );
